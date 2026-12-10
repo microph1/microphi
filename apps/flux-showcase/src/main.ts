@@ -17,6 +17,8 @@ import { TaskItem } from './components/task-item.component';
 
 // the router page is its own chunk, loaded on first visit
 const routerPage = () => import('./components/site-router.component').then((m) => m.SiteRouter);
+// the playground (and TypeScript, which it loads on first use) never weighs on the other pages
+const playgroundPage = () => import('./playground/site-playground.component').then((m) => m.SitePlayground);
 
 @App({
   declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
@@ -24,6 +26,7 @@ const routerPage = () => import('./components/site-router.component').then((m) =
     { path: '', component: SiteHome },
     { path: 'router', loadComponent: routerPage },
     { path: 'router/:name', loadComponent: routerPage },
+    { path: 'playground', loadComponent: playgroundPage },
     { path: '**', component: SiteNotFound },
   ])],
 })

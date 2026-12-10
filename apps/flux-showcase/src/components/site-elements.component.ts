@@ -8,15 +8,18 @@ interface Found {
   count: number;
 }
 
+/** where <task-composer> can be loaded from by any page: the dev server serves the source, a build serves the bundle */
+export const COMPOSER_URL = new URL(import.meta.env.DEV ? '/src/elements/task-composer.ts' : '/elements/task-composer.js', location.origin).href;
+
 const USAGE: Record<Host, string> = {
   html: `<!-- any page: a CMS, a server-rendered template, a static file -->
-<script type="module" src="/task-composer.js"></script>
+<script type="module" src="${COMPOSER_URL}"></script>
 
 <task-composer></task-composer>
 
 <script>
   document.querySelector('task-composer')
-    .addEventListener('taskSubmit', (event) => save(event.detail));
+    .addEventListener('taskSubmit', (event) => console.log(event.detail));
 </script>`,
   react: `// React 19 renders custom elements and sets their properties
 export function Row({ task }: { task: Task }) {
@@ -162,6 +165,33 @@ function* walk(root: Element | ShadowRoot): Generator<Element> {
       outline-offset: 2px;
     }
 
+    .try {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .try button {
+      padding: 9px 14px;
+      color: var(--accent-ink);
+      background: var(--magenta);
+      border: 0;
+    }
+
+    .try a {
+      font: 600 12px var(--font);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .try a:hover {
+      text-shadow: var(--glow-cyan);
+    }
+
     .points {
       margin: 0 0 26px;
       padding: 0;
@@ -216,6 +246,10 @@ function* walk(root: Element | ShadowRoot): Generator<Element> {
         <button fx-for="host of hosts" [class.active]="selected === host" [attr.aria-pressed]="selected === host ? 'true' : 'false'" (click)="selected = host">{{ labels[host] }}</button>
       </div>
       <pre [innerHTML]="code[selected]"></pre>
+      <div class="try" fx-if="selected === 'html'">
+        <button (click)="copy()">{{ copied ? 'Copied' : 'Copy snippet' }}</button>
+        <a href="/try/task-composer.html" target="_blank" rel="noopener">Open it on a bare page ↗</a>
+      </div>
     </div>
   `,
 })
@@ -232,6 +266,15 @@ export class SiteElements implements OnViewInit, OnDestroy {
   elements: Found[] = [];
   total = 0;
   revealed = false;
+  copied = false;
+
+  async copy() {
+    await navigator.clipboard.writeText(USAGE.html);
+    this.copied = true;
+    setTimeout(() => {
+      this.copied = false;
+    }, 1800);
+  }
 
   private scan?: ReturnType<typeof setTimeout>;
 

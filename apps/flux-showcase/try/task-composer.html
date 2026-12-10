@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>task-composer on a bare page</title>
+  <style>
+    body { margin: 40px; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
+    pre { background: #f4f4f4; padding: 12px; }
+  </style>
+</head>
+<body>
+  <h1>A plain HTML page</h1>
+  <p>No framework, no build: one module script and a tag. Type a task and press Enter.</p>
+
+  <script type="module" src="/src/elements/task-composer.ts"></script>
+  <task-composer></task-composer>
+
+  <pre id="log">taskSubmit events appear here</pre>
+  <script type="module">
+    const log = document.getElementById('log');
+    document.querySelector('task-composer').addEventListener('taskSubmit', (event) => {
+      log.textContent = `taskSubmit: ${JSON.stringify(event.detail)}`;
+    });
+  </script>
+</body>
+</html>

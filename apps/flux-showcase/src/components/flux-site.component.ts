@@ -96,6 +96,7 @@ import { Subscription } from 'rxjs';
         <li><a href="/#size">Size</a></li>
         <li><a href="/#demo">Demo</a></li>
         <li><a href="/router" [class.active]="path.startsWith('/router')">Router</a></li>
+        <li><a href="/playground" [class.active]="path.startsWith('/playground')">Playground</a></li>
         <li><a href="https://github.com/microph1/microphi/tree/master/packages/flux">GitHub</a></li>
       </ul>
     </nav>

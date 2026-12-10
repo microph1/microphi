@@ -30,3 +30,11 @@ npx vite build      # production build into dist/
 `npm run check` runs `flux-check`: the project and every template, type-checked. It uses the built declarations: run `npm run build` in `packages/flux`, `packages/di` and `packages/flux-language-service` first.
 
 `npm run e2e` runs the Playwright tests in `e2e/` against a dev server on port 5318 (started for you; `E2E_PORT=5338 npm run e2e` picks another port, e.g. when another checkout already serves 5318, which would otherwise be reused); the first time, install the browser with `npx playwright install chromium`. They drive the page clock, so timer-based behaviour (the dependency-tracking panel) is tested without waiting.
+
+## Playground
+
+`/playground` (a lazy route) compiles the visitor's TypeScript in the page with TypeScript's `transpileModule` (loaded on first visit, its own ~920 KB gzip chunk) and runs it in `preview.html`, an iframe reloaded on every run so custom elements can be defined again. Only `preview.html` allows `blob:` scripts in its CSP; imports of `@microphi/flux`, `@microphi/di`, `rxjs` and `rxjs/operators` are rewritten to the modules the preview provides, anything else is refused.
+
+## Embeddable element
+
+`src/elements/task-composer.ts` builds to a stable URL, `/elements/task-composer.js`: one module script and a `<task-composer>` tag work on any page (see `try/task-composer.html`). Loading it from another origin needs the host to send `Access-Control-Allow-Origin` for `/elements/` and `/assets/`, as module scripts are fetched with CORS.

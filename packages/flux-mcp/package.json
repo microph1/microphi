@@ -1,0 +1,52 @@
+{
+  "name": "@microphi/flux-mcp",
+  "version": "0.0.0",
+  "description": "MCP server for @microphi/flux: list components, type-check templates, explain FLUX errors, scaffold components",
+  "private": true,
+  "license": "MIT",
+  "author": {
+    "name": "Davide Cavaliere",
+    "email": "cavaliere.davide@gmail.com",
+    "url": "https://github.com/microph1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microph1/microphi.git",
+    "directory": "packages/flux-mcp"
+  },
+  "homepage": "https://github.com/microph1/microphi/tree/master/packages/flux-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/microph1/microphi/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model context protocol",
+    "flux",
+    "web components"
+  ],
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "bin": {
+    "flux-mcp": "lib/bin/flux-mcp.js"
+  },
+  "files": [
+    "lib",
+    "AGENTS.md",
+    "ERRORS.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "build:ci": "npm run build",
+    "test:ci": "vitest run --coverage",
+    "lint": "eslint ./src"
+  },
+  "dependencies": {
+    "@microphi/flux": "^2.14.3",
+    "@microphi/flux-language-service": "^1.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "typescript": ">=5"
+  }
+}

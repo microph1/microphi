@@ -1,0 +1,14 @@
+{
+  "name": "@microphi/flux-showcase",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small task board built with @microphi/flux",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "flux-check -p tsconfig.json",
+    "e2e": "playwright test"
+  }
+}

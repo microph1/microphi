@@ -1,20 +1,58 @@
 # @microphi/flux-language-service
 
-> TypeScript language service plugin for [`@microphi/flux`](../flux) templates (work in progress, not published)
+> Type-checking for [`@microphi/flux`](../flux) templates (not published yet)
 
-The goal is what `@angular/language-service` is for Angular: completions, diagnostics and navigation inside `@Component` templates, resolved against the component class.
+## `flux-check`
 
-## Status
-
-Early experiment. The plugin loads into `tsserver` through [typescript-template-language-service-decorator](https://github.com/microsoft/typescript-template-language-service-decorator) and logs what it sees; the completion provider currently just echoes the line under the cursor. `src/webpack/` holds an equally early HTML preprocessor and webpack plugin for template files.
-
-## Try it locally
+Type-checks a project like `tsc --noEmit`, plus every `@Component` template in it against its component class, and exits 1 on errors:
 
 ```sh
-npm run build -w packages/flux-language-service
+flux-check -p tsconfig.json
 ```
 
-Register the plugin in the `tsconfig.json` of a flux project:
+```
+src/components/task-item.component.ts:105:111 - error TS2551: Property 'titel' does not exist on type 'Task'. Did you mean 'title'?
+
+105       <span class="title" fx-if="!editing">{{ task.titel }}</span>
+                                                     ~~~~~
+```
+
+What is checked:
+
+| Template | Checked as |
+|---|---|
+| `{{ expr }}`, `attr="a {{ expr }}"` | the expression against the component |
+| `[value]="expr"` | assignable to the element's property (`HTMLInputElement['value']`), or to the child component's `@Input` |
+| `[attr.x]`, `[class.x]`, `[style.x]` | the expression |
+| `(event)="handler($event)"` | statements against the component; `$event` is the DOM event (`HTMLElementEventMap`) with `target` typed as the element |
+| `(name)` on a flux component | `$event` is `CustomEvent<T>` for its `@Output() name = new EventEmitter<T>()`; a name that is neither an `@Output` nor a DOM event is an error |
+| `(name)` on other elements | a name outside `HTMLElementEventMap` is `CustomEvent<any>` |
+| `fx-for="item of items; track expr"` | `items` iterable; `item` and `index: number` typed inside |
+| `fx-if` / `fx-else` | narrows like an `if` (`fx-if="user"` makes `user.name` safe inside) |
+| `value \| pipe:arg` | against `FluxPipes` (below); undeclared pipes take and return anything |
+| `name$` outside handlers | as the Subject's value, as the renderer reads it |
+
+Templates reach only the component: `Math` or another global is an error, as it is at run time. Private members are errors too.
+
+Inline templates (`template:`, a string or `` html`...` ``) and `templateUrl` templates are both checked. The renderer fetches `templateUrl` relative to the page, so on disk the file is looked up next to the component, then in the project directory; a URL starting with `/` is looked up in the project directory, then in its `public/` folder (where Vite serves `/`). Errors are reported in the `.html` file. A URL found nowhere is a warning (`TS90001`), not an error.
+
+Declare pipe types by augmenting `FluxPipes`, which also types `registerPipe`:
+
+```ts
+declare module '@microphi/flux' {
+  interface FluxPipes {
+    plural: (count: number, one: string, many: string) => string;
+  }
+}
+```
+
+The checker generates a TypeScript "type-check block" per component (what the renderer does, as code), appends it to the component's file inside the compiler, and maps diagnostics back to the template. It is also available as a library: `checkProject(tsconfigPath)` / `checkProgram(rootNames, options, host)` from `@microphi/flux-language-service/check`.
+
+## Editor plugin (early experiment)
+
+`src/index.ts` is a tsserver plugin loaded through [typescript-template-language-service-decorator](https://github.com/microsoft/typescript-template-language-service-decorator); it does not report anything yet. The plan is to serve the same diagnostics in the editor.
+
+Register it in the `tsconfig.json` of a flux project:
 
 ```json
 {

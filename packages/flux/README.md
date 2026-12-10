@@ -78,11 +78,46 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 
 | Syntax | |
 |---|---|
-| `{{expr}}` | text interpolation |
-| `{{value \| json}}` | interpolation through a pipe registered with `registerPipe('json', fn)` |
-| `(click)="method(arg, $event)"` | event binding |
-| `[value]="expr"` | property binding, also how a parent sets a child's `@Input` |
-| `#name` | assigns the element to `this.name` on the component |
+| `{{ expr }}` | text interpolation, also inside attribute values: `href="/users/{{ id }}"` |
+| `{{ value \| pipe:arg }}` | through a pipe registered with `registerPipe('pipe', (value, arg) => ...)` |
+| `[value]="expr"` | sets the DOM property as is (objects included); on a flux component, its `@Input` |
+| `[attr.aria-label]="expr"` | sets the attribute; `null`, `undefined` or `false` removes it |
+| `[class.active]="expr"` | toggles the class |
+| `[style.color]="expr"` | sets the style property; `null`, `undefined` or `false` removes it |
+| `(click)="select(item, $event)"` | event binding; statements may assign (`open = !open`) and be separated by `;` |
+| `#name` | assigns the element to `this.name` (and to any `@ViewChild('name')` property) |
+| `fx-for="user of users; track user.id"` | repeats the element; `user` and `index` are locals |
+| `fx-if="expr"` / `fx-else` | renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise |
+
+Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding a `Subject` reads as its latest value, so `{{ users$ }}` renders the users.
+
+```html
+<ul>
+  <li fx-for="user of users; track user.id" fx-if="user.active" (click)="select(user)">
+    {{ index }}. {{ user.name | upper }}
+  </li>
+</ul>
+<p fx-if="users.length === 0">No users</p>
+<p fx-else>{{ users.length }} users</p>
+```
+
+On one element `fx-for` applies first, so `fx-if` filters rows. Rows are keyed by `track` (the item itself by default): when the list changes, existing rows are kept and moved, not re-created. Moves use `moveBefore` where the browser has it, so a moved row keeps its focus, running animations and iframe state.
+
+### Type-checking templates
+
+`flux-check -p tsconfig.json` (from [`@microphi/flux-language-service`](../flux-language-service)) type-checks the project and every template against its component class: names, members, calls, `[prop]` against the element or the child `@Input`, `$event`, `fx-for` locals, `fx-if` narrowing, and pipes declared in `FluxPipes`:
+
+```ts
+declare module '@microphi/flux' {
+  interface FluxPipes {
+    upper: (value: string) => string;
+  }
+}
+```
+
+### Rendering
+
+A template is compiled once per component into a list of bindings. When a property is assigned, only the bindings that read it during their last evaluation are re-evaluated (reads inside getters and methods count: `{{ open.length }}` follows `tasks` when the `open` getter reads `this.tasks`), and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; after an in-place mutation made elsewhere (a timer, a subscription, a service callback) either assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`, which re-evaluates every binding in the next update. Only the component's own properties are tracked: state read from elsewhere (a service, a module variable) also needs `markForCheck(this)` when it changes.
 
 ### Decorators
 
@@ -90,6 +125,8 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 @Component({ selector: 'fx-player', template: html`<canvas #canvas></canvas>` })
 export class FxPlayerComponent {
   @Input() src!: string;                          // settable via [src]="..."
+
+  @Output() ended = new EventEmitter<number>();   // a parent listens with (ended)="..."
 
   @ViewChild('canvas') canvas!: HTMLCanvasElement; // linked from #canvas
 
@@ -100,7 +137,11 @@ export class FxPlayerComponent {
 }
 ```
 
-`@HydrateFrom` stores values as JSON; pass `{ parser, serializer }` for anything JSON can't round-trip:
+`this.ended.emit(42)` dispatches a `CustomEvent<number>` named after the property on the host element; a parent template listens with `(ended)="onEnded($event.detail)"`, and `flux-check` types `$event.detail` as `number`. `@Output('track-ended')` names the event explicitly. Events don't bubble by default: `new EventEmitter<number>({ bubbles: true, composed: true })` lets one cross shadow roots. Emitting from the constructor, before the component has its element, throws `FLUX014`.
+
+On a component, a `@HydrateFrom` property behaves like any other property (assigning it re-renders) and is written back to storage on every change; its initializer is the default used while nothing is stored. Stored `false`, `0` and `''` read back as themselves; assigning `undefined` removes the entry. Storage that throws (quota, sandboxed iframe) or a stored value that does not parse is reported with `console.error` and otherwise ignored.
+
+Values are stored as JSON; pass `{ parser, serializer }` for anything JSON can't round-trip (the parser is only called when something is stored):
 
 ```typescript
 @HydrateFrom(localStorage, {
@@ -118,17 +159,50 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 |---|---|
 | `fxOnInit()` | once the component is connected |
 | `fxOnViewInit()` | after the template is rendered |
-| `fxOnChanges(changes)` | when an `@Input` changes, with `{ [input]: { name, oldValue, newValue } }` |
+| `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when the element is removed |
 
-## Built-in components
+## Routing
 
-```html
-<fx-if [condition]="isVisible">
-  <p>shown only when isVisible is truthy</p>
-</fx-if>
+Client-side routing on the History API ships in the package and costs nothing unless `provideRouter` is called (an unrouted app builds byte-identical; routing adds about 2.7 KB gzipped).
 
-<fx-for let="user" [of]="users">
-  <li>{{user}}</li>
-</fx-for>
+```typescript
+import { App, Component, Input, html, provideRouter } from '@microphi/flux';
+
+@Component({
+  selector: 'app-shell',
+  template: html`
+    <nav><a href="/">Home</a> <a href="/users/42?tab=posts">User</a> <a href="#faq">FAQ</a></nav>
+    <router-outlet></router-outlet>
+  `,
+})
+class AppShell {}
+
+@Component({ selector: 'user-page', template: html`<h1>User {{ id }}</h1>` })
+class UserPage {
+  @Input() id?: string;   // from :id
+  @Input() tab?: string;  // from ?tab=
+}
+
+@App({
+  declarations: [AppShell, HomePage, UserPage, NotFoundPage],
+  providers: [provideRouter([
+    { path: '', component: HomePage },
+    { path: 'users/:id', component: UserPage },
+    { path: 'docs/**', loadComponent: () => import('./docs.page').then((m) => m.DocsPage) },
+    { path: '**', component: NotFoundPage },
+  ], { base: '/' })],
+})
+class FluxApp {}
 ```
+
+- **Routes** are tried in order; the first match wins. `:name` captures a segment (URI-decoded), a trailing `**` matches the rest, `''` is the root. Leading, trailing and repeated slashes are ignored.
+- **`<router-outlet>`** shows the matched component (one outlet per app). The previous component is removed, so its `fxOnDestroy` runs; navigating to the same route with other params keeps the instance and only updates its inputs.
+- **Params and query** are set as the routed component's `@Input()`s of the same name, before its first render, and `fxOnChanges` sees them. Values are always strings (declare the inputs as `string` or `string | undefined`). Path params win over query params; an input whose param disappears from the URL is set to `undefined`.
+- **Links**: clicks on same-origin `<a href>` anywhere in the page, shadow roots included, are handled by the router when the path matches a route. Modified clicks (ctrl, meta, shift, alt, middle button), `target` other than `_self`, `download`, `rel="external"`, other origins, paths outside the base and paths no route matches are left to the browser.
+- **`Router`**: `injector(Router)` from `@microphi/di` gives `navigate(url, { replace })` (an app path like `/users/42?tab=posts#bio`, `#bio`, `?tab=posts`, or a same-origin URL under the base; resolves `true` once shown), `route` / `route$` (`{ route, path, params, query, fragment }`, `route$` also emits on fragment-only changes), `link(path)` (the href with the base) and `destroy()`. Back and forward follow `popstate`.
+- **Lazy routes**: `loadComponent` is called on the first visit only; the imported module defines its custom element then. Lazy components need not be listed in `@App({ declarations })`. A failed load is reported (`FLUX023`) and retried on the next visit; a navigation made while one loads supersedes it.
+- **Fragments**: `#id` is looked up in the document and in every open shadow root (`findById(id)` is exported), which the browser alone never does. A `#id` link on the page shown scrolls without re-rendering; a URL with a fragment (on load, after a navigation, on back/forward) scrolls once the element has rendered, waiting up to `fragmentTimeout` ms (default 1000). A navigation without a fragment scrolls to the top.
+- **Base**: `base` defaults to the path of `<base href>`, else `/`. Links in templates are ordinary hrefs, so with a base they include it (or are relative to `<base href>`); `navigate()` paths do not.
+
+The server must answer every app path with the app's `index.html` (Vite's dev server does).

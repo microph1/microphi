@@ -1,0 +1,145 @@
+{
+  "measuredAt": "2026-12-10",
+  "app": "The Vite starter counter app (the default `ng new` app for Angular), production build",
+  "compression": "gzip level 9, brotli quality 11",
+  "frameworks": [
+    {
+      "name": "Vanilla TS",
+      "version": "8.4.2",
+      "package": "vite",
+      "note": "no framework, the baseline",
+      "js": {
+        "raw": 3001,
+        "gzip": 1622,
+        "brotli": 1371
+      },
+      "css": {
+        "raw": 1377,
+        "gzip": 658,
+        "brotli": 544
+      }
+    },
+    {
+      "name": "Solid",
+      "version": "2.0.5",
+      "package": "solid-js",
+      "js": {
+        "raw": 32562,
+        "gzip": 13134,
+        "brotli": 11952
+      },
+      "css": {
+        "raw": 1376,
+        "gzip": 652,
+        "brotli": 540
+      }
+    },
+    {
+      "name": "Preact",
+      "version": "11.3.0",
+      "package": "preact",
+      "js": {
+        "raw": 16429,
+        "gzip": 7078,
+        "brotli": 6337
+      },
+      "css": {
+        "raw": 1335,
+        "gzip": 637,
+        "brotli": 523
+      }
+    },
+    {
+      "name": "Lit",
+      "version": "3.3.3",
+      "package": "lit",
+      "js": {
+        "raw": 19624,
+        "gzip": 7599,
+        "brotli": 6758
+      },
+      "css": {
+        "raw": 701,
+        "gzip": 380,
+        "brotli": 309
+      }
+    },
+    {
+      "name": "Svelte",
+      "version": "5.60.2",
+      "package": "svelte",
+      "js": {
+        "raw": 36539,
+        "gzip": 14717,
+        "brotli": 13133
+      },
+      "css": {
+        "raw": 1436,
+        "gzip": 667,
+        "brotli": 551
+      }
+    },
+    {
+      "name": "flux",
+      "version": "2.14.3",
+      "package": "@microphi/flux",
+      "note": "includes @microphi/di, rxjs and reflect-metadata",
+      "js": {
+        "raw": 54700,
+        "gzip": 18022,
+        "brotli": 16008
+      },
+      "css": {
+        "raw": 1401,
+        "gzip": 780,
+        "brotli": 605
+      }
+    },
+    {
+      "name": "Vue",
+      "version": "3.5.47",
+      "package": "vue",
+      "js": {
+        "raw": 65686,
+        "gzip": 25691,
+        "brotli": 23404
+      },
+      "css": {
+        "raw": 1441,
+        "gzip": 683,
+        "brotli": 565
+      }
+    },
+    {
+      "name": "React",
+      "version": "19.3.1",
+      "package": "react",
+      "js": {
+        "raw": 219788,
+        "gzip": 67892,
+        "brotli": 58531
+      },
+      "css": {
+        "raw": 1559,
+        "gzip": 747,
+        "brotli": 629
+      }
+    },
+    {
+      "name": "Angular",
+      "version": "22.3.3",
+      "package": "@angular/core",
+      "note": "the default `ng new` app, with zone.js",
+      "js": {
+        "raw": 258334,
+        "gzip": 81248,
+        "brotli": 72357
+      },
+      "css": {
+        "raw": 0,
+        "gzip": 20,
+        "brotli": 1
+      }
+    }
+  ]
+}

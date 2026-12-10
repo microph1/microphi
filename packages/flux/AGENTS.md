@@ -18,3 +18,11 @@ Experimental web-component framework. Full docs: [README.md](README.md); every e
 ## Testing
 
 Tests run in jsdom (jest-environment-jsdom): create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot`; do the same after changing a property, since updates are batched in a microtask. `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code.
+
+## Routing
+
+- Provide it with `@App({ providers: [provideRouter(routes, { base? })] })` and put one `<router-outlet>` in the shell's template. Never add listeners for `click`/`popstate`/`hashchange` or call `history.pushState` by hand for in-app navigation: links and `injector(Router).navigate('/path')` do it.
+- Routes: `{ path: 'users/:id', component: UserPage }`, `{ path: 'x', loadComponent: () => import('./x.page').then((m) => m.XPage) }` (resolve to the class, not the module), `{ path: '**', component: NotFoundPage }` last. First match wins.
+- A routed component gets `:params` and query params as `@Input()`s with the same name (strings, or `undefined` when absent); react in `fxOnChanges`, since the instance is reused when only params change. Anything else is on `injector(Router).route` / `route$`.
+- `#id` links work across shadow roots through the router; to find such an element yourself use `findById(id)`, not `document.getElementById`.
+- Tests: `TestBed.configure({ providers: [provideRouter(routes)] })`, set the URL first with `history.replaceState(null, '', '/path')`, mock `window.scrollTo` and `Element.prototype.scrollIntoView` (jsdom lacks them), and call `injector(Router).destroy()` in `afterEach` so routers from earlier tests stop listening.

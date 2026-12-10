@@ -133,3 +133,11 @@ Fix: initialise it: `@Output() changed = new EventEmitter<T>();`.
 Prerendering waits until the markup, shadow roots included, is the same across consecutive checks. A component that changes its own state on a timer (a clock started in `fxOnInit`, an animation loop) keeps it changing.
 
 Fix: start timers in `fxOnViewInit` and skip them when there is no browser to show them, or render the component on the client only; raise `timeout` if the page is just slow to render.
+
+## FLUX017
+
+**A prerendered component's markup does not match its template (a warning).**
+
+With hydration enabled (`enableHydration()` from `@microphi/flux/lib/hydrate`), a component adopts the nodes the server rendered into its declarative shadow root. Its template must produce the same elements, text and comments in the same order; when they differ the component is rendered again from scratch, which works but restarts what the adoption preserves (CSS animations, focus, scroll). Rows and branches that differ because the data differs are replaced quietly and do not warn.
+
+Fix: prerender with the same build of the components the client runs, and call `enableHydrationMarkers()` (from `@microphi/flux/lib/ssr`) on the server before rendering.

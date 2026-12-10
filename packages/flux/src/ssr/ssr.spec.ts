@@ -95,9 +95,9 @@ describe('server rendering', () => {
 
       const html = serializeWithShadowRoots(list, { skipAttributes: ['fx-id'] });
 
-      expect(html.startsWith('<ssr-list fx-component="ssr-list"><template shadowrootmode="open"><style>ul { margin: 0; }</style>')).toBe(true);
+      expect(html.startsWith('<ssr-list><template shadowrootmode="open"><style>ul { margin: 0; }</style>')).toBe(true);
       expect(html).toContain('<h1 title="a &quot;quoted&quot; title">Tasks &amp; &lt;notes&gt;</h1>');
-      expect(html).toContain('<li><ssr-item fx-component="ssr-item"><template shadowrootmode="open"><style>:host { display: block; }</style><span>one</span></template></ssr-item></li>');
+      expect(html).toContain('<li><ssr-item><template shadowrootmode="open"><style>:host { display: block; }</style><span>one</span></template></ssr-item></li>');
       expect(html).toContain('<span>two</span>');
       // block anchors are kept, the false fx-if renders nothing
       expect(html).toContain('<!--fx-for-->');

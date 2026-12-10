@@ -21,6 +21,7 @@ Tests run in jsdom (jest-environment-jsdom): create the element with `document.c
 
 ## Prerendering
 
-- `@microphi/flux/lib/ssr` exports `whenSettled(root)` and `serializeChildrenWithShadowRoots(root, { skipAttributes: ['fx-id'] })`: render in a server DOM (happy-dom), wait, serialize to Declarative Shadow DOM. Never import it from client code.
+- `@microphi/flux/lib/ssr` exports `enableHydrationMarkers()`, `whenSettled(root)` and `serializeChildrenWithShadowRoots(root)`: render in a server DOM (happy-dom) with the markers on, wait, serialize to Declarative Shadow DOM. Never import it from client code.
+- To adopt that markup on the client, call `enableHydration()` from `@microphi/flux/lib/hydrate` before `bootstrap`; without it a prerendered component replaces its content. Prerender with the same component build the client runs, or the components re-render and warn `FLUX017`.
 - Components must import and mount without a browser: guard `window`/`navigator`/`location` use in `fxOnViewInit` and handlers, not at module level. A timer started in `fxOnInit` that changes the markup makes `whenSettled` throw `FLUX016`.
 - `[value]`, `[checked]` and other property bindings are not in the HTML; only attributes and text are.

@@ -11,6 +11,7 @@ import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydra
 import { FluxError } from './errors';
 import { MarkForCheckSymbol } from './mark-for-check';
 import { TemplatePlan, compileTemplate } from './render/template-compiler';
+import { Claim, hydration } from './render/hydration';
 import { View, ViewHost } from './render/view';
 
 export { pipes, registerPipe } from './pipes';
@@ -119,6 +120,9 @@ function loadTemplate(options: ComponentOptions): Promise<string> {
 
   return Promise.resolve('');
 }
+
+/** prerendered elements not mounted yet, with the mounts of the prerendered children waiting for them */
+const unmounted = new WeakMap<Element, (() => void)[]>();
 
 /** runs `fn` once every component declared in @App is defined (immediately if already so) */
 function whenStarted(fn: () => void): void {
@@ -229,6 +233,7 @@ export function Component(options: ComponentOptions): ClassDecorator {
         // empty it now, and the page would flash blank while templates load)
         if (this.shadowRoot) {
           this.prerendered = true;
+          unmounted.set(this, []);
         } else {
           this.attachShadow({ mode: 'open' });
         }
@@ -308,37 +313,70 @@ export function Component(options: ComponentOptions): ClassDecorator {
           return;
         }
 
-        const content = document.createDocumentFragment();
+        const { hydrator } = hydration;
+        const styleUrls = [...globalStyles, ...options.styleUrls || []];
+        let claim: Claim | null = null;
 
-        for (const url of [...globalStyles, ...options.styleUrls || []]) {
-          const link = document.createElement('link');
-          link.rel = 'stylesheet';
-          link.href = url;
-          content.appendChild(link);
-        }
-
-        if (options.style) {
-          const style = document.createElement('style');
-          style.textContent = options.style;
-          content.appendChild(style);
+        if (this.prerendered && hydrator) {
+          if (!this.isConnected) {
+            // a server row or branch its parent's view did not claim: mount if it comes back
+            this.initialised = false;
+            return;
+          }
+          // inside a prerendered parent, wait for it: its view sets our inputs
+          const parent = (this.getRootNode() as ShadowRoot).host;
+          const siblings = parent && unmounted.get(parent);
+          if (siblings) {
+            // a parent that re-rendered instead of claiming dropped this element
+            siblings.push(() => this.isConnected && this.mount(template));
+            return;
+          }
         }
 
         plan ??= compileTemplate(template);
 
         this.deliverInputChanges();
 
-        this.view = new View(plan, this.host, undefined);
+        if (this.prerendered && hydrator) {
+          // the server wrote the styles first, then the view
+          claim = hydrator.claim(plan, Array.from(this.shadowRoot!.childNodes).slice(styleUrls.length + (options.style ? 1 : 0)), options.selector);
+        }
+
+        this.view = new View(plan, this.host, undefined, claim ?? undefined);
         this.view.update(undefined);
         this.pending = null;
-        content.appendChild(this.view.fragment);
 
-        // a prerendered root is swapped in one go: the server markup stays on
-        // screen until the live view replaces it
-        if (this.prerendered) {
-          this.shadowRoot!.replaceChildren(content);
-        } else {
-          this.shadowRoot!.appendChild(content);
+        if (!claim) {
+          const content = document.createDocumentFragment();
+
+          for (const url of styleUrls) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = url;
+            content.appendChild(link);
+          }
+
+          if (options.style) {
+            const style = document.createElement('style');
+            style.textContent = options.style;
+            content.appendChild(style);
+          }
+
+          content.appendChild(this.view.fragment);
+
+          // a prerendered root not claimed is swapped in one go: the server
+          // markup stays on screen until the live view replaces it
+          if (this.prerendered) {
+            this.shadowRoot!.replaceChildren(content);
+          } else {
+            this.shadowRoot!.appendChild(content);
+          }
         }
+
+        // children that waited for this view (see above) mount now, inputs set
+        const waiting = unmounted.get(this) ?? [];
+        unmounted.delete(this);
+        waiting.forEach((mount) => mount());
 
         for (const listener of getHostListeners(this.controller)) {
           this.shadowRoot!.addEventListener(listener.event, (event) => {

@@ -1,7 +1,7 @@
 const DOCS = 'https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md';
 
 /** see ERRORS.md for what each code means and how to fix it */
-export type FluxErrorCode = 'FLUX001' | 'FLUX002' | 'FLUX003' | 'FLUX004' | 'FLUX005' | 'FLUX006' | 'FLUX007' | 'FLUX008' | 'FLUX009' | 'FLUX010' | 'FLUX011' | 'FLUX012' | 'FLUX013' | 'FLUX014' | 'FLUX015' | 'FLUX016';
+export type FluxErrorCode = 'FLUX001' | 'FLUX002' | 'FLUX003' | 'FLUX004' | 'FLUX005' | 'FLUX006' | 'FLUX007' | 'FLUX008' | 'FLUX009' | 'FLUX010' | 'FLUX011' | 'FLUX012' | 'FLUX013' | 'FLUX014' | 'FLUX015' | 'FLUX016' | 'FLUX017';
 
 /**
  * Errors thrown by @microphi/flux. The message starts with the code and ends

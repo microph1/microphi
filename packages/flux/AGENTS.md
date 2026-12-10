@@ -4,15 +4,15 @@ Experimental web-component framework. Full docs: [README.md](README.md); every e
 
 ## Rules
 
-- It is **not Angular**: there are no modules, no `ngIf`/`ngFor`, no change detection zones. Use `<fx-if [condition]="...">` and `<fx-for let="item" [of]="items">`.
+- It is **not Angular**: no modules, no `*ngIf`/`@if`, no zones. Repeat and toggle an element with attributes on the element itself: `<li fx-for="user of users; track user.id">`, `<p fx-if="cond">` followed by `<p fx-else>`. Inside a row, `user` and `index` are locals and the component's own properties stay reachable.
 - Requires `"experimentalDecorators": true`; components are resolved through `@microphi/di`.
-- A component is `@Component({ selector, template })` on a class; the selector must contain a dash (custom element rule).
-- Every component used in a template must be listed in `@App({ declarations })` (or imported before the parent renders), otherwise `[input]` bindings on it fail with `FLUX002`.
-- Template syntax: `{{expr}}`, `{{value | pipe}}` (pipes via `registerPipe`), `(event)="method(arg, $event)"`, `[prop]="expr"`, `#ref`.
-- Event bindings call methods on the component, or on the parent controller inside `fx-for` (`FLUX001` when neither has it).
-- Inputs are `@Input()` properties; react to them in `fxOnChanges(changes)`. Lifecycle: `fxOnInit`, `fxOnViewInit`, `fxOnChanges`, `fxOnDestroy`.
+- A component is `@Component({ selector, template })` on a class; the selector must contain a dash (custom element rule). List every component in `@App({ declarations })`.
+- Template syntax: `{{ expr }}` (also in attribute values), `{{ value | pipe:arg }}` (pipes via `registerPipe`), `[prop]="expr"`, `[attr.x]`, `[class.x]`, `[style.x]`, `(event)="handler(item, $event)"`, `#ref`. `[[x]]` no longer exists (`FLUX011`): `[x]` sets a child's `@Input` directly, objects included.
+- Expressions are a JavaScript subset parsed by flux (no `eval`): no arrow functions, `new`, template literals, `typeof` or regex literals. Move anything more complex into a component method or getter. `__proto__`, `constructor` and `prototype` are rejected (`FLUX004`).
+- Re-rendering follows property assignment: `this.items = [...this.items, x]` updates; `this.items.push(x)` only shows up when done inside a template event handler.
+- Inputs are `@Input()` properties; react to them in `fxOnChanges(changes)`, which receives `{ [input]: { name, oldValue, newValue } }`. Lifecycle: `fxOnInit`, `fxOnViewInit`, `fxOnChanges`, `fxOnDestroy`.
 - Styles in the template are scoped by the shadow DOM; use `registerGlobalStyles(...urls)` for shared CSS.
 
 ## Testing
 
-Tests run in jsdom (jest-environment-jsdom): create the element with `document.createElement(selector)`, append it to `document.body`, and wait for rendering before asserting on its `shadowRoot`.
+Tests run in jsdom (jest-environment-jsdom): create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot`; do the same after changing a property, since updates are batched in a microtask. `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code.

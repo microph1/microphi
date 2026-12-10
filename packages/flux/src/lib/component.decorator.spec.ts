@@ -158,9 +158,7 @@ describe('@Component (shadow root)', () => {
 
         setTimeout(() => {
           expect(fxSimpleComponentSh.fxOnChanges).toHaveBeenCalledWith({
-            name: 'name',
-            newValue: 'test',
-            oldValue: null,
+            name: { name: 'name', oldValue: 'Davide', newValue: 'test' },
           });
 
           done();

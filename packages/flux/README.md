@@ -78,11 +78,34 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 
 | Syntax | |
 |---|---|
-| `{{expr}}` | text interpolation |
-| `{{value \| json}}` | interpolation through a pipe registered with `registerPipe('json', fn)` |
-| `(click)="method(arg, $event)"` | event binding |
-| `[value]="expr"` | property binding, also how a parent sets a child's `@Input` |
-| `#name` | assigns the element to `this.name` on the component |
+| `{{ expr }}` | text interpolation, also inside attribute values: `href="/users/{{ id }}"` |
+| `{{ value \| pipe:arg }}` | through a pipe registered with `registerPipe('pipe', (value, arg) => ...)` |
+| `[value]="expr"` | sets the DOM property as is (objects included); on a flux component, its `@Input` |
+| `[attr.aria-label]="expr"` | sets the attribute; `null`, `undefined` or `false` removes it |
+| `[class.active]="expr"` | toggles the class |
+| `[style.color]="expr"` | sets the style property; `null`, `undefined` or `false` removes it |
+| `(click)="select(item, $event)"` | event binding; statements may assign (`open = !open`) and be separated by `;` |
+| `#name` | assigns the element to `this.name` (and to any `@ViewChild('name')` property) |
+| `fx-for="user of users; track user.id"` | repeats the element; `user` and `index` are locals |
+| `fx-if="expr"` / `fx-else` | renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise |
+
+Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding a `Subject` reads as its latest value, so `{{ users$ }}` renders the users.
+
+```html
+<ul>
+  <li fx-for="user of users; track user.id" fx-if="user.active" (click)="select(user)">
+    {{ index }}. {{ user.name | upper }}
+  </li>
+</ul>
+<p fx-if="users.length === 0">No users</p>
+<p fx-else>{{ users.length }} users</p>
+```
+
+On one element `fx-for` applies first, so `fx-if` filters rows. Rows are keyed by `track` (the item itself by default): when the list changes, existing rows are kept and moved, not re-created.
+
+### Rendering
+
+A template is compiled once per component into a list of bindings. When a property changes, only the bindings that read it are re-evaluated, and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; in-place mutations made elsewhere (a timer, a service) need a new reference (`this.items = [...this.items, x]`).
 
 ### Decorators
 
@@ -118,17 +141,5 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 |---|---|
 | `fxOnInit()` | once the component is connected |
 | `fxOnViewInit()` | after the template is rendered |
-| `fxOnChanges(changes)` | when an `@Input` changes, with `{ [input]: { name, oldValue, newValue } }` |
+| `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when the element is removed |
-
-## Built-in components
-
-```html
-<fx-if [condition]="isVisible">
-  <p>shown only when isVisible is truthy</p>
-</fx-if>
-
-<fx-for let="user" [of]="users">
-  <li>{{user}}</li>
-</fx-for>
-```

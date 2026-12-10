@@ -1,0 +1,431 @@
+import { bootstrap } from '@microphi/di';
+import { BehaviorSubject } from 'rxjs';
+import { App } from '../app.decorator';
+import { Component, OnChanges, Changes } from '../component.decorator';
+import { FluxError } from '../errors';
+import { Input } from '../input.decorator';
+import { ViewChild } from '../decorators/view-child.decorator';
+import { registerPipe } from '../pipes';
+import { compileTemplate } from './template-compiler';
+
+/** lets the template load, the first render and any batched update run */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const codeOf = (fn: () => unknown): string | undefined => {
+  try {
+    fn();
+  } catch (error) {
+    return error instanceof FluxError ? error.code : `not a FluxError: ${error}`;
+  }
+  return undefined;
+};
+
+registerPipe('upper', (value: string) => String(value).toUpperCase());
+
+@Component({
+  selector: 'render-child',
+  template: '<span class="child">{{ userName }}:{{ user?.name }}</span>',
+})
+class RenderChild implements OnChanges<RenderChild> {
+  @Input() userName!: string;
+  @Input() user!: { name: string };
+  fxOnChanges = jest.fn<void, [Partial<Changes<RenderChild>>]>();
+}
+
+@Component({
+  selector: 'render-text',
+  template: `
+    <p id="greeting">Hello {{ name | upper }}, {{ count + 1 }}</p>
+    <p id="spied">{{ spy(a) }}</p>
+    <p id="other">{{ b }}</p>
+    <p id="broken">{{ missing() }}</p>
+    <p id="after-broken">{{ b }}</p>
+  `,
+})
+class RenderText {
+  name = 'ada';
+  count = 1;
+  a = 'a';
+  b = 'b';
+  spy = jest.fn((value: string) => value);
+}
+
+@Component({
+  selector: 'render-attrs',
+  template: `
+    <a id="link" href="/users/{{ id }}" title="{{ title }}" [attr.aria-label]="label" [class.active]="active" [style.color]="color"></a>
+    <input id="field" [value]="text" [disabled]="locked">
+    <div id="html" [innerHTML]="markup"></div>
+    <render-child id="child" [userName]="name" [user]="user"></render-child>
+    <input #searchBox id="ref">
+  `,
+})
+class RenderAttrs {
+  id = 7;
+  title: string | false = 'Seven';
+  label: string | null = 'user link';
+  active = true;
+  color: string | null = 'red';
+  text = 'typed';
+  locked = true;
+  markup = '<b>bold</b>';
+  name = 'Ada';
+  user = { name: 'Lovelace' };
+  searchBox!: HTMLInputElement;
+  @ViewChild('searchBox') box!: HTMLInputElement;
+}
+
+@Component({
+  selector: 'render-events',
+  template: `
+    <button id="toggle" (click)="open = !open">{{ open ? 'open' : 'closed' }}</button>
+    <button id="push" (click)="items.push(items.length + 1)">add</button>
+    <ul><li fx-for="item of items">{{ item }}</li></ul>
+    <button id="many" (click)="inc(); inc()">{{ total }}</button>
+    <div id="emitter" (valueChange)="received = $event.detail">{{ received }}</div>
+  `,
+})
+class RenderEvents {
+  open = false;
+  items = [1, 2];
+  total = 0;
+  received = '';
+  inc() {
+    this.total++;
+  }
+}
+
+interface User { id: number; name: string; tags: string[]; active: boolean }
+
+@Component({
+  selector: 'render-for',
+  template: `
+    <ul id="users">
+      <li fx-for="user of users; track user.id" (click)="select(user, index)">{{ index }}:{{ user.name }}{{ suffix }}</li>
+    </ul>
+    <ul id="nested">
+      <li fx-for="user of users; track user.id"><b fx-for="tag of user.tags">{{ user.name }}-{{ tag }}</b></li>
+    </ul>
+    <ul id="filtered">
+      <li fx-for="user of users; track user.id" fx-if="user.active">{{ user.name }}</li>
+    </ul>
+    <p id="empty" fx-if="users.length === 0">none</p>
+    <p id="some" fx-else>{{ users.length }} users</p>
+    <ol id="dupes"><li fx-for="n of numbers">{{ n }}</li></ol>
+  `,
+})
+class RenderFor {
+  suffix = '';
+  users: User[] = [
+    { id: 1, name: 'ada', tags: ['x'], active: true },
+    { id: 2, name: 'bob', tags: ['y', 'z'], active: false },
+  ];
+  numbers = [1, 2, 3];
+  selected: [User, number] | null = null;
+  select(user: User, index: number) {
+    this.selected = [user, index];
+  }
+}
+
+@Component({
+  selector: 'render-observable',
+  template: '<p id="obs">{{ name$ | upper }}</p>',
+})
+class RenderObservable {
+  name$ = new BehaviorSubject('first');
+}
+
+@App({
+  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable],
+})
+class RenderApp {}
+
+async function mount<T>(selector: string): Promise<{ element: HTMLElement & { controller: T }; root: ShadowRoot; controller: T }> {
+  const element = document.createElement(selector) as HTMLElement & { controller: T };
+  document.body.appendChild(element);
+  await settle();
+  return { element, root: element.shadowRoot!, controller: element.controller };
+}
+
+const text = (root: ShadowRoot | Element, selector: string) => root.querySelector(selector)?.textContent?.trim();
+const texts = (root: ShadowRoot, selector: string) => Array.from(root.querySelectorAll(selector)).map((node) => node.textContent?.trim());
+
+describe('compiled renderer', () => {
+
+  let errors: jest.SpyInstance;
+
+  beforeAll(() => {
+    bootstrap(RenderApp);
+  });
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    errors.mockRestore();
+  });
+
+  describe('text', () => {
+
+    it('interpolates expressions and pipes', async () => {
+      const { root } = await mount<RenderText>('render-text');
+      expect(text(root, '#greeting')).toEqual('Hello ADA, 2');
+    });
+
+    it('re-evaluates only the bindings that read a changed property', async () => {
+      const { root, controller } = await mount<RenderText>('render-text');
+      controller.spy.mockClear();
+
+      controller.b = 'B';
+      await settle();
+
+      expect(text(root, '#other')).toEqual('B');
+      expect(controller.spy).not.toHaveBeenCalled();
+
+      controller.a = 'A';
+      await settle();
+
+      expect(text(root, '#spied')).toEqual('A');
+      expect(controller.spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('batches changes made in the same task into one update', async () => {
+      const { root, controller } = await mount<RenderText>('render-text');
+      controller.spy.mockClear();
+
+      controller.a = '1';
+      controller.a = '2';
+      controller.a = '3';
+      await settle();
+
+      expect(text(root, '#spied')).toEqual('3');
+      expect(controller.spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs a broken binding and renders the rest', async () => {
+      const { root } = await mount<RenderText>('render-text');
+      expect(errors).toHaveBeenCalledWith(expect.objectContaining({ code: 'FLUX005' }));
+      expect(text(root, '#broken')).toEqual('');
+      expect(text(root, '#after-broken')).toEqual('b');
+    });
+  });
+
+  describe('attributes and properties', () => {
+
+    it('interpolates attributes and applies [attr], [class] and [style]', async () => {
+      const { root } = await mount<RenderAttrs>('render-attrs');
+      const link = root.querySelector('#link') as HTMLAnchorElement;
+
+      expect(link.getAttribute('href')).toEqual('/users/7');
+      expect(link.getAttribute('title')).toEqual('Seven');
+      expect(link.getAttribute('aria-label')).toEqual('user link');
+      expect(link.classList.contains('active')).toBe(true);
+      expect(link.style.color).toEqual('red');
+    });
+
+    it('removes attributes, classes and styles bound to false or null', async () => {
+      const { root, controller } = await mount<RenderAttrs>('render-attrs');
+      controller.title = false;
+      controller.label = null;
+      controller.active = false;
+      controller.color = null;
+      await settle();
+
+      const link = root.querySelector('#link') as HTMLAnchorElement;
+      expect(link.hasAttribute('title')).toBe(false);
+      expect(link.hasAttribute('aria-label')).toBe(false);
+      expect(link.classList.contains('active')).toBe(false);
+      expect(link.style.color).toEqual('');
+    });
+
+    it('sets DOM properties, resolving names the parser lowercased', async () => {
+      const { root } = await mount<RenderAttrs>('render-attrs');
+      const field = root.querySelector('#field') as HTMLInputElement;
+
+      expect(field.value).toEqual('typed');
+      expect(field.disabled).toBe(true);
+      expect(root.querySelector('#html')!.innerHTML).toEqual('<b>bold</b>');
+    });
+
+    it('leaves no binding syntax in the DOM', async () => {
+      const { root } = await mount<RenderAttrs>('render-attrs');
+      const attributes = Array.from(root.querySelectorAll('*')).flatMap((node) => node.getAttributeNames());
+      expect(attributes.filter((name) => /^[[(#]/.test(name))).toEqual([]);
+    });
+
+    it('passes values to a child component input as they are, and calls its fxOnChanges', async () => {
+      const { root, controller } = await mount<RenderAttrs>('render-attrs');
+      await settle();
+      const child = root.querySelector('#child') as HTMLElement & { controller: RenderChild };
+
+      expect(child.controller.user).toBe(controller.user);
+      expect(text(child.shadowRoot!, '.child')).toEqual('Ada:Lovelace');
+      expect(child.controller.fxOnChanges).toHaveBeenCalledWith(expect.objectContaining({
+        userName: { name: 'userName', oldValue: undefined, newValue: 'Ada' },
+      }));
+
+      controller.name = 'Grace';
+      await settle();
+      await settle();
+
+      expect(text(child.shadowRoot!, '.child')).toEqual('Grace:Lovelace');
+      expect(child.controller.fxOnChanges).toHaveBeenLastCalledWith({
+        userName: { name: 'userName', oldValue: 'Ada', newValue: 'Grace' },
+      });
+    });
+
+    it('stores #refs on the component under their declared name', async () => {
+      const { root, controller } = await mount<RenderAttrs>('render-attrs');
+      expect(controller.searchBox).toBe(root.querySelector('#ref'));
+      expect(controller.box).toBe(controller.searchBox);
+    });
+  });
+
+  describe('events', () => {
+
+    it('runs assignments and re-renders', async () => {
+      const { root } = await mount<RenderEvents>('render-events');
+      const toggle = root.querySelector('#toggle') as HTMLButtonElement;
+
+      expect(toggle.textContent).toEqual('closed');
+      toggle.click();
+      await settle();
+      expect(toggle.textContent).toEqual('open');
+    });
+
+    it('listens to camelCase custom events as written in the template', async () => {
+      const { root } = await mount<RenderEvents>('render-events');
+      const emitter = root.querySelector('#emitter') as HTMLElement;
+
+      emitter.dispatchEvent(new CustomEvent('valueChange', { detail: 'hello' }));
+      await settle();
+      expect(emitter.textContent).toEqual('hello');
+    });
+
+    it('re-renders after a handler mutates state in place', async () => {
+      const { root } = await mount<RenderEvents>('render-events');
+      (root.querySelector('#push') as HTMLButtonElement).click();
+      await settle();
+      expect(texts(root, 'li')).toEqual(['1', '2', '3']);
+    });
+
+    it('runs ; separated statements', async () => {
+      const { root } = await mount<RenderEvents>('render-events');
+      const many = root.querySelector('#many') as HTMLButtonElement;
+      many.click();
+      await settle();
+      expect(many.textContent).toEqual('2');
+    });
+  });
+
+  describe('fx-for', () => {
+
+    it('renders a row per item with item, index and the component scope', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      expect(texts(root, '#users li')).toEqual(['0:ada', '1:bob']);
+
+      controller.suffix = '!';
+      await settle();
+      expect(texts(root, '#users li')).toEqual(['0:ada!', '1:bob!']);
+    });
+
+    it('passes row locals to event handlers', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      (root.querySelectorAll('#users li')[1] as HTMLElement).click();
+      expect(controller.selected).toEqual([controller.users[1], 1]);
+    });
+
+    it('keeps row elements by track key when items move, and updates indexes', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      const [ada, bob] = Array.from(root.querySelectorAll('#users li'));
+
+      controller.users = [{ ...controller.users[1] }, { ...controller.users[0] }];
+      await settle();
+
+      const rows = Array.from(root.querySelectorAll('#users li'));
+      expect(rows[0]).toBe(bob);
+      expect(rows[1]).toBe(ada);
+      expect(texts(root, '#users li')).toEqual(['0:bob', '1:ada']);
+    });
+
+    it('adds and removes rows', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      const ada = root.querySelector('#users li');
+
+      controller.users = [controller.users[0], { id: 3, name: 'cy', tags: [], active: true }];
+      await settle();
+
+      expect(texts(root, '#users li')).toEqual(['0:ada', '1:cy']);
+      expect(root.querySelector('#users li')).toBe(ada);
+    });
+
+    it('nests, with the outer row locals visible inside', async () => {
+      const { root } = await mount<RenderFor>('render-for');
+      expect(texts(root, '#nested b')).toEqual(['ada-x', 'bob-y', 'bob-z']);
+    });
+
+    it('filters rows with fx-if on the same element', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      expect(texts(root, '#filtered li')).toEqual(['ada']);
+
+      controller.users = controller.users.map((user) => ({ ...user, active: !user.active }));
+      await settle();
+      expect(texts(root, '#filtered li')).toEqual(['bob']);
+    });
+
+    it('renders an item only once per duplicate key and reports FLUX010', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      controller.numbers = [1, 1, 2];
+      await settle();
+
+      expect(texts(root, '#dupes li')).toEqual(['1', '2']);
+      expect(errors).toHaveBeenCalledWith(expect.objectContaining({ code: 'FLUX010' }));
+    });
+  });
+
+  describe('fx-if / fx-else', () => {
+
+    it('switches between the branches', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      expect(root.querySelector('#empty')).toBeNull();
+      expect(text(root, '#some')).toEqual('2 users');
+
+      controller.users = [];
+      await settle();
+      expect(text(root, '#empty')).toEqual('none');
+      expect(root.querySelector('#some')).toBeNull();
+    });
+  });
+
+  describe('observables', () => {
+
+    it('reads a Subject as its latest value', async () => {
+      const { root, controller } = await mount<RenderObservable>('render-observable');
+      expect(text(root, '#obs')).toEqual('FIRST');
+
+      controller.name$.next('second');
+      await settle();
+      expect(text(root, '#obs')).toEqual('SECOND');
+    });
+  });
+
+  describe('template errors', () => {
+
+    it.each([
+      ['<p fx-else>x</p>', 'FLUX008'],
+      ['<p fx-if="a">x</p><b>y</b><p fx-else>z</p>', 'FLUX008'],
+      ['<li fx-for="items">x</li>', 'FLUX009'],
+      ['<li fx-for="item in items">x</li>', 'FLUX009'],
+      ['<child-el [[value]]="x"></child-el>', 'FLUX011'],
+      ['<p>{{ a + }}</p>', 'FLUX003'],
+    ])('%s throws %s', (template, code) => {
+      expect(codeOf(() => compileTemplate(template))).toEqual(code);
+    });
+
+    it('accepts fx-else after whitespace and comments', () => {
+      expect(() => compileTemplate('<p fx-if="a">x</p>\n  <!-- otherwise -->\n  <p fx-else>y</p>')).not.toThrow();
+    });
+  });
+});

@@ -4,6 +4,8 @@ Every error flux throws is a `FluxError`: `error.code` is one of the codes below
 
 ## FLUX001
 
+**No longer thrown since the compiled renderer:** a call to a missing method is now `FLUX005`.
+
 **An event binding calls a method that does not exist.**
 
 `(click)="save()"` looks `save` up on the component's controller, then on its parent controller (inside `fx-for`).
@@ -11,6 +13,8 @@ Every error flux throws is a `FluxError`: `error.code` is one of the codes below
 Fix: check the method name in the template and that it is a method of the component class.
 
 ## FLUX002
+
+**No longer thrown since the compiled renderer:** `[[property]]` was removed, see `FLUX011`.
 
 **A `[[property]]` binding targets an element with no controller.**
 
@@ -57,3 +61,43 @@ Fix: call `registerPipe('currency', fn)` before the component renders.
 `(click)="form.name = 'x'"` needs `form` to be an object when the handler runs.
 
 Fix: initialise the object in the component (e.g. `form = { name: '' }`).
+
+## FLUX008
+
+**An `fx-else` element does not follow an `fx-if` element.**
+
+`fx-else` belongs to the `fx-if` element immediately before it; only whitespace and comments may sit between them.
+
+Fix: move the `fx-else` element right after its `fx-if` element.
+
+## FLUX009
+
+**An `fx-for` attribute is not valid.**
+
+The syntax is `fx-for="item of items"`, optionally followed by `; track <expression>`.
+
+Fix: e.g. `fx-for="user of users; track user.id"`.
+
+## FLUX010
+
+**An `fx-for` list produced the same track key twice.**
+
+Rows are keyed by the `track` expression, or by the item itself when there is none, so equal items (`[1, 1]`) or equal ids collide. Only the first row for a key is rendered; this is reported with `console.error`, not thrown.
+
+Fix: add `; track item.id` (or another property unique per row).
+
+## FLUX011
+
+**A template uses the removed `[[input]]` syntax.**
+
+`[input]="expr"` now sets a child component's `@Input` directly, with the value as is (objects included), so `[[input]]` is no longer needed.
+
+Fix: replace `[[input]]="expr"` with `[input]="expr"`.
+
+## FLUX012
+
+**A component's `templateUrl` could not be loaded.**
+
+The fetch failed or returned a non-2xx status; the component renders empty. Reported with `console.error`, not thrown.
+
+Fix: check the URL and that the server serves the file.

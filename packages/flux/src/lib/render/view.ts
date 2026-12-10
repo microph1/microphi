@@ -1,0 +1,488 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { Subject } from 'rxjs';
+import { FluxError } from '../errors';
+import { CompiledExpression, Locals } from '../expression/expression';
+import { getViewChildMetadata } from '../decorators/view-child.decorator';
+import { BindingPlan, Part, Path, TemplatePlan } from './template-compiler';
+
+/** what a view needs from the component that owns it */
+export interface ViewHost {
+  readonly controller: any;
+  /** re-evaluate every binding, e.g. after an event handler may have mutated state in place */
+  requestUpdate(): void;
+}
+
+/**
+ * `undefined` re-evaluates every binding; a set re-evaluates only the bindings
+ * that read one of the names.
+ */
+export type Changed = ReadonlySet<string> | undefined;
+
+interface LiveBinding {
+  update(changed: Changed): void;
+}
+
+interface Block extends LiveBinding {
+  /** the nodes the block currently renders, in DOM order, before its anchor */
+  nodes(): Node[];
+}
+
+/**
+ * A live instance of a TemplatePlan. Nodes start in `fragment`; the owner
+ * moves them into the DOM. Bindings keep the last value they applied and
+ * touch the DOM only when it changes.
+ */
+export class View {
+  readonly fragment: DocumentFragment;
+  private readonly topLevel: Node[];
+  private readonly bindings: LiveBinding[] = [];
+  private readonly blocks = new Map<Node, Block>();
+
+  constructor(plan: TemplatePlan, readonly host: ViewHost, public locals: Locals | undefined) {
+    this.fragment = document.importNode(plan.fragment, true);
+
+    // resolve every target first: blocks insert nodes, which shifts paths
+    const targets = plan.bindings.map((binding) => resolvePath(this.fragment, binding.path));
+
+    plan.bindings.forEach((binding, i) => {
+      const live = createBinding(binding, targets[i], this);
+      if (live) {
+        this.bindings.push(live);
+        if (binding.kind === 'for' || binding.kind === 'if') {
+          if (binding.path.length === 1) {
+            this.blocks.set(targets[i], live as Block);
+          }
+        }
+      }
+    });
+
+    this.topLevel = Array.from(this.fragment.childNodes);
+  }
+
+  update(changed?: Changed): void {
+    for (const binding of this.bindings) {
+      binding.update(changed);
+    }
+  }
+
+  /** current top-level nodes, including what top-level blocks have rendered */
+  nodes(): Node[] {
+    const nodes: Node[] = [];
+    for (const node of this.topLevel) {
+      const block = this.blocks.get(node);
+      if (block) {
+        nodes.push(...block.nodes());
+      }
+      nodes.push(node);
+    }
+    return nodes;
+  }
+
+  insertBefore(reference: Node): void {
+    const parent = reference.parentNode!;
+    for (const node of this.nodes()) {
+      parent.insertBefore(node, reference);
+    }
+  }
+
+  remove(): void {
+    for (const node of this.nodes()) {
+      node.parentNode?.removeChild(node);
+    }
+  }
+}
+
+function resolvePath(root: Node, path: Path): Node {
+  let node = root;
+  for (const index of path) {
+    node = node.childNodes[index];
+  }
+  return node;
+}
+
+function intersects(reads: ReadonlySet<string>, changed: Changed): boolean {
+  if (!changed) {
+    return true;
+  }
+  for (const name of changed) {
+    if (reads.has(name)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function readsOf(expressions: (CompiledExpression | undefined)[]): Set<string> {
+  const reads = new Set<string>();
+  for (const expression of expressions) {
+    expression?.reads.forEach((name) => reads.add(name));
+  }
+  return reads;
+}
+
+/**
+ * Evaluates a non-event expression for a view. A name the component holds as a
+ * Subject reads as its latest value (the `name$$` that addWatchers maintains),
+ * so `{{ users$ }}` renders the users.
+ */
+function evaluator(expression: CompiledExpression, view: View): () => unknown {
+  const controller = view.host.controller;
+  const unwrapped = [...expression.reads].filter((name) => controller?.[name] instanceof Subject);
+
+  if (unwrapped.length === 0) {
+    return () => expression.evaluate(controller, view.locals);
+  }
+
+  return () => {
+    const locals: Locals = { ...view.locals };
+    for (const name of unwrapped) {
+      if (!(view.locals && Object.prototype.hasOwnProperty.call(view.locals, name))) {
+        locals[name] = controller[`${name}$$`];
+      }
+    }
+    return expression.evaluate(controller, locals);
+  };
+}
+
+const UNSET = Symbol('unset');
+
+/** evaluates on relevant changes and applies the value when it differs from the last one */
+class ValueBinding implements LiveBinding {
+  private last: unknown = UNSET;
+
+  constructor(
+    private readonly reads: ReadonlySet<string>,
+    private readonly compute: () => unknown,
+    private readonly apply: (value: unknown) => void,
+  ) {}
+
+  update(changed: Changed): void {
+    if (this.last !== UNSET && !intersects(this.reads, changed)) {
+      return;
+    }
+
+    let value: unknown;
+    try {
+      value = this.compute();
+    } catch (error) {
+      // one broken binding must not stop the rest of the view from rendering
+      console.error(error);
+      return;
+    }
+
+    if (Object.is(value, this.last)) {
+      return;
+    }
+    this.last = value;
+    this.apply(value);
+  }
+}
+
+function partsComputer(parts: Part[], view: View): { reads: Set<string>; compute: () => unknown; single: boolean } {
+  const expressions = parts.filter((part): part is CompiledExpression => typeof part !== 'string');
+  const evaluators = parts.map((part) => typeof part === 'string' ? () => part : evaluator(part, view));
+  const single = parts.length === 1 && expressions.length === 1;
+
+  return {
+    reads: readsOf(expressions),
+    single,
+    compute: single
+      ? evaluators[0]
+      : () => evaluators.map((evaluate) => {
+        const value = evaluate();
+        return value == null ? '' : String(value);
+      }).join(''),
+  };
+}
+
+function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding | null {
+  switch (plan.kind) {
+    case 'text': {
+      const { reads, compute } = partsComputer(plan.parts, view);
+      return new ValueBinding(reads, compute, (value) => {
+        (node as Text).data = value == null ? '' : String(value);
+      });
+    }
+
+    case 'attr': {
+      const element = node as Element;
+      const { reads, compute, single } = partsComputer(plan.parts, view);
+      return new ValueBinding(reads, compute, (value) => {
+        if (single && (value == null || value === false)) {
+          element.removeAttribute(plan.name);
+        } else {
+          element.setAttribute(plan.name, value === true ? '' : String(value));
+        }
+      });
+    }
+
+    case 'prop': {
+      const element = node as any;
+      const property = resolveProperty(element, plan.name);
+      return new ValueBinding(plan.expression.reads, evaluator(plan.expression, view), (value) => {
+        element[property] = value;
+      });
+    }
+
+    case 'class': {
+      const element = node as Element;
+      return new ValueBinding(plan.expression.reads, evaluator(plan.expression, view), (value) => {
+        element.classList.toggle(plan.name, !!value);
+      });
+    }
+
+    case 'style': {
+      const element = node as HTMLElement;
+      return new ValueBinding(plan.expression.reads, evaluator(plan.expression, view), (value) => {
+        if (value == null || value === false) {
+          element.style.removeProperty(plan.name);
+        } else {
+          element.style.setProperty(plan.name, String(value));
+        }
+      });
+    }
+
+    case 'event': {
+      const { expression } = plan;
+      node.addEventListener(plan.name, (event) => {
+        // by default events bubble: handlers decide whether to stop them
+        expression.evaluate(view.host.controller, { ...view.locals, $event: event });
+        view.host.requestUpdate();
+      });
+      return null;
+    }
+
+    case 'ref': {
+      // `#canvas` sets `canvas`, and every `@ViewChild('canvas') property`
+      const controller = view.host.controller;
+      controller[plan.name] = node;
+      for (const child of getViewChildMetadata(controller.constructor) ?? []) {
+        if (child.selector === plan.name) {
+          controller[child.property] = node;
+        }
+      }
+      return null;
+    }
+
+    case 'for':
+      return new ForBlock(plan, node as Comment, view);
+
+    case 'if':
+      return new IfBlock(plan, node as Comment, view);
+  }
+}
+
+interface Row {
+  view: View;
+  item: unknown;
+  index: number;
+}
+
+/** keyed list: rows are kept by track key (the item itself by default), moved, added and removed */
+class ForBlock implements Block {
+  private rows = new Map<unknown, Row>();
+  private order: Row[] = [];
+  private parentLocals: Locals | undefined;
+  private readonly reads: Set<string>;
+  private readonly items: () => unknown;
+  private reconciled = false;
+
+  constructor(
+    private readonly plan: Extract<BindingPlan, { kind: 'for' }>,
+    private readonly anchor: Comment,
+    private readonly owner: View,
+  ) {
+    this.reads = readsOf([plan.items, plan.track]);
+    this.items = evaluator(plan.items, owner);
+  }
+
+  nodes(): Node[] {
+    return this.order.flatMap((row) => row.view.nodes());
+  }
+
+  update(changed: Changed): void {
+    const localsChanged = this.owner.locals !== this.parentLocals;
+
+    // in-place mutations (push, splice) are only seen on a full update or when
+    // the list's own name changed, which is when reconciling is worth it
+    if (this.reconciled && !localsChanged && !intersects(this.reads, changed)) {
+      for (const row of this.order) {
+        row.view.update(changed);
+      }
+      return;
+    }
+
+    let value: unknown;
+    try {
+      value = this.items();
+    } catch (error) {
+      console.error(error);
+      return;
+    }
+
+    this.reconcile(value == null ? [] : Array.from(value as Iterable<unknown>), changed, localsChanged);
+  }
+
+  private reconcile(items: unknown[], changed: Changed, localsChanged: boolean): void {
+    const { plan, owner } = this;
+    const parentLocals = owner.locals;
+    const next = new Map<unknown, Row>();
+    const order: Row[] = [];
+
+    items.forEach((item, index) => {
+      const locals: Locals = { ...parentLocals, [plan.item]: item, index };
+      const key = plan.track ? plan.track.evaluate(owner.host.controller, locals) : item;
+
+      if (next.has(key)) {
+        // reported, not thrown: this runs inside a render, and the other rows should still show
+        console.error(new FluxError('FLUX010', `fx-for="${plan.item} of ${plan.items.source}" produced the key ${String(key)} twice; only the first is rendered. Give rows a unique key with "; track ${plan.item}.id" (or another unique property).`));
+        return;
+      }
+
+      let row = this.rows.get(key);
+      if (row) {
+        this.rows.delete(key);
+        if (localsChanged || row.item !== item || row.index !== index) {
+          row.item = item;
+          row.index = index;
+          row.view.locals = locals;
+          row.view.update(undefined);
+        } else {
+          row.view.update(changed);
+        }
+      } else {
+        const view = new View(plan.row, owner.host, locals);
+        view.update(undefined);
+        row = { view, item, index };
+      }
+
+      next.set(key, row);
+      order.push(row);
+    });
+
+    for (const removed of this.rows.values()) {
+      removed.view.remove();
+    }
+
+    // place rows back to front, moving only those not already in position
+    let reference: Node = this.anchor;
+    for (let i = order.length - 1; i >= 0; i--) {
+      const nodes = order[i].view.nodes();
+      if (nodes.length === 0) {
+        continue;
+      }
+      if (nodes[nodes.length - 1].nextSibling !== reference) {
+        const parent = reference.parentNode!;
+        for (const node of nodes) {
+          parent.insertBefore(node, reference);
+        }
+      }
+      reference = nodes[0];
+    }
+
+    this.rows = next;
+    this.order = order;
+    this.parentLocals = parentLocals;
+    this.reconciled = true;
+  }
+}
+
+/** renders the then-branch, the else-branch or nothing; a branch shares its owner's locals */
+class IfBlock implements Block {
+  private branch: 'then' | 'else' | null = null;
+  private view: View | null = null;
+  private parentLocals: Locals | undefined;
+  private evaluated = false;
+  private readonly condition: () => unknown;
+
+  constructor(
+    private readonly plan: Extract<BindingPlan, { kind: 'if' }>,
+    private readonly anchor: Comment,
+    private readonly owner: View,
+  ) {
+    this.condition = evaluator(plan.condition, owner);
+  }
+
+  nodes(): Node[] {
+    return this.view ? this.view.nodes() : [];
+  }
+
+  update(changed: Changed): void {
+    const localsChanged = this.owner.locals !== this.parentLocals;
+    this.parentLocals = this.owner.locals;
+
+    if (!this.evaluated || localsChanged || intersects(this.plan.condition.reads, changed)) {
+      let condition: unknown;
+      try {
+        condition = this.condition();
+      } catch (error) {
+        console.error(error);
+        return;
+      }
+      this.evaluated = true;
+
+      const branch = condition ? 'then' : this.plan.else ? 'else' : null;
+      if (branch !== this.branch) {
+        this.view?.remove();
+        this.view = null;
+        this.branch = branch;
+
+        if (branch) {
+          this.view = new View(branch === 'then' ? this.plan.then : this.plan.else!, this.owner.host, this.owner.locals);
+          this.view.update(undefined);
+          this.view.insertBefore(this.anchor);
+        }
+        return;
+      }
+    }
+
+    if (this.view) {
+      if (localsChanged) {
+        this.view.locals = this.owner.locals;
+        this.view.update(undefined);
+      } else {
+        this.view.update(changed);
+      }
+    }
+  }
+}
+
+const propertyCache = new WeakMap<object, Map<string, string>>();
+
+/**
+ * The HTML parser lowercases attribute names, so `[innerHTML]` arrives as
+ * `innerhtml`: find the real property, case-insensitively, among a flux
+ * component's inputs and the element's prototype chain. `[user-id]` maps to
+ * `userId`.
+ */
+function resolveProperty(element: any, name: string): string {
+  const camel = name.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase());
+  if (camel in element) {
+    return camel;
+  }
+
+  const constructor = element.constructor;
+  let cache = propertyCache.get(constructor);
+  if (!cache) {
+    cache = new Map();
+    propertyCache.set(constructor, cache);
+  }
+  const cached = cache.get(camel);
+  if (cached) {
+    return cached;
+  }
+
+  const lower = camel.toLowerCase();
+  let resolved = (constructor.fxInputs as string[] | undefined)?.find((input) => input.toLowerCase() === lower);
+
+  for (let proto = Object.getPrototypeOf(element); !resolved && proto; proto = Object.getPrototypeOf(proto)) {
+    resolved = Object.getOwnPropertyNames(proto).find((key) => key.toLowerCase() === lower);
+  }
+
+  // an element not upgraded yet has neither: keep the name as written
+  if (!resolved) {
+    return camel;
+  }
+  cache.set(camel, resolved);
+  return resolved;
+}

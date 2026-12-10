@@ -8,6 +8,7 @@ import { getHostListeners } from './decorators/host-listener.decorator';
 import { getViewChildMetadata } from './decorators/view-child.decorator';
 import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydrate-from/hydrate-from.decorator';
 import { FluxError } from './errors';
+import { MarkForCheckSymbol } from './mark-for-check';
 import { TemplatePlan, compileTemplate } from './render/template-compiler';
 import { View, ViewHost } from './render/view';
 
@@ -214,6 +215,7 @@ export function Component(options: ComponentOptions): ClassDecorator {
 
         this.attachShadow({ mode: 'open' });
         this.controller.setNativeElement(this);
+        Object.defineProperty(this.controller, MarkForCheckSymbol, { value: this.host.requestUpdate });
 
         this.controller.propertyChange.subscribe(({ payload }) => {
           if (this.pending === null) {

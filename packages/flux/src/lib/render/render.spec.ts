@@ -6,6 +6,7 @@ import { FluxError } from '../errors';
 import { Input } from '../input.decorator';
 import { ViewChild } from '../decorators/view-child.decorator';
 import { registerPipe } from '../pipes';
+import { markForCheck } from '../mark-for-check';
 import { compileTemplate } from './template-compiler';
 
 /** lets the template load, the first render and any batched update run */
@@ -426,6 +427,38 @@ describe('compiled renderer', () => {
 
     it('accepts fx-else after whitespace and comments', () => {
       expect(() => compileTemplate('<p fx-if="a">x</p>\n  <!-- otherwise -->\n  <p fx-else>y</p>')).not.toThrow();
+    });
+  });
+
+  describe('markForCheck', () => {
+
+    it('renders in-place mutations made outside an event handler once called', async () => {
+      const { root, controller } = await mount<RenderEvents>('render-events');
+
+      controller.items.push(3);
+      await settle();
+      expect(texts(root, 'li')).toEqual(['1', '2']);
+
+      markForCheck(controller);
+      await settle();
+      expect(texts(root, 'li')).toEqual(['1', '2', '3']);
+    });
+
+    it('batches with other changes into one update', async () => {
+      const { root, controller } = await mount<RenderText>('render-text');
+      controller.spy.mockClear();
+
+      markForCheck(controller);
+      markForCheck(controller);
+      controller.b = 'B';
+      await settle();
+
+      expect(controller.spy).toHaveBeenCalledTimes(1);
+      expect(text(root, '#other')).toEqual('B');
+    });
+
+    it('throws FLUX013 for something that is not a component', () => {
+      expect(codeOf(() => markForCheck({}))).toEqual('FLUX013');
     });
   });
 });

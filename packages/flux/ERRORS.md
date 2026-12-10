@@ -101,3 +101,11 @@ Fix: replace `[[input]]="expr"` with `[input]="expr"`.
 The fetch failed or returned a non-2xx status; the component renders empty. Reported with `console.error`, not thrown.
 
 Fix: check the URL and that the server serves the file.
+
+## FLUX013
+
+**`markForCheck()` was given something that is not a flux component.**
+
+It schedules an update of the component instance it receives, so it needs the instance a `@Component` class created (the element's `controller`).
+
+Fix: call `markForCheck(this)` from inside the component, or pass `element.controller`.

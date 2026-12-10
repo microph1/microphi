@@ -16,3 +16,4 @@ export * from './lib/pipes';
 export { compileExpression } from './lib/expression/expression';
 export type { CompiledExpression, Locals } from './lib/expression/expression';
 export { compileTemplate } from './lib/render/template-compiler';
+export { markForCheck } from './lib/mark-for-check';

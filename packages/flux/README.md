@@ -126,6 +126,8 @@ A template is compiled once per component into a list of bindings. When a proper
 export class FxPlayerComponent {
   @Input() src!: string;                          // settable via [src]="..."
 
+  @Output() ended = new EventEmitter<number>();   // a parent listens with (ended)="..."
+
   @ViewChild('canvas') canvas!: HTMLCanvasElement; // linked from #canvas
 
   @HydrateFrom(localStorage) volume = 1;          // persisted in the given Storage
@@ -134,6 +136,8 @@ export class FxPlayerComponent {
   toggle() { /* click on the host element */ }
 }
 ```
+
+`this.ended.emit(42)` dispatches a `CustomEvent<number>` named after the property on the host element; a parent template listens with `(ended)="onEnded($event.detail)"`, and `flux-check` types `$event.detail` as `number`. `@Output('track-ended')` names the event explicitly. Events don't bubble by default: `new EventEmitter<number>({ bubbles: true, composed: true })` lets one cross shadow roots. Emitting from the constructor, before the component has its element, throws `FLUX014`.
 
 On a component, a `@HydrateFrom` property behaves like any other property (assigning it re-renders) and is written back to storage on every change; its initializer is the default used while nothing is stored. Stored `false`, `0` and `''` read back as themselves; assigning `undefined` removes the entry. Storage that throws (quota, sandboxed iframe) or a stored value that does not parse is reported with `console.error` and otherwise ignored.
 

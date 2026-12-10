@@ -109,3 +109,19 @@ Fix: check the URL and that the server serves the file.
 It schedules an update of the component instance it receives, so it needs the instance a `@Component` class created (the element's `controller`).
 
 Fix: call `markForCheck(this)` from inside the component, or pass `element.controller`.
+
+## FLUX014
+
+**An `@Output()` EventEmitter emitted before its component had an element.**
+
+The emitter dispatches on the component's host element, which it receives once the element is created; the constructor runs before that.
+
+Fix: emit from event handlers, lifecycle hooks (`fxOnInit` and later) or asynchronous code, not from the constructor.
+
+## FLUX015
+
+**An `@Output()` property is not an EventEmitter.**
+
+`@Output()` marks an event of the component; flux connects the property's EventEmitter to the host element when the element is created.
+
+Fix: initialise it: `@Output() changed = new EventEmitter<T>();`.

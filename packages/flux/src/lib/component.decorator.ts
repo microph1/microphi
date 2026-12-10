@@ -4,6 +4,7 @@ import { Subject } from 'rxjs';
 import { FxComponent, addWatchers } from './add-watcher';
 import { start$ } from './app.decorator';
 import { getInputMetadata } from './input.decorator';
+import { EventEmitter, getOutputMetadata } from './output.decorator';
 import { getHostListeners } from './decorators/host-listener.decorator';
 import { getViewChildMetadata } from './decorators/view-child.decorator';
 import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydrate-from/hydrate-from.decorator';
@@ -172,6 +173,14 @@ export function Component(options: ComponentOptions): ClassDecorator {
 
       setNativeElement(element: HTMLElement) {
         this.nativeElement = element;
+
+        for (const { property, event } of getOutputMetadata(target)) {
+          const emitter = this[property];
+          if (!(emitter instanceof EventEmitter)) {
+            throw new FluxError('FLUX015', `@Output() ${property} on <${options.selector}> is not an EventEmitter; initialise it: \`@Output() ${property} = new EventEmitter<T>();\`.`);
+          }
+          emitter.connect(element, event);
+        }
       }
     };
 

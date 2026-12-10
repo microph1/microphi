@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Subject } from 'rxjs';
 import { getComponentMetadataFromInstance } from './component.decorator';
+import { EventEmitter } from './output.decorator';
 
 export interface FxComponent {
   propertyChange: Subject<any>;
@@ -22,7 +23,8 @@ export function addWatchers(instance: FxComponent): void {
 
   for (const property of allProperties) {
 
-    if (property === 'propertyChange' || typeof instance[property] === 'function') {
+    // methods and @Output emitters are not state
+    if (property === 'propertyChange' || typeof instance[property] === 'function' || instance[property] instanceof EventEmitter) {
       continue;
     }
 

@@ -1,0 +1,12 @@
+{
+  "name": "microphi",
+  "description": "Claude Code plugins for the microphi libraries",
+  "owner": { "name": "microphi", "url": "https://github.com/microph1/microphi" },
+  "plugins": [
+    {
+      "name": "flux",
+      "source": "./plugins/flux",
+      "description": "Write, check and test @microphi/flux web components: rules, API reference, scaffolding and error codes"
+    }
+  ]
+}

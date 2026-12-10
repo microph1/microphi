@@ -1,0 +1,31 @@
+# @microphi/flux
+
+> flux (`@microphi/flux`) is an experimental web-component framework for TypeScript: every component is a native custom element with its own shadow DOM, declared with Angular-like decorators (`@Component`, `@Input`, `@Output`, `@ViewChild`, `@HostListener`, `@HydrateFrom`) and wired with the `@microphi/di` container. Templates use `{{ }}`, `[prop]`, `(event)`, `#ref`, `fx-for` and `fx-if`/`fx-else`, compile once without `eval`, and are type-checked by `flux-check`. It ships a History API router.
+
+Before writing flux code: it is not Angular (no NgModules, zones, `*ngIf` or constructor injection into components), it needs `"experimentalDecorators": true`, components get services through `injector()` in `fxOnInit`, every property a template reads must be initialised, and every template should pass `flux-check -p tsconfig.json`. Errors carry a code (`FLUX003`, `DI002`) with a documented cause and fix.
+
+## Docs
+
+- [Complete reference](/llms-full.txt): everything below in one self-contained file: setup, a tested component and its test, rules and common mistakes, template syntax, lifecycle, router, flux-check, DI and testing, every error code
+- [Rules for coding agents](https://github.com/microph1/microphi/blob/master/packages/flux/AGENTS.md): the do's and don'ts, shipped in the npm package as AGENTS.md
+- [flux README](https://github.com/microph1/microphi/blob/master/packages/flux/README.md): the full API: components, template syntax, rendering, decorators, lifecycle, routing
+- [flux-check](https://github.com/microph1/microphi/blob/master/packages/flux-language-service/README.md): the template type-checker and what it checks
+- [@microphi/di README](https://github.com/microph1/microphi/blob/master/packages/di/README.md): injection, providers, aspects, TestBed and Mocked
+- [Worked examples](https://github.com/microph1/microphi/tree/master/packages/flux/examples): components, a service and their jest tests, type-checked with flux-check and run in flux's test suite
+
+## Errors
+
+- [Error catalog (JSON)](/errors.json): every FLUX code with title, status, cause, fix and docs link; also in the npm package as `@microphi/flux/errors.json`
+- [flux errors](https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md): the same catalog as markdown
+- [di errors](https://github.com/microph1/microphi/blob/master/packages/di/ERRORS.md): the DI codes
+
+## Tools
+
+- [Claude Code plugin](https://github.com/microph1/microphi/tree/master/plugins/flux): a flux skill (rules, API, workflow) plus `/flux:new-component` and `/flux:explain-error`; install with `claude plugin marketplace add microph1/microphi` and `claude plugin install flux@microphi`
+- [For AI agents](/agents): this page's human-readable counterpart
+
+## Optional
+
+- [Playground](/playground): write and run a flux component in the browser
+- [Router page](/router): the router, live
+- [Showcase source](https://github.com/microph1/microphi/tree/master/apps/flux-showcase): this site, a flux app

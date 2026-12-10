@@ -26,6 +26,8 @@ if (import.meta.env.DEV) {
 const routerPage = () => import('./components/site-router.component').then((m) => m.SiteRouter);
 // the playground (and TypeScript, which it loads on first use) never weighs on the other pages
 const playgroundPage = () => import('./playground/site-playground.component').then((m) => m.SitePlayground);
+// the agents page, with its errors.json readout
+const agentsPage = () => import('./components/site-agents.component').then((m) => m.SiteAgents);
 
 @App({
   declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
@@ -34,6 +36,7 @@ const playgroundPage = () => import('./playground/site-playground.component').th
     { path: 'router', loadComponent: routerPage },
     { path: 'router/:name', loadComponent: routerPage },
     { path: 'playground', loadComponent: playgroundPage },
+    { path: 'agents', loadComponent: agentsPage },
     { path: '**', component: SiteNotFound },
   ])],
 })

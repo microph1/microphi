@@ -2,7 +2,11 @@ import type { Config } from 'jest';
 import { pathsToModuleNameMapper } from 'ts-jest';
 const { compilerOptions } = require('../../tsconfig.json');
 
-const moduleNameMapper = pathsToModuleNameMapper(compilerOptions.paths, {prefix: '<rootDir>/../../'});
+const moduleNameMapper = {
+  // examples/ import the package by name, as an app would: the sources under test
+  '^@microphi/flux$': '<rootDir>/src/index.ts',
+  ...pathsToModuleNameMapper(compilerOptions.paths, {prefix: '<rootDir>/../../'}),
+};
 
 const config: Config = {
   displayName: 'flux',

@@ -2,7 +2,7 @@
 
 > Web-component framework: `@Component`, template bindings, `fx-for` / `fx-if`
 
-Experimental: every component is a native custom element with its own shadow DOM, wired with decorators and resolved through [`@microphi/di`](../di).
+Experimental: every component is a native custom element with its own shadow DOM, wired with decorators, with services from [`@microphi/di`](../di).
 
 ## Install
 
@@ -117,7 +117,7 @@ declare module '@microphi/flux' {
 
 ### Rendering
 
-A template is compiled once per component into a list of bindings. When a property is assigned, only the bindings that read it during their last evaluation are re-evaluated (reads inside getters and methods count: `{{ open.length }}` follows `tasks` when the `open` getter reads `this.tasks`), and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; after an in-place mutation made elsewhere (a timer, a subscription, a service callback) either assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`, which re-evaluates every binding in the next update. Only the component's own properties are tracked: state read from elsewhere (a service, a module variable) also needs `markForCheck(this)` when it changes.
+A template is compiled once per component into a list of bindings. When a property is assigned, only the bindings that read it during their last evaluation are re-evaluated (reads inside getters and methods count: `{{ open.length }}` follows `tasks` when the `open` getter reads `this.tasks`), and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; after an in-place mutation made elsewhere (a timer, a subscription, a service callback) either assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`, which re-evaluates every binding in the next update. Only the component's own properties are tracked: state read from elsewhere (a service, a module variable) also needs `markForCheck(this)` when it changes. Only properties the instance owns after construction are watched (`@Input`s, and fields with an initializer under `useDefineForClassFields: false`): declare `note: string | undefined = undefined`, not `note?: string`, or assigning it later does not re-render.
 
 ### Decorators
 
@@ -133,15 +133,17 @@ export class FxPlayerComponent {
   @HydrateFrom(localStorage) volume = 1;          // persisted in the given Storage
 
   @HostListener('click')
-  toggle() { /* click on the host element */ }
+  toggle(event: MouseEvent) { /* a click inside the component (listens on its shadow root) */ }
 }
 ```
+
+Everything here is imported from `@microphi/flux`. `@ViewChild` properties and `#name` refs are set once the template has rendered (`fxOnViewInit`). `@HostListener` is typed for `'click'` only and listens on the shadow root, so it receives events from the rendered template, not events dispatched on the host element itself; bind other events in the template.
 
 `this.ended.emit(42)` dispatches a `CustomEvent<number>` named after the property on the host element; a parent template listens with `(ended)="onEnded($event.detail)"`, and `flux-check` types `$event.detail` as `number`. `@Output('track-ended')` names the event explicitly. Events don't bubble by default: `new EventEmitter<number>({ bubbles: true, composed: true })` lets one cross shadow roots. Emitting from the constructor, before the component has its element, throws `FLUX014`.
 
 On a component, a `@HydrateFrom` property behaves like any other property (assigning it re-renders) and is written back to storage on every change; its initializer is the default used while nothing is stored. Stored `false`, `0` and `''` read back as themselves; assigning `undefined` removes the entry. Storage that throws (quota, sandboxed iframe) or a stored value that does not parse is reported with `console.error` and otherwise ignored.
 
-Values are stored as JSON; pass `{ parser, serializer }` for anything JSON can't round-trip (the parser is only called when something is stored):
+Values are stored under the key `<ClassName>_###_<property>`, which uses the class name at run time: a minifier that renames classes changes it between builds. They are stored as JSON; pass `{ parser, serializer }` for anything JSON can't round-trip (the parser is only called when something is stored):
 
 ```typescript
 @HydrateFrom(localStorage, {

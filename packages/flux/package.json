@@ -11,7 +11,8 @@
   "files": [
     "lib",
     "AGENTS.md",
-    "ERRORS.md"
+    "ERRORS.md",
+    "errors.json"
   ],
   "repository": {
     "type": "git",
@@ -27,10 +28,12 @@
   "private": false,
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
+    "build:errors": "node scripts/build-errors.mjs",
     "build:ci": "npm run build",
     "test:ci": "jest --coverage --ci",
-    "prepack": "npm run build",
-    "lint": "eslint ./src"
+    "prepack": "npm run build:errors && npm run build",
+    "lint": "eslint ./src",
+    "check:examples": "flux-check -p examples/tsconfig.json"
   },
   "dependencies": {
     "tslib": "^2.6.2",

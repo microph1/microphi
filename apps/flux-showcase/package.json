@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "flux-check -p tsconfig.json",
+    "llms": "node scripts/build-llms.mjs",
     "e2e": "playwright test"
   }
 }

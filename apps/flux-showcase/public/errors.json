@@ -1,0 +1,182 @@
+{
+  "$comment": "Generated from ERRORS.md by scripts/build-errors.mjs; do not edit.",
+  "package": "@microphi/flux",
+  "errorClass": "FluxError",
+  "statuses": {
+    "thrown": "thrown as a FluxError (error.code is the code)",
+    "logged": "reported with console.error, execution continues",
+    "retired": "no longer produced by the current version"
+  },
+  "errors": [
+    {
+      "code": "FLUX001",
+      "title": "An event binding calls a method that does not exist.",
+      "status": "retired",
+      "retired": "No longer thrown since the compiled renderer: a call to a missing method is now `FLUX005`.",
+      "cause": "`(click)=\"save()\"` looks `save` up on the component's controller, then on its parent controller (inside `fx-for`).",
+      "fix": "Check the method name in the template and that it is a method of the component class.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux001"
+    },
+    {
+      "code": "FLUX002",
+      "title": "A `[[property]]` binding targets an element with no controller.",
+      "status": "retired",
+      "retired": "No longer thrown since the compiled renderer: `[[property]]` was removed, see `FLUX011`.",
+      "cause": "`[[prop]]` sets an input on a child component; the child element exists but its component was never registered, so it has no controller.",
+      "fix": "Import the child component (its module must run, so its `@Component` registers the custom element) before the parent renders.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux002"
+    },
+    {
+      "code": "FLUX003",
+      "title": "A template expression does not parse.",
+      "status": "thrown",
+      "cause": "Every binding (`{{ }}`, `[prop]`, `[[input]]`, `(event)`) is parsed by flux's own expression parser, which supports a subset of JavaScript: literals, array/object literals, names, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes (`value | name:arg`). The message gives the column of the problem.",
+      "fix": "Rewrite the expression within that subset; move anything more complex into a component method or getter.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux003"
+    },
+    {
+      "code": "FLUX004",
+      "title": "A template expression accesses `__proto__`, `constructor` or `prototype`.",
+      "status": "thrown",
+      "cause": "Those properties lead from any value to `Function`, i.e. to running arbitrary code, so templates may not reach them.",
+      "fix": "Expose the value you need through a component property or method.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux004"
+    },
+    {
+      "code": "FLUX005",
+      "title": "A template expression calls something that is not a function.",
+      "status": "thrown",
+      "cause": "`save()` was looked up (locals first, then the component) and the value found is not a function, often because of a typo or a missing method.",
+      "fix": "Check the name in the template and declare the method on the component.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux005"
+    },
+    {
+      "code": "FLUX006",
+      "title": "A template expression uses a pipe that is not registered.",
+      "status": "thrown",
+      "cause": "`{{ value | currency }}` looks `currency` up among the pipes registered with `registerPipe` when the expression runs.",
+      "fix": "Call `registerPipe('currency', fn)` before the component renders.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux006"
+    },
+    {
+      "code": "FLUX007",
+      "title": "A template expression assigns through `null` or `undefined`.",
+      "status": "thrown",
+      "cause": "`(click)=\"form.name = 'x'\"` needs `form` to be an object when the handler runs.",
+      "fix": "Initialise the object in the component (e.g. `form = { name: '' }`).",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux007"
+    },
+    {
+      "code": "FLUX008",
+      "title": "An `fx-else` element does not follow an `fx-if` element.",
+      "status": "thrown",
+      "cause": "`fx-else` belongs to the `fx-if` element immediately before it; only whitespace and comments may sit between them.",
+      "fix": "Move the `fx-else` element right after its `fx-if` element.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux008"
+    },
+    {
+      "code": "FLUX009",
+      "title": "An `fx-for` attribute is not valid.",
+      "status": "thrown",
+      "cause": "The syntax is `fx-for=\"item of items\"`, optionally followed by `; track <expression>`.",
+      "fix": "E.g. `fx-for=\"user of users; track user.id\"`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux009"
+    },
+    {
+      "code": "FLUX010",
+      "title": "An `fx-for` list produced the same track key twice.",
+      "status": "logged",
+      "cause": "Rows are keyed by the `track` expression, or by the item itself when there is none, so equal items (`[1, 1]`) or equal ids collide. Only the first row for a key is rendered; this is reported with `console.error`, not thrown.",
+      "fix": "Add `; track item.id` (or another property unique per row).",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux010"
+    },
+    {
+      "code": "FLUX011",
+      "title": "A template uses the removed `[[input]]` syntax.",
+      "status": "thrown",
+      "cause": "`[input]=\"expr\"` now sets a child component's `@Input` directly, with the value as is (objects included), so `[[input]]` is no longer needed.",
+      "fix": "Replace `[[input]]=\"expr\"` with `[input]=\"expr\"`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux011"
+    },
+    {
+      "code": "FLUX012",
+      "title": "A component's `templateUrl` could not be loaded.",
+      "status": "logged",
+      "cause": "The fetch failed or returned a non-2xx status; the component renders empty. Reported with `console.error`, not thrown.",
+      "fix": "Check the URL and that the server serves the file.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux012"
+    },
+    {
+      "code": "FLUX013",
+      "title": "`markForCheck()` was given something that is not a flux component.",
+      "status": "thrown",
+      "cause": "It schedules an update of the component instance it receives, so it needs the instance a `@Component` class created (the element's `controller`).",
+      "fix": "Call `markForCheck(this)` from inside the component, or pass `element.controller`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux013"
+    },
+    {
+      "code": "FLUX014",
+      "title": "An `@Output()` EventEmitter emitted before its component had an element.",
+      "status": "thrown",
+      "cause": "The emitter dispatches on the component's host element, which it receives once the element is created; the constructor runs before that.",
+      "fix": "Emit from event handlers, lifecycle hooks (`fxOnInit` and later) or asynchronous code, not from the constructor.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux014"
+    },
+    {
+      "code": "FLUX015",
+      "title": "An `@Output()` property is not an EventEmitter.",
+      "status": "thrown",
+      "cause": "`@Output()` marks an event of the component; flux connects the property's EventEmitter to the host element when the element is created.",
+      "fix": "Initialise it: `@Output() changed = new EventEmitter<T>();`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux015"
+    },
+    {
+      "code": "FLUX020",
+      "title": "A route definition is invalid.",
+      "status": "thrown",
+      "cause": "Each route needs a string `path` and exactly one of `component` and `loadComponent`. In the path, `**` may only be the last segment, and each `:param` must be named like a property (`:id`, `:postId`) and appear once.",
+      "fix": "E.g. `{ path: 'users/:id', component: UserPage }`, `{ path: 'docs/**', loadComponent: () => import('./docs.page').then((m) => m.DocsPage) }`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux020"
+    },
+    {
+      "code": "FLUX021",
+      "title": "A route's component is not a flux component.",
+      "status": "thrown",
+      "cause": "The router creates the routed component by its `@Component` selector, so the class must be decorated with `@Component`. For a route given `component`, this is thrown by `provideRouter`; for `loadComponent`, it is reported with `console.error` when the route is visited, and the outlet stays empty.",
+      "fix": "Route to the `@Component` class; make `loadComponent` resolve to the class itself, not the module: `() => import('./docs.page').then((m) => m.DocsPage)`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux021"
+    },
+    {
+      "code": "FLUX022",
+      "title": "No route matches the URL.",
+      "status": "logged",
+      "cause": "The routes are tried in order and none matched the path (relative to the base). The outlet is emptied. Reported with `console.error`, not thrown.",
+      "fix": "Add a route for the path, or a catch-all `{ path: '**', component: NotFoundPage }` as the last route.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux022"
+    },
+    {
+      "code": "FLUX023",
+      "title": "A route's `loadComponent()` failed.",
+      "status": "logged",
+      "cause": "The promise it returned rejected, typically because the chunk could not be downloaded. The outlet is emptied and the next visit to the route calls `loadComponent()` again. Reported with `console.error`, not thrown.",
+      "fix": "Check the `import()` path and that the server serves the chunk.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux023"
+    },
+    {
+      "code": "FLUX024",
+      "title": "`router.navigate()` was given a URL outside the app.",
+      "status": "thrown",
+      "cause": "`navigate()` takes an app path (`/users/42`, relative to the base), `#fragment`, `?query`, or an absolute URL on the same origin under the base; anything else is another page or site.",
+      "fix": "Use `location.assign(url)` to leave the app, or pass the path within the app.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux024"
+    },
+    {
+      "code": "FLUX025",
+      "title": "A second `<router-outlet>` was connected.",
+      "status": "thrown",
+      "cause": "The router shows one routed component in one outlet; nested routes and named outlets are not supported yet.",
+      "fix": "Keep a single `<router-outlet>`, usually in the app's shell component.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux025"
+    }
+  ]
+}

@@ -44,7 +44,7 @@
     "jest-environment-jsdom": "^29.7.0",
     "jest-junit": "^17.0.0",
     "jest-preset-angular": "^14.6.2",
-    "ng-packagr": "^17.3.0",
+    "ng-packagr": "^22.3.0",
     "serverless": "^3.40.0",
     "serverless-finch": "^4.0.0",
     "ts-jest": "^29.4.15",

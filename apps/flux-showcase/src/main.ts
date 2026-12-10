@@ -4,6 +4,7 @@ import { enableDevtools } from '@microphi/flux/lib/devtools';
 import { enableHydration } from '@microphi/flux/hydrate';
 import './styles.css';
 import './pipes';
+import { TELEMETRY } from './telemetry/config';
 import { DependencyDemo } from './components/dependency-demo.component';
 import { FluxSite } from './components/flux-site.component';
 import { FluxTasks } from './components/flux-tasks.component';
@@ -48,3 +49,15 @@ class Showcase {}
 // the built page is prerendered (npm run build:ssg): adopt its markup instead of replacing it
 enableHydration();
 bootstrap(Showcase);
+
+// telemetry (OpenTelemetry to sonde): the live site only, unless the visitor sends Global Privacy Control;
+// in its own chunk, once the page is idle, so it never weighs on the first paint
+const optedOut = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+if (import.meta.env.PROD && !import.meta.env.SSR && !optedOut && (TELEMETRY.origins as readonly string[]).includes(location.origin)) {
+  const start = () => void import('./telemetry').then((module) => module.startTelemetry());
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(start);
+  } else {
+    setTimeout(start, 2000);
+  }
+}

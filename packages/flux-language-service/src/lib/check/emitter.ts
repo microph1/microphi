@@ -57,6 +57,22 @@ export class Emitter {
     this.text += code;
   }
 
+  private readonly silences: [number, number][] = [];
+
+  /**
+   * code that only helps the compiler (a guard repeated inside a handler):
+   * its diagnostics duplicate ones reported elsewhere, so they are dropped
+   */
+  silent(fn: () => void): void {
+    const start = this.text.length;
+    fn();
+    this.silences.push([start, this.text.length]);
+  }
+
+  isSilenced(generated: number): boolean {
+    return this.silences.some(([start, end]) => generated >= start && generated < end);
+  }
+
   /** maps whatever `fn` emits, when no token mapping is more precise, to `[source, source + length)` */
   covering(source: number, length: number, fn: () => void): void {
     const generatedStart = this.text.length;

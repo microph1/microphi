@@ -57,6 +57,19 @@ this.tasks = [...this.tasks, task];`,
 // {{ now$ | clock }}`,
   },
   {
+    title: 'Testable by design',
+    body: 'Services come from @microphi/di: override any provider per test with TestBed, or mock a whole class with Mocked. Components are plain elements: create one, set its inputs, assert on its shadow root.',
+    code: `TestBed.configure({
+  providers: [
+    TaskService,
+    { provide: TaskApi, useClass: Mocked(TaskApi, {
+      load: () => of(tasks), // the rest are jest.fn() / vi.fn()
+    }) },
+  ],
+});
+const service = TestBed.inject(TaskService);`,
+  },
+  {
     title: 'CSP-safe by construction',
     body: 'No eval, no new Function: the expression compiler is a small parser, so pages run under a strict Content Security Policy.',
     code: `<meta http-equiv="Content-Security-Policy"

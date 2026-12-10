@@ -16,7 +16,7 @@ import { emitExpression, emitStatements } from './expression';
  * for (const user of __ctx.users) { const index = 0 as number;
  *   void (user.id);
  *   { const __el = null! as __FluxElement<'li'>;
- *     { const $event = null! as __FluxEvent<'click', typeof __el>; __ctx.select(user); }
+ *     (($event: __FluxEvent<'click', typeof __el>) => { __ctx.select(user); });
  *     void (user.name); } }
  * ```
  */
@@ -54,6 +54,11 @@ function stripExtension(fileName: string): string {
 
 class Generator {
   private readonly scopes: Set<string>[] = [];
+  /**
+   * enclosing fx-if conditions: handlers are functions, where TypeScript drops
+   * the narrowing of the if around them, so they repeat the conditions
+   */
+  private readonly guards: { value: string; start: number; negate: boolean }[] = [];
 
   constructor(
     private readonly component: ComponentInfo,
@@ -153,12 +158,16 @@ class Generator {
         this.expression(ifAttribute.value, ifAttribute.valueStart);
         emitter.emit(') {\n');
       });
+      this.guards.push({ value: ifAttribute.value, start: ifAttribute.valueStart, negate: false });
       this.element(element, attributes.filter((attribute) => attribute !== ifAttribute));
+      this.guards.pop();
       emitter.emit('}\n');
 
       if (otherwise) {
         emitter.emit('else {\n');
+        this.guards.push({ value: ifAttribute.value, start: ifAttribute.valueStart, negate: true });
         this.element(otherwise, this.attributes(otherwise).filter((attribute) => attribute.name !== 'fx-else'));
+        this.guards.pop();
         emitter.emit('}\n');
       }
       return;
@@ -240,7 +249,7 @@ class Generator {
 
         if (output) {
           // typed from the child's @Output() emitter
-          emitter.emit(`{ const $event = null! as __FluxOutputEvent<(typeof __cmp)[${JSON.stringify(output)}], typeof __el>;\n`);
+          emitter.emit(`(($event: __FluxOutputEvent<(typeof __cmp)[${JSON.stringify(output)}], typeof __el>) => {\n`);
         } else {
           if (child) {
             // only the child's @Outputs and DOM events reach a listener on a flux component
@@ -249,12 +258,18 @@ class Generator {
             emitter.glue('true', attribute.start + 1, event.length);
             emitter.emit(');\n');
           }
-          emitter.emit(`{ const $event = null! as __FluxEvent<${JSON.stringify(event)}, typeof __el>;\n`);
+          emitter.emit(`(($event: __FluxEvent<${JSON.stringify(event)}, typeof __el>) => {\n`);
         }
+        this.guards.forEach((guard) => emitter.silent(() => {
+          emitter.emit(guard.negate ? 'if (' : 'if (!(');
+          this.expression(guard.value, guard.start);
+          emitter.emit(guard.negate ? ') return;\n' : ')) return;\n');
+        }));
         this.scopes.push(new Set(['$event']));
         emitStatements(value, attribute.valueStart, emitter, { isLocal: this.isLocal, unwrap: false });
         this.scopes.pop();
-        emitter.emit('}\n');
+        // a handler runs later, not in template order: as a function its assignments do not narrow the bindings after it
+        emitter.emit('});\n');
         return;
       }
 

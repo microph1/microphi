@@ -14,4 +14,20 @@ export default defineConfig({
       { find: /^@microphi\/di$/, replacement: fromHere('../../packages/di/src/index.ts') },
     ],
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: fromHere('index.html'),
+        // the playground's sandbox document
+        preview: fromHere('preview.html'),
+        // <task-composer> on a plain page, and as a module any page can load
+        'try-composer': fromHere('try/task-composer.html'),
+        'elements/task-composer': fromHere('src/elements/task-composer.ts'),
+      },
+      output: {
+        // a stable URL for the embeddable element; everything else is hashed
+        entryFileNames: (chunk) => chunk.name.startsWith('elements/') ? '[name].js' : 'assets/[name]-[hash].js',
+      },
+    },
+  },
 });

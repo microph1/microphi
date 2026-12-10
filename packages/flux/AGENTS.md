@@ -25,3 +25,10 @@ Tests run in jsdom (jest-environment-jsdom): create the element with `document.c
 - To adopt that markup on the client, call `enableHydration()` from `@microphi/flux/lib/hydrate` before `bootstrap`; without it a prerendered component replaces its content. Prerender with the same component build the client runs, or the components re-render and warn `FLUX017`.
 - Components must import and mount without a browser: guard `window`/`navigator`/`location` use in `fxOnViewInit` and handlers, not at module level. A timer started in `fxOnInit` that changes the markup makes `whenSettled` throw `FLUX016`.
 - `[value]`, `[checked]` and other property bindings are not in the HTML; only attributes and text are.
+## Routing
+
+- Provide it with `@App({ providers: [provideRouter(routes, { base? })] })` and put one `<router-outlet>` in the shell's template. Never add listeners for `click`/`popstate`/`hashchange` or call `history.pushState` by hand for in-app navigation: links and `injector(Router).navigate('/path')` do it.
+- Routes: `{ path: 'users/:id', component: UserPage }`, `{ path: 'x', loadComponent: () => import('./x.page').then((m) => m.XPage) }` (resolve to the class, not the module), `{ path: '**', component: NotFoundPage }` last. First match wins.
+- A routed component gets `:params` and query params as `@Input()`s with the same name (strings, or `undefined` when absent); react in `fxOnChanges`, since the instance is reused when only params change. Anything else is on `injector(Router).route` / `route$`.
+- `#id` links work across shadow roots through the router; to find such an element yourself use `findById(id)`, not `document.getElementById`.
+- Tests: `TestBed.configure({ providers: [provideRouter(routes)] })`, set the URL first with `history.replaceState(null, '', '/path')`, mock `window.scrollTo` and `Element.prototype.scrollIntoView` (jsdom lacks them), and call `injector(Router).destroy()` in `afterEach` so routers from earlier tests stop listening.

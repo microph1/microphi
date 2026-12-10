@@ -74,3 +74,9 @@ export const codeStyles = `
   .t-bind { color: var(--magenta-hot); }
   .t-attr { color: var(--cyan); }
 `;
+
+/** HTML: tags, attributes and flux bindings */
+export function highlightHtml(code: string): string {
+  return templateString(code)
+    .replace(/(&lt;\/?)([\w-]+)/g, (_match, open: string, tag: string) => `${open}<span class="t-keyword">${tag}</span>`);
+}

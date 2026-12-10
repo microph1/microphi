@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- the playground preview: runs the visitor's compiled module from a blob: URL, so only this page allows blob: scripts -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:">
+  <title>flux playground preview</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 20px; font: 15px/1.5 system-ui, sans-serif; color: #ece2ff; background: #07020f; }
+  </style>
+</head>
+<body>
+  <script type="module" src="/src/playground/preview.ts"></script>
+</body>
+</html>

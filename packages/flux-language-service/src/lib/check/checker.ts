@@ -155,7 +155,7 @@ export function checkProgram(rootNames: readonly string[], options: ts.CompilerO
       continue;
     }
 
-    if (IGNORED_IN_BLOCKS.has(diagnostic.code)) {
+    if (IGNORED_IN_BLOCKS.has(diagnostic.code) || entry.emitter.isSilenced(diagnostic.start - entry.originalLength)) {
       continue;
     }
 

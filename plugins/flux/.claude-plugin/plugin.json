@@ -1,0 +1,10 @@
+{
+  "name": "flux",
+  "version": "1.0.0",
+  "description": "Write, check and test @microphi/flux web components: the framework's rules and API reference, the write / flux-check / fix workflow, component scaffolding and FLUX/DI error codes",
+  "author": { "name": "microphi", "url": "https://github.com/microph1/microphi" },
+  "homepage": "https://github.com/microph1/microphi/tree/master/plugins/flux",
+  "repository": "https://github.com/microph1/microphi",
+  "license": "MIT",
+  "keywords": ["flux", "microphi", "web-components", "custom-elements", "typescript"]
+}

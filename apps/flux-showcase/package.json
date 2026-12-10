@@ -12,6 +12,7 @@
     "check": "flux-check -p tsconfig.json",
     "llms": "node scripts/build-llms.mjs",
     "e2e": "playwright test",
-    "e2e:ssg": "playwright test -c playwright.ssg.config.ts"
+    "e2e:ssg": "playwright test -c playwright.ssg.config.ts",
+    "deploy": "bash deploy/deploy.sh"
   }
 }

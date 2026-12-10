@@ -1,4 +1,5 @@
 import { Page, Route, expect, test } from '@playwright/test';
+import { PAGES } from '../scripts/pages.mjs';
 
 /**
  * The prerendered production build (npm run build:ssg, served by vite
@@ -194,4 +195,38 @@ test('state stored in the browser replaces the prerendered defaults', async ({ p
   await page.reload();
   await hydrated(page);
   await expect(page.locator('task-item')).toHaveCount(3);
+});
+
+// every page the prerender writes (scripts/pages.mjs), at the URL CloudFront serves it from
+for (const { path, title, noindex } of PAGES.filter((page) => page.path !== '/404')) {
+  test(`${path} is prerendered with its own head and hydrates cleanly`, async ({ browser, page }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    await plain.goto(path);
+    await expect(plain).toHaveTitle(title);
+    await expect(plain.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://www.microphi.io${path}`);
+    // the routed page itself is in the markup, not just the shell
+    await expect(plain.locator('router-outlet > *')).toHaveCount(1);
+    expect(noindex).toBeFalsy();
+    await context.close();
+
+    const messages: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        messages.push(message.text());
+      }
+    });
+    page.on('pageerror', (error) => messages.push(error.message));
+    await page.goto(path);
+    await hydrated(page);
+    expect(messages).toEqual([]);
+  });
+}
+
+test('an unknown path answers the prerendered 404 page with a 404 status', async ({ page }) => {
+  const response = await page.goto('/no/such/page');
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle('Not found — flux');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(page.locator('site-not-found h2')).toHaveText('Nothing routes here');
 });

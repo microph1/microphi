@@ -1,0 +1,36 @@
+# The prerendered showcase in a node:24 container, on the host's checkout and
+# node_modules (run `npm install` at the repo root first):
+#
+#   docker compose -f apps/flux-showcase/compose.yaml up        # http://localhost:4173
+#   docker compose -f apps/flux-showcase/compose.yaml down
+#
+# `dev` (profile) serves the unprerendered dev server instead, on :5318.
+name: flux-ssr
+
+services:
+  ssg:
+    image: node:24-bookworm-slim
+    container_name: flux-ssr-showcase
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /repo/apps/flux-showcase
+    volumes:
+      - ../..:/repo
+    command: sh -c "npm run build:ssg && npx vite preview --host 0.0.0.0 --port 4173 --strictPort"
+    ports:
+      - "4173:4173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4173').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      retries: 30
+
+  dev:
+    profiles: [dev]
+    image: node:24-bookworm-slim
+    container_name: flux-ssr-showcase-dev
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /repo/apps/flux-showcase
+    volumes:
+      - ../..:/repo
+    command: npx vite --host 0.0.0.0 --port 5318 --strictPort
+    ports:
+      - "5318:5318"

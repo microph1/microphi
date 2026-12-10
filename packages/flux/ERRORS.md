@@ -126,6 +126,21 @@ Fix: emit from event handlers, lifecycle hooks (`fxOnInit` and later) or asynchr
 
 Fix: initialise it: `@Output() changed = new EventEmitter<T>();`.
 
+## FLUX016
+
+**`whenSettled` timed out: the prerendered markup never stopped changing.**
+
+Prerendering waits until the markup, shadow roots included, is the same across consecutive checks. A component that changes its own state on a timer (a clock started in `fxOnInit`, an animation loop) keeps it changing.
+
+Fix: start timers in `fxOnViewInit` and skip them when there is no browser to show them, or render the component on the client only; raise `timeout` if the page is just slow to render.
+
+## FLUX017
+
+**A prerendered component's markup does not match its template (a warning).**
+
+With hydration enabled (`enableHydration()` from `@microphi/flux/lib/hydrate`), a component adopts the nodes the server rendered into its declarative shadow root. Its template must produce the same elements, text and comments in the same order; when they differ the component is rendered again from scratch, which works but restarts what the adoption preserves (CSS animations, focus, scroll). Rows and branches that differ because the data differs are replaced quietly and do not warn.
+
+Fix: prerender with the same build of the components the client runs, and call `enableHydrationMarkers()` (from `@microphi/flux/lib/ssr`) on the server before rendering.
 ## FLUX020
 
 **A route definition is invalid.**
@@ -173,3 +188,11 @@ Fix: use `location.assign(url)` to leave the app, or pass the path within the ap
 The router shows one routed component in one outlet; nested routes and named outlets are not supported yet.
 
 Fix: keep a single `<router-outlet>`, usually in the app's shell component.
+
+## FLUX030
+
+**A devtools call names no component on the page.**
+
+`__flux.inspect()`, `element()` and `highlight()` take a component's id (its `fxId`), its selector, a CSS selector matched inside shadow roots, or an element; none of them matched a connected flux component.
+
+Fix: list what is there with `__flux.tree()` or `__flux.find(selector)` and pass an `id` from it; ids change when an element is recreated (e.g. an `fx-for` row whose key changed, a route change).

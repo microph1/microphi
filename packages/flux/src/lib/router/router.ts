@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable, ProviderDefinition, injector } from '@microphi/di';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { start$ } from '../app.decorator';
 import { getComponentMetadata } from '../component.decorator';
+import { reportError } from '../devtools-hook';
 import { FluxError } from '../errors';
 import { findById, fragmentOf, scrollToElement } from './fragment';
 import { CompiledPath, compilePath, matchPath } from './match';
@@ -317,7 +319,7 @@ export class Router {
 
     if (!match) {
       if (this.appPath(url) !== null) {
-        console.error(new FluxError('FLUX022', `no route matches "${activated.path}"; add a route for it or a \`{ path: '**', component: NotFoundPage }\` route last.`));
+        reportError(new FluxError('FLUX022', `no route matches "${activated.path}"; add a route for it or a \`{ path: '**', component: NotFoundPage }\` route last.`));
       }
       this.resolved = null;
       this.clear();
@@ -360,7 +362,7 @@ export class Router {
       .catch((error) => {
         // a later visit tries again (the chunk may have failed to download)
         entry.loading = undefined;
-        console.error(error instanceof FluxError ? error : new FluxError('FLUX023', `route "${entry.route.path}": loadComponent() failed (${error?.message ?? error}); check the import path and that the chunk is served.`));
+        reportError(error instanceof FluxError ? error : new FluxError('FLUX023', `route "${entry.route.path}": loadComponent() failed (${error?.message ?? error}); check the import path and that the chunk is served.`));
         return null;
       });
     return entry.loading;
@@ -377,10 +379,22 @@ export class Router {
 
     // the same route again (`/users/1` → `/users/2`): keep the instance, update its inputs
     if (!mounted || mounted.entry !== entry || mounted.component !== component) {
-      const element = document.createElement(metadata.selector);
+      // first mount over prerendered markup: adopt the element the server rendered
+      // for this route, so hydration keeps its DOM instead of replacing it
+      const existing = mounted ? undefined : Array.from(outlet.children).find((child) => child.localName === metadata.selector);
+      const element = (existing as HTMLElement | undefined) ?? document.createElement(metadata.selector);
       mounted = { entry, component, element, bound: new Set() };
       this.bindInputs(mounted, metadata.inputs ?? [], activated);
-      outlet.replaceChildren(element);
+      if (existing) {
+        // not replaceChildren(existing): re-inserting it would disconnect and reconnect it
+        for (const child of Array.from(outlet.childNodes)) {
+          if (child !== existing) {
+            child.remove();
+          }
+        }
+      } else {
+        outlet.replaceChildren(element);
+      }
       this.mounted = mounted;
       return;
     }
@@ -448,12 +462,22 @@ export function provideRouter(routes: Routes, options: RouterOptions = {}): Prov
       private router?: Router;
 
       connectedCallback() {
-        this.router = injector(Router);
-        this.router.attach(this);
+        // an outlet already in the page (prerendered markup) upgrades as soon as this
+        // is defined, inside @App(...), before bootstrap() has provided the Router:
+        // attach once the app has started (at once if it already has)
+        start$.subscribe({
+          complete: () => {
+            if (this.isConnected && !this.router) {
+              this.router = injector(Router);
+              this.router.attach(this);
+            }
+          },
+        });
       }
 
       disconnectedCallback() {
         this.router?.detach(this);
+        this.router = undefined;
       }
     });
   }

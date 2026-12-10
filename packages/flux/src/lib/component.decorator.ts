@@ -10,7 +10,9 @@ import { getViewChildMetadata } from './decorators/view-child.decorator';
 import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydrate-from/hydrate-from.decorator';
 import { FluxError } from './errors';
 import { MarkForCheckSymbol } from './mark-for-check';
+import { devtools, reportError } from './devtools-hook';
 import { TemplatePlan, compileTemplate } from './render/template-compiler';
+import { Claim, hydration } from './render/hydration';
 import { View, ViewHost } from './render/view';
 
 export { pipes, registerPipe } from './pipes';
@@ -112,13 +114,16 @@ function loadTemplate(options: ComponentOptions): Promise<string> {
       })
       .catch((error) => {
         // render the component empty rather than leave it waiting forever
-        console.error(new FluxError('FLUX012', `<${selector}> could not load its templateUrl "${templateUrl}" (${error?.message ?? error}); check the URL and that the server serves it.`));
+        reportError(new FluxError('FLUX012', `<${selector}> could not load its templateUrl "${templateUrl}" (${error?.message ?? error}); check the URL and that the server serves it.`));
         return '';
       });
   }
 
   return Promise.resolve('');
 }
+
+/** prerendered elements not mounted yet, with the mounts of the prerendered children waiting for them */
+const unmounted = new WeakMap<Element, (() => void)[]>();
 
 /** runs `fn` once every component declared in @App is defined (immediately if already so) */
 function whenStarted(fn: () => void): void {
@@ -206,11 +211,16 @@ export function Component(options: ComponentOptions): ClassDecorator {
       private pending: Set<string> | 'all' | null = null;
       private inputChanges: Record<string, PropertyChange<string>> = {};
       private flushScheduled = false;
+      /** why the pending full update was requested, for the devtools */
+      private reason?: string;
+      /** the element arrived with a declarative shadow root holding server markup */
+      private prerendered = false;
 
       private readonly host: ViewHost = {
         controller: this.controller,
-        requestUpdate: () => {
+        requestUpdate: (reason: string) => {
           this.pending = 'all';
+          this.reason = reason;
           this.scheduleFlush();
         },
       };
@@ -222,9 +232,17 @@ export function Component(options: ComponentOptions): ClassDecorator {
       constructor() {
         super();
 
-        this.attachShadow({ mode: 'open' });
+        // a prerendered element arrives with a declarative shadow root: keep
+        // showing it until mount() swaps in the live view (attachShadow would
+        // empty it now, and the page would flash blank while templates load)
+        if (this.shadowRoot) {
+          this.prerendered = true;
+          unmounted.set(this, []);
+        } else {
+          this.attachShadow({ mode: 'open' });
+        }
         this.controller.setNativeElement(this);
-        Object.defineProperty(this.controller, MarkForCheckSymbol, { value: this.host.requestUpdate });
+        Object.defineProperty(this.controller, MarkForCheckSymbol, { value: () => this.host.requestUpdate('markForCheck()') });
 
         this.controller.propertyChange.subscribe(({ payload }) => {
           if (this.pending === null) {
@@ -299,38 +317,82 @@ export function Component(options: ComponentOptions): ClassDecorator {
           return;
         }
 
-        for (const url of [...globalStyles, ...options.styleUrls || []]) {
-          const link = document.createElement('link');
-          link.rel = 'stylesheet';
-          link.href = url;
-          this.shadowRoot!.appendChild(link);
-        }
+        const { hydrator } = hydration;
+        const styleUrls = [...globalStyles, ...options.styleUrls || []];
+        let claim: Claim | null = null;
 
-        if (options.style) {
-          const style = document.createElement('style');
-          style.textContent = options.style;
-          this.shadowRoot!.appendChild(style);
+        if (this.prerendered && hydrator) {
+          if (!this.isConnected) {
+            // a server row or branch its parent's view did not claim: mount if it comes back
+            this.initialised = false;
+            return;
+          }
+          // inside a prerendered parent, wait for it: its view sets our inputs
+          const parent = (this.getRootNode() as ShadowRoot).host;
+          const siblings = parent && unmounted.get(parent);
+          if (siblings) {
+            // a parent that re-rendered instead of claiming dropped this element
+            siblings.push(() => this.isConnected && this.mount(template));
+            return;
+          }
         }
 
         plan ??= compileTemplate(template);
 
         this.deliverInputChanges();
 
-        this.view = new View(plan, this.host, undefined);
+        if (this.prerendered && hydrator) {
+          // the server wrote the styles first, then the view
+          claim = hydrator.claim(plan, Array.from(this.shadowRoot!.childNodes).slice(styleUrls.length + (options.style ? 1 : 0)), options.selector);
+        }
+
+        this.view = new View(plan, this.host, undefined, claim ?? undefined);
+        devtools?.update(this, undefined, 'mount');
         this.view.update(undefined);
         this.pending = null;
-        this.shadowRoot!.appendChild(this.view.fragment);
+
+        if (!claim) {
+          const content = document.createDocumentFragment();
+
+          for (const url of styleUrls) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = url;
+            content.appendChild(link);
+          }
+
+          if (options.style) {
+            const style = document.createElement('style');
+            style.textContent = options.style;
+            content.appendChild(style);
+          }
+
+          content.appendChild(this.view.fragment);
+
+          // a prerendered root not claimed is swapped in one go: the server
+          // markup stays on screen until the live view replaces it
+          if (this.prerendered) {
+            this.shadowRoot!.replaceChildren(content);
+          } else {
+            this.shadowRoot!.appendChild(content);
+          }
+        }
+
+        // children that waited for this view (see above) mount now, inputs set
+        const waiting = unmounted.get(this) ?? [];
+        unmounted.delete(this);
+        waiting.forEach((mount) => mount());
 
         for (const listener of getHostListeners(this.controller)) {
           this.shadowRoot!.addEventListener(listener.event, (event) => {
             this.controller[listener.handler](event);
-            this.host.requestUpdate();
+            this.host.requestUpdate(`@HostListener(${listener.event})`);
           });
         }
 
         for (const viewChild of getViewChildMetadata(target) ?? []) {
           if (this.controller[viewChild.property] == null) {
-            console.error(`<${options.selector}>: @ViewChild('${viewChild.selector}') ${viewChild.property} found no #${viewChild.selector} in the template.`);
+            reportError(`<${options.selector}>: @ViewChild('${viewChild.selector}') ${viewChild.property} found no #${viewChild.selector} in the template.`, this.controller);
           }
         }
 
@@ -371,7 +433,9 @@ export function Component(options: ComponentOptions): ClassDecorator {
         const pending = this.pending;
         this.pending = null;
         if (pending) {
-          this.view.update(pending === 'all' ? undefined : pending);
+          const changed = pending === 'all' ? undefined : pending;
+          devtools?.update(this, changed, changed ? 'changes' : this.reason!);
+          this.view.update(changed);
         }
       }
     }

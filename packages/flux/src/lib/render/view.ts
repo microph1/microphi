@@ -3,14 +3,18 @@ import { Subject } from 'rxjs';
 import { FluxError } from '../errors';
 import { CompiledExpression, Locals } from '../expression/expression';
 import { getViewChildMetadata } from '../decorators/view-child.decorator';
+import { devtools, reportError } from '../devtools-hook';
 import { collectReads } from './tracking';
 import { BindingPlan, Part, Path, TemplatePlan } from './template-compiler';
 
 /** what a view needs from the component that owns it */
 export interface ViewHost {
   readonly controller: any;
-  /** re-evaluate every binding, e.g. after an event handler may have mutated state in place */
-  requestUpdate(): void;
+  /**
+   * re-evaluate every binding, e.g. after an event handler may have mutated
+   * state in place; `reason` (e.g. `(click)`) is what the devtools report
+   */
+  requestUpdate(reason: string): void;
 }
 
 /**
@@ -39,7 +43,7 @@ export class View {
   private readonly bindings: LiveBinding[] = [];
   private readonly blocks = new Map<Node, Block>();
 
-  constructor(plan: TemplatePlan, readonly host: ViewHost, public locals: Locals | undefined) {
+  constructor(readonly plan: TemplatePlan, readonly host: ViewHost, public locals: Locals | undefined) {
     this.fragment = document.importNode(plan.fragment, true);
 
     // resolve every target first: blocks insert nodes, which shifts paths
@@ -172,17 +176,22 @@ class Dependencies {
   }
 }
 
+/** `plan`, `node`, `last` and `dependencies` are also read by the devtools */
 class ValueBinding implements LiveBinding {
   private last: unknown = UNSET;
   private readonly dependencies: Dependencies;
+  private readonly controller: object;
 
   constructor(
     view: View,
+    readonly plan: BindingPlan,
+    readonly node: Node,
     reads: ReadonlySet<string>,
     private readonly compute: () => unknown,
     private readonly apply: (value: unknown) => void,
   ) {
-    this.dependencies = new Dependencies(reads, view.host.controller);
+    this.controller = view.host.controller;
+    this.dependencies = new Dependencies(reads, this.controller);
   }
 
   update(changed: Changed): void {
@@ -195,7 +204,7 @@ class ValueBinding implements LiveBinding {
       value = this.dependencies.run(this.compute);
     } catch (error) {
       // one broken binding must not stop the rest of the view from rendering
-      console.error(error);
+      reportError(error, this.controller, this.plan);
       return;
     }
 
@@ -204,6 +213,7 @@ class ValueBinding implements LiveBinding {
     }
     this.last = value;
     this.apply(value);
+    devtools?.applied(this.controller, this.plan, value);
   }
 }
 
@@ -228,7 +238,7 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
   switch (plan.kind) {
     case 'text': {
       const { reads, compute } = partsComputer(plan.parts, view);
-      return new ValueBinding(view, reads, compute, (value) => {
+      return new ValueBinding(view, plan, node, reads, compute, (value) => {
         (node as Text).data = value == null ? '' : String(value);
       });
     }
@@ -236,7 +246,7 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
     case 'attr': {
       const element = node as Element;
       const { reads, compute, single } = partsComputer(plan.parts, view);
-      return new ValueBinding(view, reads, compute, (value) => {
+      return new ValueBinding(view, plan, node, reads, compute, (value) => {
         if (single && (value == null || value === false)) {
           element.removeAttribute(plan.name);
         } else {
@@ -248,21 +258,21 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
     case 'prop': {
       const element = node as any;
       const property = resolveProperty(element, plan.name);
-      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan, node, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         element[property] = value;
       });
     }
 
     case 'class': {
       const element = node as Element;
-      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan, node, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         element.classList.toggle(plan.name, !!value);
       });
     }
 
     case 'style': {
       const element = node as HTMLElement;
-      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan, node, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         if (value == null || value === false) {
           element.style.removeProperty(plan.name);
         } else {
@@ -275,8 +285,14 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
       const { expression } = plan;
       node.addEventListener(plan.name, (event) => {
         // by default events bubble: handlers decide whether to stop them
-        expression.evaluate(view.host.controller, { ...view.locals, $event: event });
-        view.host.requestUpdate();
+        try {
+          expression.evaluate(view.host.controller, { ...view.locals, $event: event });
+        } catch (error) {
+          // rethrown as before; recorded here, where the component and binding are known
+          devtools?.error(error, view.host.controller, plan);
+          throw error;
+        }
+        view.host.requestUpdate(`(${plan.name})`);
       });
       return null;
     }
@@ -345,7 +361,7 @@ class ForBlock implements Block {
     try {
       value = this.dependencies.run(this.items);
     } catch (error) {
-      console.error(error);
+      reportError(error, this.owner.host.controller, this.plan);
       return;
     }
 
@@ -364,7 +380,7 @@ class ForBlock implements Block {
 
       if (next.has(key)) {
         // reported, not thrown: this runs inside a render, and the other rows should still show
-        console.error(new FluxError('FLUX010', `fx-for="${plan.item} of ${plan.items.source}" produced the key ${String(key)} twice; only the first is rendered. Give rows a unique key with "; track ${plan.item}.id" (or another unique property).`));
+        reportError(new FluxError('FLUX010', `fx-for="${plan.item} of ${plan.items.source}" produced the key ${String(key)} twice; only the first is rendered. Give rows a unique key with "; track ${plan.item}.id" (or another unique property).`), owner.host.controller, plan);
         return;
       }
 
@@ -462,7 +478,7 @@ class IfBlock implements Block {
       try {
         condition = this.dependencies.run(this.condition);
       } catch (error) {
-        console.error(error);
+        reportError(error, this.owner.host.controller, this.plan);
         return;
       }
       this.evaluated = true;

@@ -2,6 +2,7 @@
 import { Injectable, ProviderDefinition, injector } from '@microphi/di';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { getComponentMetadata } from '../component.decorator';
+import { reportError } from '../devtools-hook';
 import { FluxError } from '../errors';
 import { findById, fragmentOf, scrollToElement } from './fragment';
 import { CompiledPath, compilePath, matchPath } from './match';
@@ -317,7 +318,7 @@ export class Router {
 
     if (!match) {
       if (this.appPath(url) !== null) {
-        console.error(new FluxError('FLUX022', `no route matches "${activated.path}"; add a route for it or a \`{ path: '**', component: NotFoundPage }\` route last.`));
+        reportError(new FluxError('FLUX022', `no route matches "${activated.path}"; add a route for it or a \`{ path: '**', component: NotFoundPage }\` route last.`));
       }
       this.resolved = null;
       this.clear();
@@ -360,7 +361,7 @@ export class Router {
       .catch((error) => {
         // a later visit tries again (the chunk may have failed to download)
         entry.loading = undefined;
-        console.error(error instanceof FluxError ? error : new FluxError('FLUX023', `route "${entry.route.path}": loadComponent() failed (${error?.message ?? error}); check the import path and that the chunk is served.`));
+        reportError(error instanceof FluxError ? error : new FluxError('FLUX023', `route "${entry.route.path}": loadComponent() failed (${error?.message ?? error}); check the import path and that the chunk is served.`));
         return null;
       });
     return entry.loading;

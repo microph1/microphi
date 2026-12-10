@@ -235,7 +235,22 @@ class Generator {
 
     emitter.covering(attribute.start, attribute.length, () => {
       if (name.startsWith('(') && name.endsWith(')')) {
-        emitter.emit(`{ const $event = null! as __FluxEvent<${JSON.stringify(name.slice(1, -1))}, typeof __el>;\n`);
+        const event = name.slice(1, -1);
+        const output = child?.outputs.get(event);
+
+        if (output) {
+          // typed from the child's @Output() emitter
+          emitter.emit(`{ const $event = null! as __FluxOutputEvent<(typeof __cmp)[${JSON.stringify(output)}], typeof __el>;\n`);
+        } else {
+          if (child) {
+            // only the child's @Outputs and DOM events reach a listener on a flux component
+            const message = JSON.stringify(`is neither an @Output() of <${child.selector}> nor a DOM event`);
+            emitter.emit(`__flux_dom_event<${JSON.stringify(event)}, ${message}>(${JSON.stringify(event)}, `);
+            emitter.glue('true', attribute.start + 1, event.length);
+            emitter.emit(');\n');
+          }
+          emitter.emit(`{ const $event = null! as __FluxEvent<${JSON.stringify(event)}, typeof __el>;\n`);
+        }
         this.scopes.push(new Set(['$event']));
         emitStatements(value, attribute.valueStart, emitter, { isLocal: this.isLocal, unwrap: false });
         this.scopes.pop();

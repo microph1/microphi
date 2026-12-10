@@ -8,6 +8,8 @@ const libraries = new Map<string, ts.SourceFile>();
 const FLUX_STUB = `
 export declare function Component(options: { selector: string; template?: string; templateUrl?: string; style?: string }): ClassDecorator;
 export declare function Input(): PropertyDecorator;
+export declare function Output(event?: string): PropertyDecorator;
+export declare class EventEmitter<T = void> { emit(detail: T): boolean; }
 export declare function html(strings: TemplateStringsArray, ...values: unknown[]): string;
 export interface FluxPipes {}
 `;
@@ -232,6 +234,40 @@ export class UserCard {
       expect(check(component('<p [attr.aria-label]="label" [class.on]="on" [style.color]="colr"></p>', 'label = "l"; on = true; color = "red";'))).toEqual([
         `app.component.ts:${TEMPLATE_LINE}:61 Property 'colr' does not exist on type 'AppRoot'. Did you mean 'color'?`,
       ]);
+    });
+  });
+
+  describe('@Output events', () => {
+
+    const withChild = (template: string, members: string) => ({
+      ...component(template, members),
+      'user-card.component.ts': `import { Component, EventEmitter, Output } from '@microphi/flux';
+@Component({ selector: 'user-card', template: '' })
+export class UserCard {
+  @Output() picked = new EventEmitter<number>();
+  @Output('value-changed') changed = new EventEmitter<string>();
+  @Output() closed = new EventEmitter();
+}
+`,
+    });
+
+    it('types $event.detail from the emitter, including renamed and void events', () => {
+      expect(check(withChild(
+        '<user-card (picked)="take($event.detail)" (value-changed)="take($event.detail)" (closed)="close($event.detail)"></user-card>',
+        'take(id: number) { return id; } close(nothing: void) { return nothing; }',
+      ))).toEqual([
+        `app.component.ts:${TEMPLATE_LINE}:65 Argument of type 'string' is not assignable to parameter of type 'number'.`,
+      ]);
+    });
+
+    it('reports an event that is neither an @Output nor a DOM event, on its name', () => {
+      expect(check(withChild('<user-card (pickd)="x = 1" (click)="x = $event.clientX"></user-card>', 'x = 0;'))).toEqual([
+        `app.component.ts:${TEMPLATE_LINE}:13 Argument of type 'true' is not assignable to parameter of type '"is neither an @Output() of <user-card> nor a DOM event"'.`,
+      ]);
+    });
+
+    it('leaves unknown events on plain elements as CustomEvent<any>', () => {
+      expect(check(withChild('<div (anything)="x = $event.detail"></div>', 'x = 0;'))).toEqual([]);
     });
   });
 

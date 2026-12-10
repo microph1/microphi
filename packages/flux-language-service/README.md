@@ -24,7 +24,9 @@ What is checked:
 | `{{ expr }}`, `attr="a {{ expr }}"` | the expression against the component |
 | `[value]="expr"` | assignable to the element's property (`HTMLInputElement['value']`), or to the child component's `@Input` |
 | `[attr.x]`, `[class.x]`, `[style.x]` | the expression |
-| `(event)="handler($event)"` | statements against the component; `$event` is the DOM event (`HTMLElementEventMap`) with `target` typed as the element, `CustomEvent<any>` for other names |
+| `(event)="handler($event)"` | statements against the component; `$event` is the DOM event (`HTMLElementEventMap`) with `target` typed as the element |
+| `(name)` on a flux component | `$event` is `CustomEvent<T>` for its `@Output() name = new EventEmitter<T>()`; a name that is neither an `@Output` nor a DOM event is an error |
+| `(name)` on other elements | a name outside `HTMLElementEventMap` is `CustomEvent<any>` |
 | `fx-for="item of items; track expr"` | `items` iterable; `item` and `index: number` typed inside |
 | `fx-if` / `fx-else` | narrows like an `if` (`fx-if="user"` makes `user.name` safe inside) |
 | `value \| pipe:arg` | against `FluxPipes` (below); undeclared pipes take and return anything |

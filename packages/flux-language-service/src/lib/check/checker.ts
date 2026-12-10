@@ -16,6 +16,14 @@ declare global {
     Omit<K extends keyof HTMLElementEventMap ? HTMLElementEventMap[K] : CustomEvent<any>, 'target' | 'currentTarget'>
     & { readonly target: E; readonly currentTarget: E };
 
+  /** a listener for a child's @Output() emitter: CustomEvent<detail> */
+  type __FluxOutputEvent<O, E> =
+    Omit<CustomEvent<O extends { emit(detail: infer D): unknown } ? D : unknown>, 'target' | 'currentTarget'>
+    & { readonly target: E; readonly currentTarget: E };
+
+  /** an event on a flux component that is not one of its @Outputs must be a DOM event */
+  function __flux_dom_event<K extends string, Message extends string>(name: K, ok: K extends keyof HTMLElementEventMap ? true : Message): void;
+
   /** a Subject reads as its latest value in templates */
   function __flux_unwrap<T>(value: T): T extends { subscribe(...args: any[]): unknown; next(value: infer U): unknown } ? U : T;
 

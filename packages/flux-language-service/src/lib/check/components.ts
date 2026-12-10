@@ -18,6 +18,8 @@ export interface ComponentInfo {
   selector: string;
   exported: boolean;
   inputs: ReadonlySet<string>;
+  /** event name → @Output property */
+  outputs: ReadonlyMap<string, string>;
   template?: TemplateSource;
   /** `templateUrl` as written, with the position of its string in the component's file */
   templateUrl?: { url: string; start: number; length: number };
@@ -97,10 +99,21 @@ export function findComponents(file: ts.SourceFile): ComponentInfo[] {
         const template = property(options, 'template');
         const templateUrl = property(options, 'templateUrl');
         const inputs = new Set<string>();
+        const outputs = new Map<string, string>();
 
         for (const member of node.members) {
-          if (member.name && ts.isIdentifier(member.name) && decoratorsOf(member).some((d) => calleeName(d) === 'Input')) {
-            inputs.add(member.name.text);
+          if (!member.name || !ts.isIdentifier(member.name)) {
+            continue;
+          }
+          for (const decorator of decoratorsOf(member)) {
+            const kind = calleeName(decorator);
+            if (kind === 'Input') {
+              inputs.add(member.name.text);
+            } else if (kind === 'Output') {
+              // @Output('event-name') renames the event; the property name is the default
+              const [name] = (decorator.expression as ts.CallExpression).arguments;
+              outputs.set(name && ts.isStringLiteralLike(name) ? name.text : member.name.text, member.name.text);
+            }
           }
         }
 
@@ -110,6 +123,7 @@ export function findComponents(file: ts.SourceFile): ComponentInfo[] {
           selector: selector && ts.isStringLiteralLike(selector) ? selector.text : '',
           exported: (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export) !== 0,
           inputs,
+          outputs,
           template: template ? templateSource(template, file) : undefined,
           templateUrl: templateUrl && ts.isStringLiteralLike(templateUrl)
             ? { url: templateUrl.text, start: templateUrl.getStart(file), length: templateUrl.getWidth(file) }

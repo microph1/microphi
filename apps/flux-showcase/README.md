@@ -18,3 +18,5 @@ npx vite build      # production build into dist/
 ```
 
 `npm run check` runs `flux-check`: the project and every template, type-checked. It uses the built declarations: run `npm run build` in `packages/flux`, `packages/di` and `packages/flux-language-service` first.
+
+`npm run e2e` runs the Playwright tests in `e2e/` against a dev server on port 5318 (started for you); the first time, install the browser with `npx playwright install chromium`. They drive the page clock, so timer-based behaviour (the getter-limitation panel) is tested without waiting.

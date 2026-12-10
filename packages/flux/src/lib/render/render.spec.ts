@@ -351,6 +351,26 @@ describe('compiled renderer', () => {
       expect(texts(root, '#users li')).toEqual(['0:bob', '1:ada']);
     });
 
+    it('moves connected rows with moveBefore when the browser has it', async () => {
+      const { root, controller } = await mount<RenderFor>('render-for');
+      const nodeProto = Node.prototype as Node & { moveBefore?: (node: Node, child: Node | null) => void };
+      const moveBefore = jest.fn(function(this: Node, node: Node, child: Node | null) {
+        this.insertBefore(node, child);
+      });
+      nodeProto.moveBefore = moveBefore;
+
+      try {
+        const [ada, bob] = Array.from(root.querySelectorAll('#users li'));
+        controller.users = [controller.users[1], controller.users[0]];
+        await settle();
+
+        expect(moveBefore).toHaveBeenCalled();
+        expect(Array.from(root.querySelectorAll('#users li'))).toEqual([bob, ada]);
+      } finally {
+        delete nodeProto.moveBefore;
+      }
+    });
+
     it('adds and removes rows', async () => {
       const { root, controller } = await mount<RenderFor>('render-for');
       const ada = root.querySelector('#users li');

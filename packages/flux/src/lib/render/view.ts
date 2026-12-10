@@ -374,7 +374,7 @@ class ForBlock implements Block {
       if (nodes[nodes.length - 1].nextSibling !== reference) {
         const parent = reference.parentNode!;
         for (const node of nodes) {
-          parent.insertBefore(node, reference);
+          placeBefore(parent, node, reference);
         }
       }
       reference = nodes[0];
@@ -384,6 +384,21 @@ class ForBlock implements Block {
     this.order = order;
     this.parentLocals = parentLocals;
     this.reconciled = true;
+  }
+}
+
+/**
+ * Moves a row node with `moveBefore` where the browser has it: unlike
+ * `insertBefore`, it keeps a connected node's state (focus, running CSS
+ * animations and transitions, iframe documents) instead of detaching it.
+ * New nodes, and rows not in the document yet, are inserted normally.
+ */
+function placeBefore(parent: Node, node: Node, reference: Node): void {
+  const movable = parent as Node & { moveBefore?: (node: Node, child: Node | null) => void };
+  if (typeof movable.moveBefore === 'function' && node.isConnected && parent.isConnected) {
+    movable.moveBefore(node, reference);
+  } else {
+    parent.insertBefore(node, reference);
   }
 }
 

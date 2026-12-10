@@ -101,7 +101,7 @@ Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templat
 <p fx-else>{{ users.length }} users</p>
 ```
 
-On one element `fx-for` applies first, so `fx-if` filters rows. Rows are keyed by `track` (the item itself by default): when the list changes, existing rows are kept and moved, not re-created.
+On one element `fx-for` applies first, so `fx-if` filters rows. Rows are keyed by `track` (the item itself by default): when the list changes, existing rows are kept and moved, not re-created. Moves use `moveBefore` where the browser has it, so a moved row keeps its focus, running animations and iframe state.
 
 ### Rendering
 

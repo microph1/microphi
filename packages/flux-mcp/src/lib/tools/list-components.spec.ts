@@ -80,7 +80,8 @@ export class DynamicThing {}
       file: 'src/components/task-item.component.ts',
       inputs: ['task', 'now', 'first', 'last', 'focused'],
       outputs: expect.arrayContaining([{ event: 'taskRename', property: 'taskRename' }]),
-      declaredIn: ['Showcase (src/main.ts:24)'],
+      // the line moves whenever the showcase's main.ts does
+      declaredIn: [expect.stringMatching(/^Showcase \(src\/main\.ts:\d+\)$/)],
     });
     expect(result.apps.map((app) => app.class)).toEqual(expect.arrayContaining(['Showcase', 'StandaloneComposer']));
   });

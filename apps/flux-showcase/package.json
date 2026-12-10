@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:ssg": "vite build && vite build --ssr src/entry-server.ts --outDir dist-server && node scripts/prerender.mjs",
     "preview": "vite preview",
     "check": "flux-check -p tsconfig.json",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:ssg": "playwright test -c playwright.ssg.config.ts"
   }
 }

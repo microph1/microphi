@@ -4,14 +4,18 @@ import { defineConfig } from 'vite';
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // the showcase runs on the library sources, so changes to flux show up live
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   resolve: {
-    alias: {
-      '@microphi/flux': fromHere('../../packages/flux/src/index.ts'),
-      '@microphi/di': fromHere('../../packages/di/src/index.ts'),
-    },
+    alias: [
+      // only the prerender build (src/entry-server.ts) imports the ssr entry
+      { find: /^@microphi\/flux\/ssr$/, replacement: fromHere('../../packages/flux/src/ssr/index.ts') },
+      { find: /^@microphi\/flux\/hydrate$/, replacement: fromHere('../../packages/flux/src/hydrate/index.ts') },
+      { find: /^@microphi\/flux$/, replacement: fromHere('../../packages/flux/src/index.ts') },
+      { find: /^@microphi\/di$/, replacement: fromHere('../../packages/di/src/index.ts') },
+    ],
   },
-  build: {
+  // the client build has several pages; the prerender build (--ssr src/entry-server.ts) keeps its own single entry
+  build: isSsrBuild ? {} : {
     rollupOptions: {
       input: {
         main: fromHere('index.html'),
@@ -27,4 +31,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

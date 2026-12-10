@@ -231,7 +231,15 @@ function findElse(element: Element): Element | null {
     if (!skippable) {
       if (sibling.nodeType === Node.ELEMENT_NODE && (sibling as Element).hasAttribute('fx-else')) {
         const otherwise = sibling as Element;
+        const before = otherwise.previousSibling;
+        const after = otherwise.nextSibling;
         otherwise.remove();
+        // join the texts around it, as HTML would: prerendered markup is
+        // parsed back with them joined, and hydration matches node by node
+        if (before?.nodeType === Node.TEXT_NODE && after?.nodeType === Node.TEXT_NODE) {
+          (before as Text).data += (after as Text).data;
+          after.remove();
+        }
         return otherwise;
       }
       return null;

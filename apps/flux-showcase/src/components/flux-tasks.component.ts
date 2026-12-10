@@ -189,6 +189,8 @@ import { controls } from './shared.styles';
       <aside>
         <focus-timer [task]="focused"></focus-timer>
 
+        <dependency-demo></dependency-demo>
+
         <section class="notes">
           <h2>What to look at</h2>
           <ul>

@@ -24,7 +24,7 @@ export const LAYERS: Layer[] = [
     id: 'browser',
     kicker: 'In the browser',
     title: 'Views and styles',
-    intro: 'Native custom elements for the UI, a flex-first stylesheet to lay them out, and keyboard shortcuts for the Angular apps you already have.',
+    intro: 'Native custom elements for the UI, and a flex-first, fluid stylesheet to lay them out.',
     packages: [
       {
         name: '@microphi/flux',
@@ -50,17 +50,6 @@ export class UserCard {
   <div class="fx-w-50">Half width</div>
   <div class="fx-grow-1">The rest</div>
 </div>`,
-      },
-      {
-        name: '@microphi/ngx-shortcuts',
-        tagline: 'Keyboard shortcuts for Angular',
-        body: 'mod+k bindings and g-p sequences, scoped to components, typing-safe, with a generated help overlay. Builds for Angular 17 to 22.',
-        code: `registerShortcuts([
-  { keys: 'space', description: 'Play / pause',
-    group: 'Player', action: () => this.toggle() },
-  { keys: 'g l', description: 'Go to library',
-    group: 'Navigation', action: () => this.library() },
-]);`,
       },
     ],
   },

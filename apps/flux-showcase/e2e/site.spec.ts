@@ -77,3 +77,29 @@ test('runs under its CSP with no console errors', async ({ page }) => {
   await expect(page.locator('size-chart li')).toHaveCount(footprints.frameworks.length);
   expect(errors.filter((error) => !error.includes('favicon'))).toEqual([]);
 });
+
+test.describe('in-page links (the sections live in a shadow root)', () => {
+
+  const inView = (page: import('@playwright/test').Page, id: string) =>
+    page.locator(`flux-site #${id}`).evaluate((section) => {
+      const top = section.getBoundingClientRect().top;
+      return top >= 0 && top < window.innerHeight / 2;
+    });
+
+  test('a nav link scrolls to its section and updates the hash', async ({ page }) => {
+    await page.locator('flux-site nav a', { hasText: 'Size' }).click();
+    await expect.poll(() => inView(page, 'size')).toBe(true);
+    expect(new URL(page.url()).hash).toBe('#size');
+  });
+
+  test('a link inside a nested component works too', async ({ page }) => {
+    await page.locator('site-hero a', { hasText: 'Live demo' }).click();
+    await expect.poll(() => inView(page, 'demo')).toBe(true);
+    expect(new URL(page.url()).hash).toBe('#demo');
+  });
+
+  test('opening the page with a hash lands on the section', async ({ page }) => {
+    await page.goto('/#features');
+    await expect.poll(() => inView(page, 'features')).toBe(true);
+  });
+});

@@ -1,4 +1,4 @@
-import { Component, css, html } from '@microphi/flux';
+import { Component, HostListener, OnDestroy, OnInit, OnViewInit, css, html } from '@microphi/flux';
 
 /** the page: hero, the size comparison, and the task board as a live demo */
 @Component({
@@ -52,6 +52,11 @@ import { Component, css, html } from '@microphi/flux';
     nav ul a:hover {
       color: var(--cyan);
       text-shadow: var(--glow-cyan);
+    }
+
+    section.band,
+    site-hero {
+      scroll-margin-top: 64px;
     }
 
     section.band {
@@ -193,4 +198,56 @@ import { Component, css, html } from '@microphi/flux';
     </footer>
   `,
 })
-export class FluxSite {}
+export class FluxSite implements OnInit, OnViewInit, OnDestroy {
+  nativeElement!: HTMLElement;
+
+  private readonly onHashChange = () => this.scrollTo(location.hash, false);
+
+  /**
+   * In-page links: the browser resolves `#id` against the document, but the
+   * sections live in this component's shadow root, so it never finds them.
+   * Clicks from nested components (the hero's buttons) arrive here too, as
+   * click is a composed event.
+   */
+  @HostListener('click')
+  navigate(event: MouseEvent) {
+    const link = event.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement);
+    const hash = link?.getAttribute('href');
+    if (!hash?.startsWith('#') || !this.section(hash)) {
+      return;
+    }
+
+    event.preventDefault();
+    if (location.hash !== hash) {
+      history.pushState(null, '', hash);
+    }
+    this.scrollTo(hash, true);
+  }
+
+  fxOnInit() {
+    // back / forward between in-page links
+    window.addEventListener('hashchange', this.onHashChange);
+    window.addEventListener('popstate', this.onHashChange);
+  }
+
+  fxOnViewInit() {
+    // opened with a hash: wait for the sections' own components to lay out
+    if (location.hash) {
+      setTimeout(() => this.scrollTo(location.hash, false), 150);
+    }
+  }
+
+  fxOnDestroy() {
+    window.removeEventListener('hashchange', this.onHashChange);
+    window.removeEventListener('popstate', this.onHashChange);
+  }
+
+  private section(hash: string): HTMLElement | null {
+    return hash.length > 1 ? this.nativeElement.shadowRoot!.getElementById(hash.slice(1)) : null;
+  }
+
+  private scrollTo(hash: string, smooth: boolean) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.section(hash)?.scrollIntoView({ behavior: smooth && !reduced ? 'smooth' : 'auto' });
+  }
+}

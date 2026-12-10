@@ -6,10 +6,9 @@ import { controls } from './shared.styles';
 
 /**
  * The board. State changes only by assignment (`this.tasks = ...`), never in
- * place, so every change re-renders exactly the bindings that read it. The
- * derived `visible` and `counts` are plain properties recomputed in commit():
- * bindings track the names an expression reads, so a getter would hide its
- * dependencies.
+ * place, so every change re-renders exactly the bindings that read it.
+ * `visible` and `counts` are computed once per change in commit() rather than
+ * in getters, which would also stay live but recompute on every read.
  */
 @Component({
   selector: 'flux-tasks',

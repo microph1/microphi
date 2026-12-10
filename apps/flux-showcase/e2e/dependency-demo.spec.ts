@@ -1,10 +1,10 @@
 import { Locator, Page, expect, test } from '@playwright/test';
 
 /**
- * The "Limitation: getters" panel: a timer assigns a new `items` list every
- * 2 seconds. The binding that names `items` follows it; a getter and a method
- * that read `items` internally stay stale until markForCheck re-checks every
- * binding. Playwright's clock drives the timer, so no test waits in real time.
+ * The "Dependency tracking" panel: every 2 seconds a timer assigns a new
+ * `items` list and pushes onto `log` in place. Bindings follow what they read,
+ * through getters and methods too; the in-place push needs markForCheck.
+ * Playwright's clock drives the timer, so no test waits in real time.
  */
 
 const TICK = 2_000;
@@ -16,50 +16,44 @@ function row(page: Page, binding: string): { shows: Locator; shouldBe: Locator }
   return { shows: cells.nth(1), shouldBe: cells.nth(2) };
 }
 
+async function expectInSync(page: Page, binding: string, value: string) {
+  const { shows, shouldBe } = row(page, binding);
+  await expect(shouldBe).toHaveText(value);
+  await expect(shows).toHaveText(value);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
-  await expect(page.locator('dependency-demo h2')).toHaveText('Limitation: getters');
+  await expect(page.locator('dependency-demo h2')).toHaveText('Dependency tracking');
 });
 
 test('starts with every binding in sync', async ({ page }) => {
-  await expect(row(page, 'items.length').shows).toHaveText('3');
-  await expect(row(page, 'even.length').shows).toHaveText('1');
-  await expect(row(page, 'countOdd()').shows).toHaveText('2');
+  await expectInSync(page, 'items.length', '3');
+  await expectInSync(page, 'even.length', '1');
+  await expectInSync(page, 'countOdd()', '2');
+  await expectInSync(page, 'log.length', '0');
 });
 
-test('only the binding that names items follows its assignment', async ({ page }) => {
+test('getter and method bindings follow the assignment of what they read', async ({ page }) => {
   await page.clock.runFor(TICK * 2);
 
-  const items = row(page, 'items.length');
-  await expect(items.shows).toHaveText('5');
-  await expect(items.shouldBe).toHaveText('5');
-
-  const getter = row(page, 'even.length');
-  await expect(getter.shouldBe).toHaveText('2');
-  await expect(getter.shows).toHaveText('1');
-
-  const method = row(page, 'countOdd()');
-  await expect(method.shouldBe).toHaveText('3');
-  await expect(method.shows).toHaveText('2');
+  await expectInSync(page, 'items.length', '5');
+  await expectInSync(page, 'even.length', '2');
+  await expectInSync(page, 'countOdd()', '3');
 });
 
-test('markForCheck brings the getter and the method up to date', async ({ page }) => {
+test('a list mutated in place stays stale until markForCheck', async ({ page }) => {
   await page.clock.runFor(TICK * 2);
+
+  const log = row(page, 'log.length');
+  await expect(log.shouldBe).toHaveText('2');
+  await expect(log.shows).toHaveText('0');
+
   await page.locator('dependency-demo button', { hasText: 'markForCheck(this)' }).click();
+  await expect(log.shows).toHaveText('2');
 
-  await expect(row(page, 'even.length').shows).toHaveText('2');
-  await expect(row(page, 'countOdd()').shows).toHaveText('3');
-});
-
-test('goes stale again on the next tick', async ({ page }) => {
-  await page.clock.runFor(TICK * 2);
-  await page.locator('dependency-demo button', { hasText: 'markForCheck(this)' }).click();
-  await expect(row(page, 'even.length').shows).toHaveText('2');
-
-  await page.clock.runFor(TICK * 2);
-
-  await expect(row(page, 'items.length').shows).toHaveText('7');
-  await expect(row(page, 'even.length').shouldBe).toHaveText('3');
-  await expect(row(page, 'even.length').shows).toHaveText('2');
+  await page.clock.runFor(TICK);
+  await expect(log.shouldBe).toHaveText('3');
+  await expect(log.shows).toHaveText('2');
 });

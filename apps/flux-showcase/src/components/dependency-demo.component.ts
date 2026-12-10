@@ -2,19 +2,18 @@ import { Component, OnDestroy, OnInit, css, html, markForCheck } from '@microphi
 import { controls } from './shared.styles';
 
 /**
- * A known limitation, shown live: a binding re-runs when a name written in
- * its expression is assigned. `{{ items.length }}` names `items`;
- * `{{ even.length }}` names only the getter, and `{{ countOdd() }}` only the
- * method, so assigning `items` from a timer leaves them stale until
- * something re-checks every binding (a template event handler, or
- * markForCheck).
+ * Dependency tracking, live. Every 2 seconds a timer assigns a new `items`
+ * list and pushes onto `log` in place. A binding re-runs when a property it
+ * read during its last evaluation is assigned, even inside a getter or a
+ * method, so the first three rows follow; `log` is never assigned, so its row
+ * stays stale until markForCheck re-checks every binding.
  */
 @Component({
   selector: 'dependency-demo',
   style: controls + css`
     section {
       padding: 18px 20px;
-      border: 1px dashed var(--danger);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
       font-size: 13.5px;
     }
@@ -24,7 +23,7 @@ import { controls } from './shared.styles';
       font-size: 13px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--danger);
+      color: var(--muted);
     }
 
     p {
@@ -56,7 +55,7 @@ import { controls } from './shared.styles';
       font: 600 14px var(--mono);
     }
 
-    td.stale {
+    tr.mutated td:nth-child(2) {
       color: var(--danger);
     }
 
@@ -67,16 +66,17 @@ import { controls } from './shared.styles';
   `,
   template: html`
     <section>
-      <h2>Limitation: getters</h2>
-      <p>A timer assigns a new <code>items</code> list every 2 seconds. Only the binding that names <code>items</code> follows it.</p>
+      <h2>Dependency tracking</h2>
+      <p>Every 2 seconds a timer assigns a new <code>items</code> list and pushes onto <code>log</code> in place.</p>
 
       <table>
         <tr><th>binding</th><th>shows</th><th>should be</th></tr>
-        <tr><td><code>items.length</code></td><td>{{ items.length }}</td><td>{{ items.length }}</td></tr>
-        <tr><td><code>even.length</code> (getter)</td><td class="stale">{{ even.length }}</td><td>{{ (items.length - items.length % 2) / 2 }}</td></tr>
-        <tr><td><code>countOdd()</code> (method)</td><td class="stale">{{ countOdd() }}</td><td>{{ (items.length + items.length % 2) / 2 }}</td></tr>
+        <tr><td><code>items.length</code></td><td>{{ items.length }}</td><td>{{ ticks + 3 }}</td></tr>
+        <tr><td><code>even.length</code> (getter)</td><td>{{ even.length }}</td><td>{{ (ticks + 3 - (ticks + 3) % 2) / 2 }}</td></tr>
+        <tr><td><code>countOdd()</code> (method)</td><td>{{ countOdd() }}</td><td>{{ (ticks + 3 + (ticks + 3) % 2) / 2 }}</td></tr>
+        <tr class="mutated"><td><code>log.length</code> (pushed in place)</td><td>{{ log.length }}</td><td>{{ ticks }}</td></tr>
       </table>
-      <p>The "should be" column computes the same numbers inline from <code>items</code>, so it stays current.</p>
+      <p>Getters and methods follow what they read. A mutation in place is not an assignment: the last row needs <code>markForCheck</code>.</p>
 
       <button (click)="recheck()">markForCheck(this)</button>
     </section>
@@ -84,6 +84,8 @@ import { controls } from './shared.styles';
 })
 export class DependencyDemo implements OnInit, OnDestroy {
   items: number[] = [1, 2, 3];
+  log: number[] = [];
+  ticks = 0;
 
   private timer?: ReturnType<typeof setInterval>;
 
@@ -97,8 +99,10 @@ export class DependencyDemo implements OnInit, OnDestroy {
 
   fxOnInit() {
     this.timer = setInterval(() => {
-      // a proper assignment, outside any template event handler
+      // outside any template event handler
+      this.ticks++;
       this.items = [...this.items, this.items.length + 1];
+      this.log.push(this.ticks);
     }, 2000);
   }
 

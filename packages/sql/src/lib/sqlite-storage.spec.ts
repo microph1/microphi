@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { Miniflare } from 'miniflare';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { Column, Entity, JsonColumn, PrimaryKey, SqlStorage } from './entity.js';
 import { SqlDriver } from './driver.js';
 import { SqliteStorage } from './sqlite-storage.js';
-import { D1DatabaseLike, D1Driver } from './drivers/d1.driver.js';
+import { D1Driver } from './drivers/d1.driver.js';
+import { FakeD1Database } from './drivers/d1.fake.js';
 import { NodeSqliteDriver } from './drivers/node-sqlite.driver.js';
 import { createClient } from '@libsql/client';
 import { LibsqlDriver } from './drivers/libsql.driver.js';
@@ -50,24 +50,9 @@ class Library extends SqliteStorage {
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 5));
 
-let mf: Miniflare;
-
-beforeAll(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: 'export default { fetch() { return new Response(null); } }',
-    d1Databases: ['DB'],
-  });
-  await mf.ready;
-});
-
-afterAll(async () => {
-  await mf.dispose();
-});
-
 const drivers: [string, () => Promise<SqlDriver>][] = [
   ['node:sqlite', async () => NodeSqliteDriver.open(':memory:')],
-  ['D1 (miniflare)', async () => new D1Driver(await mf.getD1Database('DB') as unknown as D1DatabaseLike)],
+  ['D1', async () => new D1Driver(new FakeD1Database())],
   ['libSQL', async () => new LibsqlDriver(createClient({ url: ':memory:' }))],
 ];
 

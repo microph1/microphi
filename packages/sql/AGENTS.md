@@ -14,4 +14,4 @@ Decorator-driven SQLite storage over `node:sqlite`, libSQL/Turso or Cloudflare D
 - D1 caps bound parameters at 100 per statement: anything building `IN (...)` must chunk by `driver.maxParams`.
 - `where` / `orderBy` options are raw SQL. Bind values through `whereParams`.
 - `LibsqlDriver` takes any `@libsql/client` client structurally; the package never imports `@libsql/client` at runtime. The file `migrate()` (reads the disk) lives in `@microphi/sql/libsql`, not the root.
-- Tests run every storage case against every driver (D1 through miniflare, libSQL in memory); keep new storage tests inside the `describe.each`.
+- Tests run every storage case against every driver (D1 through `FakeD1Database` over node:sqlite, libSQL in memory); keep new storage tests inside the `describe.each`.

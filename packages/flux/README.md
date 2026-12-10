@@ -162,6 +162,31 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when the element is removed |
 
+### Prerendering
+
+`@microphi/flux/lib/ssr` (not part of the main entry, so it costs the client nothing) turns a rendered page into HTML with [Declarative Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template#shadowrootmode): every shadow root becomes a `<template shadowrootmode="open">`, nested, with its component's `<style>`. The browser paints that before any script runs. Render the app in a server DOM such as happy-dom, then:
+
+```typescript
+import { enableHydrationMarkers, serializeChildrenWithShadowRoots, whenSettled } from '@microphi/flux/lib/ssr';
+
+enableHydrationMarkers();          // before the components render: rows and branches get marked for hydration
+await whenSettled(document.body);  // until the markup stops changing, shadow roots included
+const html = serializeChildrenWithShadowRoots(document.body);
+```
+
+On the client there are two ways to take over:
+
+- **Replace** (the default, nothing to import): a component that finds a declarative shadow root keeps it on screen and replaces its content with the live view once its template is ready, in one step. New nodes mean CSS animations in them restart and focus is lost.
+- **Hydrate** (opt-in, about 1 KB gzipped): call `enableHydration()` from `@microphi/flux/lib/hydrate` before the app starts. Each component adopts the server's nodes, so running animations, focus and scroll survive; a binding whose value the server already shows is not written again, while property bindings (a child's `@Input`, an input's `value`) are always applied, since HTML does not carry them. A nested component mounts after its parent, once its inputs are set. fx-for rows are adopted by track key (moved, added and removed as needed) and fx-if branches when the client picks the same one; a row or branch that differs is rendered fresh on its own. A component whose markup does not match its template is rendered again and warns `FLUX017`.
+
+```typescript
+import { enableHydration } from '@microphi/flux/lib/hydrate';
+
+enableHydration();
+bootstrap(MyApp);
+```
+
+Either way, state the client reads from storage (`@HydrateFrom`) replaces what the server rendered. `whenSettled` throws `FLUX016` when a component keeps changing its markup on a timer. `apps/flux-showcase` (`npm run build:ssg`) is the worked example.
 ## Routing
 
 Client-side routing on the History API ships in the package and costs nothing unless `provideRouter` is called (an unrouted app builds byte-identical; routing adds about 2.7 KB gzipped).

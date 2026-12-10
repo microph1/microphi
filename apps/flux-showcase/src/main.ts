@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { App, bootstrap, provideRouter } from '@microphi/flux';
 import { enableDevtools } from '@microphi/flux/lib/devtools';
+import { enableHydration } from '@microphi/flux/hydrate';
 import './styles.css';
 import './pipes';
 import { DependencyDemo } from './components/dependency-demo.component';
@@ -38,4 +39,6 @@ const playgroundPage = () => import('./playground/site-playground.component').th
 })
 class Showcase {}
 
+// the built page is prerendered (npm run build:ssg): adopt its markup instead of replacing it
+enableHydration();
 bootstrap(Showcase);

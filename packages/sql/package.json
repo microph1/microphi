@@ -70,7 +70,6 @@
   "devDependencies": {
     "@libsql/client": "^0.18.0",
     "@microphi/di": "^2.16.0",
-    "miniflare": "^4.0.0",
     "reflect-metadata": "^0.2.2"
   },
   "bugs": {

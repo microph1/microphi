@@ -30,7 +30,9 @@ What is checked:
 | `value \| pipe:arg` | against `FluxPipes` (below); undeclared pipes take and return anything |
 | `name$` outside handlers | as the Subject's value, as the renderer reads it |
 
-Templates reach only the component: `Math` or another global is an error, as it is at run time. Private members are errors too. Templates must be inline (`template:`, a string or `` html`...` ``); `templateUrl` templates are not checked.
+Templates reach only the component: `Math` or another global is an error, as it is at run time. Private members are errors too.
+
+Inline templates (`template:`, a string or `` html`...` ``) and `templateUrl` templates are both checked. The renderer fetches `templateUrl` relative to the page, so on disk the file is looked up next to the component, then in the project directory; a URL starting with `/` is looked up in the project directory, then in its `public/` folder (where Vite serves `/`). Errors are reported in the `.html` file. A URL found nowhere is a warning (`TS90001`), not an error.
 
 Declare pipe types by augmenting `FluxPipes`, which also types `registerPipe`:
 

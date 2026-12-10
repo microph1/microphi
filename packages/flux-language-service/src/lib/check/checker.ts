@@ -68,6 +68,29 @@ export function checkProgram(rootNames: readonly string[], options: ts.CompilerO
 
   const registry = new Map(components.filter((component) => component.selector).map((component) => [component.selector, component]));
 
+  const diagnostics: ts.Diagnostic[] = [];
+  const projectDirectory = host.getCurrentDirectory();
+
+  // templateUrl templates: read the .html file and check it like an inline template
+  for (const component of components) {
+    if (component.template || !component.templateUrl) {
+      continue;
+    }
+    const resolved = resolveTemplateUrl(component.templateUrl.url, component.fileName, projectDirectory, host);
+    if (resolved) {
+      component.template = { text: resolved.text, offset: 0, fileName: resolved.fileName };
+    } else {
+      diagnostics.push({
+        category: ts.DiagnosticCategory.Warning,
+        code: TEMPLATE_URL_NOT_FOUND,
+        file: plain.getSourceFile(component.fileName),
+        start: component.templateUrl.start,
+        length: component.templateUrl.length,
+        messageText: `templateUrl "${component.templateUrl.url}" was found neither next to this file nor in the project directory (or its public/ folder), so its template is not type-checked.`,
+      });
+    }
+  }
+
   const augmented = new Map<string, AugmentedFile>();
   let id = 0;
   for (const component of components) {
@@ -105,7 +128,17 @@ export function checkProgram(rootNames: readonly string[], options: ts.CompilerO
 
   const program = ts.createProgram([...rootNames, helpersFile], options, augmentedHost);
 
-  const diagnostics: ts.Diagnostic[] = [];
+  const templateFiles = new Map<string, ts.SourceFile>();
+  const templateFile = (fileName: string) => {
+    let file = templateFiles.get(fileName);
+    if (!file) {
+      // only used to report positions: line/column lookup and the code excerpt
+      file = ts.createSourceFile(fileName, host.readFile(fileName) ?? '', ts.ScriptTarget.Latest, false, ts.ScriptKind.Unknown);
+      templateFiles.set(fileName, file);
+    }
+    return file;
+  };
+
   for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
     const entry = diagnostic.file && augmented.get(diagnostic.file.fileName);
 
@@ -122,6 +155,7 @@ export function checkProgram(rootNames: readonly string[], options: ts.CompilerO
     const component = components.find((candidate) => candidate.fileName === diagnostic.file!.fileName);
     diagnostics.push({
       ...diagnostic,
+      file: mapped?.file ? templateFile(mapped.file) : diagnostic.file,
       messageText: inTemplateTerms(diagnostic.messageText),
       start: mapped?.start ?? component?.decoratorStart ?? 0,
       length: mapped?.length ?? 1,
@@ -129,6 +163,31 @@ export function checkProgram(rootNames: readonly string[], options: ts.CompilerO
   }
 
   return { program, diagnostics, components };
+}
+
+/** code of the warning for a templateUrl that cannot be found on disk */
+export const TEMPLATE_URL_NOT_FOUND = 90001;
+
+/**
+ * The renderer fetches templateUrl relative to the page; on disk it is looked
+ * up next to the component's file, then in the project directory. A URL
+ * starting with `/` is looked up in the project directory, then in its
+ * `public/` folder (where Vite serves `/`).
+ */
+function resolveTemplateUrl(url: string, componentFile: string, projectDirectory: string, host: ts.CompilerHost): { fileName: string; text: string } | undefined {
+  const clean = url.split(/[?#]/)[0];
+  const candidates = clean.startsWith('/')
+    ? [path.join(projectDirectory, clean), path.join(projectDirectory, 'public', clean)]
+    : [path.resolve(path.dirname(componentFile), clean), path.resolve(projectDirectory, clean)];
+
+  for (const candidate of candidates) {
+    const fileName = candidate.replace(/\\/g, '/');
+    const text = host.readFile(fileName);
+    if (text !== undefined) {
+      return { fileName, text };
+    }
+  }
+  return undefined;
 }
 
 /** the template says `user`, not `__ctx.user` */

@@ -6,8 +6,10 @@ export interface TemplateSource {
    * spaces so offsets stay aligned with the file
    */
   text: string;
-  /** absolute offset of `text` in the source file */
+  /** absolute offset of `text` in the file holding it */
   offset: number;
+  /** set for a templateUrl template: the .html file; otherwise the template is inline in the component's file */
+  fileName?: string;
 }
 
 export interface ComponentInfo {
@@ -17,6 +19,8 @@ export interface ComponentInfo {
   exported: boolean;
   inputs: ReadonlySet<string>;
   template?: TemplateSource;
+  /** `templateUrl` as written, with the position of its string in the component's file */
+  templateUrl?: { url: string; start: number; length: number };
   /** where to report problems that have no better place */
   decoratorStart: number;
 }
@@ -91,6 +95,7 @@ export function findComponents(file: ts.SourceFile): ComponentInfo[] {
 
         const selector = property(options, 'selector');
         const template = property(options, 'template');
+        const templateUrl = property(options, 'templateUrl');
         const inputs = new Set<string>();
 
         for (const member of node.members) {
@@ -106,6 +111,9 @@ export function findComponents(file: ts.SourceFile): ComponentInfo[] {
           exported: (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export) !== 0,
           inputs,
           template: template ? templateSource(template, file) : undefined,
+          templateUrl: templateUrl && ts.isStringLiteralLike(templateUrl)
+            ? { url: templateUrl.text, start: templateUrl.getStart(file), length: templateUrl.getWidth(file) }
+            : undefined,
           decoratorStart: decorator.getStart(file),
         });
       }

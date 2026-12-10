@@ -6,7 +6,7 @@ const ROOT = '/virtual';
 const libraries = new Map<string, ts.SourceFile>();
 
 const FLUX_STUB = `
-export declare function Component(options: { selector: string; template?: string; style?: string }): ClassDecorator;
+export declare function Component(options: { selector: string; template?: string; templateUrl?: string; style?: string }): ClassDecorator;
 export declare function Input(): PropertyDecorator;
 export declare function html(strings: TemplateStringsArray, ...values: unknown[]): string;
 export interface FluxPipes {}
@@ -66,7 +66,7 @@ function check(files: Record<string, string>): string[] {
     },
   };
 
-  const roots = Object.keys(files).map((name) => `${ROOT}/${name}`);
+  const roots = Object.keys(files).filter((name) => name.endsWith('.ts')).map((name) => `${ROOT}/${name}`);
   const { diagnostics } = checkProgram(roots, options, host);
 
   return diagnostics.map((diagnostic) => {
@@ -258,6 +258,41 @@ export class UserCard {
 
   it('handles object literals with shorthand properties', () => {
     expect(check(component('<p (click)="save({ id, name: label })"></p>', 'id = 1; label = "x"; save(value: { id: number; name: string }) { return value; }'))).toEqual([]);
+  });
+
+  describe('templateUrl', () => {
+
+    const urlComponent = (url: string) => `import { Component } from '@microphi/flux';
+@Component({ selector: 'app-root', templateUrl: '${url}' })
+export class AppRoot {
+  title = 'x';
+}
+`;
+
+    it('checks a template next to the component and reports in the .html file', () => {
+      expect(check({
+        'src/app.component.ts': urlComponent('./app.component.html'),
+        'src/app.component.html': '<h1>{{ title }}</h1>\n<p>{{ titel }}</p>\n',
+      })).toEqual([
+        'src/app.component.html:2:7 Property \'titel\' does not exist on type \'AppRoot\'. Did you mean \'title\'?',
+      ]);
+    });
+
+    it('looks up a /url in the project directory, then in public/', () => {
+      expect(check({
+        'src/app.component.ts': urlComponent('/templates/app.html?v=2'),
+        'public/templates/app.html': '<p (click)="nope()"></p>',
+      })).toEqual([
+        'public/templates/app.html:1:13 Property \'nope\' does not exist on type \'AppRoot\'.',
+      ]);
+    });
+
+    it('warns when the file cannot be found', () => {
+      const result = check({ 'src/app.component.ts': urlComponent('./missing.html') });
+      expect(result).toEqual([
+        expect.stringMatching(/^src\/app.component.ts:2:49 templateUrl "\.\/missing\.html" was found neither/),
+      ]);
+    });
   });
 
   it('keeps positions exact after ${} substitutions in the template', () => {

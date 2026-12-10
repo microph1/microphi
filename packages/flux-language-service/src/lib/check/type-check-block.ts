@@ -313,6 +313,8 @@ export function emitTypeCheckBlock(
   }
 
   emitter.emit(`\n(function __flux_tcb_${id}(__ctx: ${component.name}) {\n`);
+  emitter.sourceFile = component.template.fileName;
   new Generator(component, component.template, registry, emitter).run();
+  emitter.sourceFile = undefined;
   emitter.emit('});\n');
 }

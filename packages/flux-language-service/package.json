@@ -19,16 +19,25 @@
     "url": "https://github.com/microph1/microphi/issues"
   },
   "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./check": "./lib/check.js"
+  },
+  "bin": {
+    "flux-check": "lib/bin/flux-check.js"
+  },
   "files": [
     "lib"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:ci": "npm run build",
+    "test:ci": "vitest run --coverage",
     "lint": "eslint ./src"
   },
   "dependencies": {
     "@microphi/debug": "^2.11.0",
+    "parse5": "^7.1.2",
     "typescript-template-language-service-decorator": "^2.3.2"
   },
   "peerDependencies": {

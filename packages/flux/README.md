@@ -103,6 +103,18 @@ Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templat
 
 On one element `fx-for` applies first, so `fx-if` filters rows. Rows are keyed by `track` (the item itself by default): when the list changes, existing rows are kept and moved, not re-created. Moves use `moveBefore` where the browser has it, so a moved row keeps its focus, running animations and iframe state.
 
+### Type-checking templates
+
+`flux-check -p tsconfig.json` (from [`@microphi/flux-language-service`](../flux-language-service)) type-checks the project and every template against its component class: names, members, calls, `[prop]` against the element or the child `@Input`, `$event`, `fx-for` locals, `fx-if` narrowing, and pipes declared in `FluxPipes`:
+
+```ts
+declare module '@microphi/flux' {
+  interface FluxPipes {
+    upper: (value: string) => string;
+  }
+}
+```
+
 ### Rendering
 
 A template is compiled once per component into a list of bindings. When a property changes, only the bindings that read it are re-evaluated, and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; after an in-place mutation made elsewhere (a timer, a subscription, a service callback) either assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`, which re-evaluates every binding in the next update.

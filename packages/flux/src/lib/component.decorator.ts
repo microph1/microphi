@@ -13,7 +13,7 @@ import { TemplatePlan, compileTemplate } from './render/template-compiler';
 import { View, ViewHost } from './render/view';
 
 export { pipes, registerPipe } from './pipes';
-export type { Pipe } from './pipes';
+export type { Pipe, FluxPipes } from './pipes';
 
 
 export type Directive = (node: Element, value: any, controller: any) => void;

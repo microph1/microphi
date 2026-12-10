@@ -4,7 +4,7 @@ A small task board with a focus timer, built with [`@microphi/flux`](../../packa
 
 - compiled templates: each second only the bindings that read `now$` re-run (the clock, the "ago" labels)
 - keyed `fx-for` rows (`track task.id`) moved with `moveBefore`: a row being renamed keeps its focus while it moves
-- `fx-if` / `fx-else`, `[prop]` objects passed to child components, camelCase custom events (`(taskToggle)`), pipes with arguments
+- `fx-if` / `fx-else`, `[prop]` objects passed to child components, `@Output()` events (`(taskMove)="move(task, $event.detail)"`, typed by flux-check), pipes with arguments
 - `markForCheck(this)` for state mutated in a `setInterval`
 - `@HydrateFrom(localStorage)` for tasks, filter and completed sessions
 - a CSP without `unsafe-eval`: templates compile without `eval`

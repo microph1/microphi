@@ -1,4 +1,4 @@
-import { Component, css, html } from '@microphi/flux';
+import { Component, EventEmitter, Output, css, html } from '@microphi/flux';
 import { controls } from './shared.styles';
 
 const MAX = 120;
@@ -40,7 +40,7 @@ const MAX = 120;
 export class TaskComposer {
   draft = '';
   max = MAX;
-  nativeElement!: HTMLElement;
+  @Output() taskSubmit = new EventEmitter<string>();
 
   submit(event: Event) {
     event.preventDefault();
@@ -50,7 +50,7 @@ export class TaskComposer {
       return;
     }
 
-    this.nativeElement.dispatchEvent(new CustomEvent('taskSubmit', { detail: title }));
+    this.taskSubmit.emit(title);
     this.draft = '';
   }
 }

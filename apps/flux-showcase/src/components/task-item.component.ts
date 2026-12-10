@@ -1,4 +1,4 @@
-import { Component, Input, css, html } from '@microphi/flux';
+import { Component, EventEmitter, Input, Output, css, html } from '@microphi/flux';
 import type { Task } from '../model';
 import { controls } from './shared.styles';
 
@@ -100,7 +100,7 @@ import { controls } from './shared.styles';
         class="check"
         [attr.aria-pressed]="task.done ? 'true' : 'false'"
         [attr.aria-label]="task.done ? 'Mark as not done' : 'Mark as done'"
-        (click)="emit('taskToggle')">✓</button>
+        (click)="taskToggle.emit()">✓</button>
 
       <span class="title" fx-if="!editing" title="Double-click to rename" (dblclick)="startEditing()">{{ task.title }}</span>
       <input class="title" fx-else #editor aria-label="Task title" [value]="task.title" (keydown)="onKey($event)" (blur)="commit($event.target.value)">
@@ -108,10 +108,10 @@ import { controls } from './shared.styles';
       <small class="age">{{ task.created | ago:now }}</small>
 
       <div class="actions">
-        <button class="link" title="Focus on this task" aria-label="Focus on this task" (click)="emit('taskFocus')">◎</button>
-        <button class="link" title="Move up" aria-label="Move up" [disabled]="first" (click)="emit('taskMove', -1)">↑</button>
-        <button class="link" title="Move down" aria-label="Move down" [disabled]="last" (click)="emit('taskMove', 1)">↓</button>
-        <button class="link" title="Delete" aria-label="Delete" (click)="emit('taskRemove')">✕</button>
+        <button class="link" title="Focus on this task" aria-label="Focus on this task" (click)="taskFocus.emit()">◎</button>
+        <button class="link" title="Move up" aria-label="Move up" [disabled]="first" (click)="taskMove.emit(-1)">↑</button>
+        <button class="link" title="Move down" aria-label="Move down" [disabled]="last" (click)="taskMove.emit(1)">↓</button>
+        <button class="link" title="Delete" aria-label="Delete" (click)="taskRemove.emit()">✕</button>
       </div>
     </div>
   `,
@@ -123,13 +123,14 @@ export class TaskItem {
   @Input() last = false;
   @Input() focused = false;
 
+  @Output() taskToggle = new EventEmitter();
+  @Output() taskRename = new EventEmitter<string>();
+  @Output() taskMove = new EventEmitter<-1 | 1>();
+  @Output() taskFocus = new EventEmitter();
+  @Output() taskRemove = new EventEmitter();
+
   editing = false;
   editor?: HTMLInputElement;
-  nativeElement!: HTMLElement;
-
-  emit(name: string, detail?: unknown) {
-    this.nativeElement.dispatchEvent(new CustomEvent(name, { detail }));
-  }
 
   startEditing() {
     this.editing = true;
@@ -156,7 +157,7 @@ export class TaskItem {
 
     const title = value.trim();
     if (title && title !== this.task.title) {
-      this.emit('taskRename', title);
+      this.taskRename.emit(title);
     }
   }
 }

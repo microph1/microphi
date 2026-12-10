@@ -1,4 +1,4 @@
-import { pipes } from './component.decorator';
+import { pipes } from './pipes';
 
 
 /**

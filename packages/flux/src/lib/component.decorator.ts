@@ -18,13 +18,8 @@ const IGNORED = ['SCRIPT', 'LINK', 'NO-SCRIPT'];
 
 
 
-export type Pipe = (values: any, options?: any) => any;
-
-export const pipes: { [name: string]: Pipe } = {};
-
-export function registerPipe(name: string, fn: Pipe) {
-  pipes[name] = fn;
-}
+export { pipes, registerPipe } from './pipes';
+export type { Pipe } from './pipes';
 
 
 export type Directive = (node: Element, value: any, controller: any) => void;

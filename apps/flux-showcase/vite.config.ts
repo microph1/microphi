@@ -6,10 +6,12 @@ const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 // the showcase runs on the library sources, so changes to flux show up live
 export default defineConfig({
   resolve: {
-    alias: {
-      '@microphi/flux': fromHere('../../packages/flux/src/index.ts'),
-      '@microphi/di': fromHere('../../packages/di/src/index.ts'),
-    },
+    // in order: the devtools entry before '@microphi/flux', which would also match it as a prefix
+    alias: [
+      { find: '@microphi/flux/lib/devtools', replacement: fromHere('../../packages/flux/src/devtools/index.ts') },
+      { find: '@microphi/flux', replacement: fromHere('../../packages/flux/src/index.ts') },
+      { find: '@microphi/di', replacement: fromHere('../../packages/di/src/index.ts') },
+    ],
   },
   build: {
     rollupOptions: {

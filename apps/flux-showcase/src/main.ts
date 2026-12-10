@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { App, bootstrap, provideRouter } from '@microphi/flux';
+import { enableDevtools } from '@microphi/flux/lib/devtools';
 import './styles.css';
 import './pipes';
 import { DependencyDemo } from './components/dependency-demo.component';
@@ -14,6 +15,11 @@ import { SizeChart } from './components/size-chart.component';
 import { FocusTimer } from './components/focus-timer.component';
 import { TaskComposer } from './components/task-composer.component';
 import { TaskItem } from './components/task-item.component';
+
+// window.__flux for agents and the console, under `vite` only: the production build drops it
+if (import.meta.env.DEV) {
+  enableDevtools();
+}
 
 // the router page is its own chunk, loaded on first visit
 const routerPage = () => import('./components/site-router.component').then((m) => m.SiteRouter);

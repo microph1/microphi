@@ -422,6 +422,12 @@ The rules the test follows:
 
 Tests run in jsdom (jest-environment-jsdom). Components render only once every component of an `@App` is defined, so the test file declares one: `@App({ declarations: [MyComponent] }) class TestApp {}` (no `bootstrap()` needed; provide services with `TestBed.configure`). Create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot` (`element.controller` is the component instance); do the same after changing a property or attribute and after dispatching an `input` event, since updates are batched (a `[disabled]` button ignores `click()` until the update ran). `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code. A worked component and test: `examples/todo-list/` in the repository.
 
+### Prerendering
+
+- `@microphi/flux/lib/ssr` exports `enableHydrationMarkers()`, `whenSettled(root)` and `serializeChildrenWithShadowRoots(root)`: render in a server DOM (happy-dom) with the markers on, wait, serialize to Declarative Shadow DOM. Never import it from client code.
+- To adopt that markup on the client, call `enableHydration()` from `@microphi/flux/lib/hydrate` before `bootstrap`; without it a prerendered component replaces its content. Prerender with the same component build the client runs, or the components re-render and warn `FLUX017`.
+- Components must import and mount without a browser: guard `window`/`navigator`/`location` use in `fxOnViewInit` and handlers, not at module level. A timer started in `fxOnInit` that changes the markup makes `whenSettled` throw `FLUX016`.
+- `[value]`, `[checked]` and other property bindings are not in the HTML; only attributes and text are.
 ### Routing
 
 - Provide it with `@App({ providers: [provideRouter(routes, { base? })] })` and put one `<router-outlet>` in the shell's template. Never add listeners for `click`/`popstate`/`hashchange` or call `history.pushState` by hand for in-app navigation: links and `injector(Router).navigate('/path')` do it.
@@ -429,6 +435,15 @@ Tests run in jsdom (jest-environment-jsdom). Components render only once every c
 - A routed component gets `:params` and query params as `@Input()`s with the same name (strings, or `undefined` when absent); react in `fxOnChanges`, since the instance is reused when only params change. Anything else is on `injector(Router).route` / `route$`.
 - `#id` links work across shadow roots through the router; to find such an element yourself use `findById(id)`, not `document.getElementById`.
 - Tests: `TestBed.configure({ providers: [provideRouter(routes)] })`, set the URL first with `history.replaceState(null, '', '/path')`, mock `window.scrollTo` and `Element.prototype.scrollIntoView` (jsdom lacks them), and call `injector(Router).destroy()` in `afterEach` so routers from earlier tests stop listening.
+
+### Debugging a running app (devtools)
+
+- Enable it in development only, before bootstrap: `import { enableDevtools } from '@microphi/flux/lib/devtools'; if (import.meta.env.DEV) enableDevtools();`. Never enable it unconditionally in production code.
+- In a browser you drive (Playwright, DevTools MCP), use `window.__flux` through `page.evaluate` instead of walking shadow roots by hand; every call returns JSON. Start with `__flux.help()` and `__flux.tree()`, then `__flux.inspect('selector-or-id')`.
+- "Why didn't it update?": `inspect(x).bindings` gives each binding's `dependsOn` and `stale`. A stale binding means state changed without an assignment it depends on: assign a new value (`this.items = [...this.items, x]`) or call `markForCheck(this)`; do not add manual DOM updates. `updates({ since: __flux.clear() })` around an action shows which components re-rendered and why.
+- After an action, check `__flux.errors()` rather than scraping the console: entries carry the `FLUX0xx` code, the component and the template binding. Look the code up in ERRORS.md.
+- `__flux.element(x).controller` reaches the instance for a quick experiment in the page; fix the code afterwards, the change does not persist.
+- `FLUX030` means the target matched no component: re-read ids from `tree()`, they change when elements are recreated.
 
 ### @microphi/di rules
 
@@ -631,6 +646,31 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when the element is removed |
 
+#### Prerendering
+
+`@microphi/flux/lib/ssr` (not part of the main entry, so it costs the client nothing) turns a rendered page into HTML with [Declarative Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template#shadowrootmode): every shadow root becomes a `<template shadowrootmode="open">`, nested, with its component's `<style>`. The browser paints that before any script runs. Render the app in a server DOM such as happy-dom, then:
+
+```typescript
+import { enableHydrationMarkers, serializeChildrenWithShadowRoots, whenSettled } from '@microphi/flux/lib/ssr';
+
+enableHydrationMarkers();          // before the components render: rows and branches get marked for hydration
+await whenSettled(document.body);  // until the markup stops changing, shadow roots included
+const html = serializeChildrenWithShadowRoots(document.body);
+```
+
+On the client there are two ways to take over:
+
+- **Replace** (the default, nothing to import): a component that finds a declarative shadow root keeps it on screen and replaces its content with the live view once its template is ready, in one step. New nodes mean CSS animations in them restart and focus is lost.
+- **Hydrate** (opt-in, about 1 KB gzipped): call `enableHydration()` from `@microphi/flux/lib/hydrate` before the app starts. Each component adopts the server's nodes, so running animations, focus and scroll survive; a binding whose value the server already shows is not written again, while property bindings (a child's `@Input`, an input's `value`) are always applied, since HTML does not carry them. A nested component mounts after its parent, once its inputs are set. fx-for rows are adopted by track key (moved, added and removed as needed) and fx-if branches when the client picks the same one; a row or branch that differs is rendered fresh on its own. A component whose markup does not match its template is rendered again and warns `FLUX017`.
+
+```typescript
+import { enableHydration } from '@microphi/flux/lib/hydrate';
+
+enableHydration();
+bootstrap(MyApp);
+```
+
+Either way, state the client reads from storage (`@HydrateFrom`) replaces what the server rendered. `whenSettled` throws `FLUX016` when a component keeps changing its markup on a timer. `apps/flux-showcase` (`npm run build:ssg`) is the worked example.
 ### Routing
 
 Client-side routing on the History API ships in the package and costs nothing unless `provideRouter` is called (an unrouted app builds byte-identical; routing adds about 2.7 KB gzipped).
@@ -675,6 +715,38 @@ class FluxApp {}
 - **Base**: `base` defaults to the path of `<base href>`, else `/`. Links in templates are ordinary hrefs, so with a base they include it (or are relative to `<base href>`); `navigate()` paths do not.
 
 The server must answer every app path with the app's `index.html` (Vite's dev server does).
+
+### Devtools (development only)
+
+`enableDevtools()` exposes the running app on `window.__flux` as plain JSON, for the console and for agents driving a browser (`page.evaluate(() => window.__flux.inspect('task-item'))`). It lives in its own entry, so a production build that only calls it under a dev flag ships none of it; until it is called the core records nothing (the hooks cost the core about 150 bytes gzipped; the devtools about 5 KB gzipped).
+
+```typescript
+import { enableDevtools } from '@microphi/flux/lib/devtools';
+
+if (import.meta.env.DEV) {
+  enableDevtools();   // before bootstrap, so first renders are recorded
+}
+```
+
+| Call | Returns |
+| --- | --- |
+| `help()` | a short description of the API, for whoever finds `__flux` without these docs |
+| `tree({ inputs? })` | the component tree through shadow roots: `{ id, selector, mounted, inputs, children }`; `id` is the element's `fxId` (also its `fx-id` attribute) |
+| `find(target)` | every component matching: `[{ id, selector }]` |
+| `inspect(target)` | one component: `inputs`, `outputs`, `state` (own properties), `getters`, `bindings`, `events`, `parent`, `children` |
+| `errors({ since?, component?, limit? })` | the last 100 errors reported while rendering, in event handlers or by the router: `{ seq, code, name, message, component, binding }` (they are still logged with `console.error`) |
+| `updates({ since?, component?, limit? })` | the last 500 re-renders: `{ seq, id, selector, reason, changed, applied, appliedCount }` |
+| `route()` | `{ route, path, params, query, fragment, component }`, or `null` without a `<router-outlet>` |
+| `highlight(target?, { ms? })` | outlines the component on the page (3 s by default, `0` keeps it); `highlight()` removes it |
+| `element(target)` | the element itself, not JSON: `element('task-item').controller` is the instance |
+| `clear()` | empties `errors` and `updates`, returns the last `seq` to pass as `since` |
+
+A target is an id, a selector (`'task-item'`, first match), any CSS selector (searched through shadow roots; the closest component around the match wins), an element, or a `{ id }` from another result. Nothing matching throws `FLUX030`.
+
+- **Bindings** read as written in the template (`[class.active]="filter === option"`), with the element they write to, `dependsOn` (the component properties whose assignment re-evaluates them, as tracked by their last evaluation, getters and methods included), `locals` (`fx-for` names), `value` (what the DOM shows) and `scope` for bindings inside `fx-for` rows and `fx-if` branches. `stale: true` means evaluating it now gives something else than what the DOM shows: state changed without an assignment it depends on, the case `markForCheck()` is for. `error` is the message when evaluating it throws.
+- **Updates** say why a component re-rendered: `mount`, `changes` (the assigned names are in `changed`), `(click)` and the like (a template event handler ran, so every binding was re-evaluated), `@HostListener(event)`, or `markForCheck()`; `applied` lists the bindings that wrote a new value (at most 20). An update with `appliedCount: 0` re-evaluated but changed nothing.
+- **Values** are summarised to stay small and serialisable: strings over 300 characters, arrays and objects over 30 entries and nesting deeper than 4 are cut; what JSON cannot carry becomes `{ $type: ... }` (`undefined`, `function`, `element`, `component`, `cycle`, `Map`, `Set`, `Date`, `BehaviorSubject` with its `value`, `more`, `throws`). `inspect` evaluates getters and re-evaluates bindings to compute `stale`, as a render would.
+- `enableDevtools({ global, errorBuffer, updateBuffer })` changes the global name and buffer sizes; `disableDevtools()` removes it all. The global is not declared on `Window`; type it with `FluxDevtools`.
 
 ## flux-check: type-checking templates
 
@@ -1049,6 +1121,21 @@ Fix: emit from event handlers, lifecycle hooks (`fxOnInit` and later) or asynchr
 
 Fix: initialise it: `@Output() changed = new EventEmitter<T>();`.
 
+#### FLUX016
+
+**`whenSettled` timed out: the prerendered markup never stopped changing.**
+
+Prerendering waits until the markup, shadow roots included, is the same across consecutive checks. A component that changes its own state on a timer (a clock started in `fxOnInit`, an animation loop) keeps it changing.
+
+Fix: start timers in `fxOnViewInit` and skip them when there is no browser to show them, or render the component on the client only; raise `timeout` if the page is just slow to render.
+
+#### FLUX017
+
+**A prerendered component's markup does not match its template (a warning).**
+
+With hydration enabled (`enableHydration()` from `@microphi/flux/lib/hydrate`), a component adopts the nodes the server rendered into its declarative shadow root. Its template must produce the same elements, text and comments in the same order; when they differ the component is rendered again from scratch, which works but restarts what the adoption preserves (CSS animations, focus, scroll). Rows and branches that differ because the data differs are replaced quietly and do not warn.
+
+Fix: prerender with the same build of the components the client runs, and call `enableHydrationMarkers()` (from `@microphi/flux/lib/ssr`) on the server before rendering.
 #### FLUX020
 
 **A route definition is invalid.**
@@ -1096,6 +1183,14 @@ Fix: use `location.assign(url)` to leave the app, or pass the path within the ap
 The router shows one routed component in one outlet; nested routes and named outlets are not supported yet.
 
 Fix: keep a single `<router-outlet>`, usually in the app's shell component.
+
+#### FLUX030
+
+**A devtools call names no component on the page.**
+
+`__flux.inspect()`, `element()` and `highlight()` take a component's id (its `fxId`), its selector, a CSS selector matched inside shadow roots, or an element; none of them matched a connected flux component.
+
+Fix: list what is there with `__flux.tree()` or `__flux.find(selector)` and pass an `id` from it; ids change when an element is recreated (e.g. an `fx-for` row whose key changed, a route change).
 
 ### @microphi/di
 

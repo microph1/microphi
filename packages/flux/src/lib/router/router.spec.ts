@@ -251,6 +251,37 @@ describe('Router', () => {
       expect(late.firstElementChild!.shadowRoot!.textContent).toBe('user 5');
     });
 
+    it('adopts the element already in the outlet for the route (prerendered markup) instead of replacing it', async () => {
+      history.replaceState(null, '', '/users/7');
+      TestBed.configure({ providers: [provideRouter(routes)] });
+      router = injector(Router);
+
+      const prerendered = document.createElement('router-outlet');
+      const existing = document.createElement('user-page');
+      prerendered.append(document.createTextNode('\n'), existing, document.createComment('stray'));
+      document.body.appendChild(prerendered);
+      await settle();
+
+      expect(prerendered.firstElementChild).toBe(existing);
+      expect(prerendered.childNodes.length).toBe(1);
+      expect(existing.shadowRoot!.textContent).toBe('user 7');
+    });
+
+    it('replaces an element of another route already in the outlet', async () => {
+      history.replaceState(null, '', '/users/7');
+      TestBed.configure({ providers: [provideRouter(routes)] });
+      router = injector(Router);
+
+      const prerendered = document.createElement('router-outlet');
+      const other = document.createElement('home-page');
+      prerendered.append(other);
+      document.body.appendChild(prerendered);
+      await settle();
+
+      expect(prerendered.firstElementChild).not.toBe(other);
+      expect(prerendered.firstElementChild!.localName).toBe('user-page');
+    });
+
     it('allows a single outlet (FLUX025)', async () => {
       await start('/');
       expect(codeOf(() => router.attach(document.createElement('div')))).toBe('FLUX025');

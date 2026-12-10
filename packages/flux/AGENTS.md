@@ -20,6 +20,12 @@ Experimental web-component framework. Full docs: [README.md](README.md); every e
 
 Tests run in jsdom (jest-environment-jsdom). Components render only once every component of an `@App` is defined, so the test file declares one: `@App({ declarations: [MyComponent] }) class TestApp {}` (no `bootstrap()` needed; provide services with `TestBed.configure`). Create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot` (`element.controller` is the component instance); do the same after changing a property or attribute and after dispatching an `input` event, since updates are batched (a `[disabled]` button ignores `click()` until the update ran). `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code. A worked component and test: `examples/todo-list/` in the repository.
 
+## Prerendering
+
+- `@microphi/flux/lib/ssr` exports `enableHydrationMarkers()`, `whenSettled(root)` and `serializeChildrenWithShadowRoots(root)`: render in a server DOM (happy-dom) with the markers on, wait, serialize to Declarative Shadow DOM. Never import it from client code.
+- To adopt that markup on the client, call `enableHydration()` from `@microphi/flux/lib/hydrate` before `bootstrap`; without it a prerendered component replaces its content. Prerender with the same component build the client runs, or the components re-render and warn `FLUX017`.
+- Components must import and mount without a browser: guard `window`/`navigator`/`location` use in `fxOnViewInit` and handlers, not at module level. A timer started in `fxOnInit` that changes the markup makes `whenSettled` throw `FLUX016`.
+- `[value]`, `[checked]` and other property bindings are not in the HTML; only attributes and text are.
 ## Routing
 
 - Provide it with `@App({ providers: [provideRouter(routes, { base? })] })` and put one `<router-outlet>` in the shell's template. Never add listeners for `click`/`popstate`/`hashchange` or call `history.pushState` by hand for in-app navigation: links and `injector(Router).navigate('/path')` do it.
@@ -27,3 +33,12 @@ Tests run in jsdom (jest-environment-jsdom). Components render only once every c
 - A routed component gets `:params` and query params as `@Input()`s with the same name (strings, or `undefined` when absent); react in `fxOnChanges`, since the instance is reused when only params change. Anything else is on `injector(Router).route` / `route$`.
 - `#id` links work across shadow roots through the router; to find such an element yourself use `findById(id)`, not `document.getElementById`.
 - Tests: `TestBed.configure({ providers: [provideRouter(routes)] })`, set the URL first with `history.replaceState(null, '', '/path')`, mock `window.scrollTo` and `Element.prototype.scrollIntoView` (jsdom lacks them), and call `injector(Router).destroy()` in `afterEach` so routers from earlier tests stop listening.
+
+## Debugging a running app (devtools)
+
+- Enable it in development only, before bootstrap: `import { enableDevtools } from '@microphi/flux/lib/devtools'; if (import.meta.env.DEV) enableDevtools();`. Never enable it unconditionally in production code.
+- In a browser you drive (Playwright, DevTools MCP), use `window.__flux` through `page.evaluate` instead of walking shadow roots by hand; every call returns JSON. Start with `__flux.help()` and `__flux.tree()`, then `__flux.inspect('selector-or-id')`.
+- "Why didn't it update?": `inspect(x).bindings` gives each binding's `dependsOn` and `stale`. A stale binding means state changed without an assignment it depends on: assign a new value (`this.items = [...this.items, x]`) or call `markForCheck(this)`; do not add manual DOM updates. `updates({ since: __flux.clear() })` around an action shows which components re-rendered and why.
+- After an action, check `__flux.errors()` rather than scraping the console: entries carry the `FLUX0xx` code, the component and the template binding. Look the code up in ERRORS.md.
+- `__flux.element(x).controller` reaches the instance for a quick experiment in the page; fix the code afterwards, the change does not persist.
+- `FLUX030` means the target matched no component: re-read ids from `tree()`, they change when elements are recreated.

@@ -45,6 +45,12 @@ export const PAGES = [
     description: 'An MCP server, runtime introspection, llms.txt and machine-readable error codes: flux is made to be written by agents as well as people.',
   },
   {
+    path: '/stack',
+    out: 'stack/index.html',
+    title: 'The microphi stack — flux',
+    description: 'flux is one part of microphi: dependency injection, an RxJS store, API endpoints for Lambda, Express and Workers, SQLite storage, fluid SCSS utilities and more, on one container.',
+  },
+  {
     // the `**` route; CloudFront serves it with a 404 status for any path not listed here
     path: '/404',
     out: '404.html',

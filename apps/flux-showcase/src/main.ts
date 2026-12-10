@@ -28,6 +28,8 @@ const routerPage = () => import('./components/site-router.component').then((m) =
 const playgroundPage = () => import('./playground/site-playground.component').then((m) => m.SitePlayground);
 // the agents page, with its errors.json readout
 const agentsPage = () => import('./components/site-agents.component').then((m) => m.SiteAgents);
+// the rest of microphi, package by package
+const stackPage = () => import('./components/site-stack.component').then((m) => m.SiteStack);
 
 @App({
   declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
@@ -37,6 +39,7 @@ const agentsPage = () => import('./components/site-agents.component').then((m) =
     { path: 'router/:name', loadComponent: routerPage },
     { path: 'playground', loadComponent: playgroundPage },
     { path: 'agents', loadComponent: agentsPage },
+    { path: 'stack', loadComponent: stackPage },
     { path: '**', component: SiteNotFound },
   ])],
 })

@@ -231,3 +231,35 @@ class FluxApp {}
 - **Base**: `base` defaults to the path of `<base href>`, else `/`. Links in templates are ordinary hrefs, so with a base they include it (or are relative to `<base href>`); `navigate()` paths do not.
 
 The server must answer every app path with the app's `index.html` (Vite's dev server does).
+
+## Devtools (development only)
+
+`enableDevtools()` exposes the running app on `window.__flux` as plain JSON, for the console and for agents driving a browser (`page.evaluate(() => window.__flux.inspect('task-item'))`). It lives in its own entry, so a production build that only calls it under a dev flag ships none of it; until it is called the core records nothing (the hooks cost the core about 150 bytes gzipped; the devtools about 5 KB gzipped).
+
+```typescript
+import { enableDevtools } from '@microphi/flux/lib/devtools';
+
+if (import.meta.env.DEV) {
+  enableDevtools();   // before bootstrap, so first renders are recorded
+}
+```
+
+| Call | Returns |
+| --- | --- |
+| `help()` | a short description of the API, for whoever finds `__flux` without these docs |
+| `tree({ inputs? })` | the component tree through shadow roots: `{ id, selector, mounted, inputs, children }`; `id` is the element's `fxId` (also its `fx-id` attribute) |
+| `find(target)` | every component matching: `[{ id, selector }]` |
+| `inspect(target)` | one component: `inputs`, `outputs`, `state` (own properties), `getters`, `bindings`, `events`, `parent`, `children` |
+| `errors({ since?, component?, limit? })` | the last 100 errors reported while rendering, in event handlers or by the router: `{ seq, code, name, message, component, binding }` (they are still logged with `console.error`) |
+| `updates({ since?, component?, limit? })` | the last 500 re-renders: `{ seq, id, selector, reason, changed, applied, appliedCount }` |
+| `route()` | `{ route, path, params, query, fragment, component }`, or `null` without a `<router-outlet>` |
+| `highlight(target?, { ms? })` | outlines the component on the page (3 s by default, `0` keeps it); `highlight()` removes it |
+| `element(target)` | the element itself, not JSON: `element('task-item').controller` is the instance |
+| `clear()` | empties `errors` and `updates`, returns the last `seq` to pass as `since` |
+
+A target is an id, a selector (`'task-item'`, first match), any CSS selector (searched through shadow roots; the closest component around the match wins), an element, or a `{ id }` from another result. Nothing matching throws `FLUX030`.
+
+- **Bindings** read as written in the template (`[class.active]="filter === option"`), with the element they write to, `dependsOn` (the component properties whose assignment re-evaluates them, as tracked by their last evaluation, getters and methods included), `locals` (`fx-for` names), `value` (what the DOM shows) and `scope` for bindings inside `fx-for` rows and `fx-if` branches. `stale: true` means evaluating it now gives something else than what the DOM shows: state changed without an assignment it depends on, the case `markForCheck()` is for. `error` is the message when evaluating it throws.
+- **Updates** say why a component re-rendered: `mount`, `changes` (the assigned names are in `changed`), `(click)` and the like (a template event handler ran, so every binding was re-evaluated), `@HostListener(event)`, or `markForCheck()`; `applied` lists the bindings that wrote a new value (at most 20). An update with `appliedCount: 0` re-evaluated but changed nothing.
+- **Values** are summarised to stay small and serialisable: strings over 300 characters, arrays and objects over 30 entries and nesting deeper than 4 are cut; what JSON cannot carry becomes `{ $type: ... }` (`undefined`, `function`, `element`, `component`, `cycle`, `Map`, `Set`, `Date`, `BehaviorSubject` with its `value`, `more`, `throws`). `inspect` evaluates getters and re-evaluates bindings to compute `stale`, as a render would.
+- `enableDevtools({ global, errorBuffer, updateBuffer })` changes the global name and buffer sizes; `disableDevtools()` removes it all. The global is not declared on `Window`; type it with `FluxDevtools`.

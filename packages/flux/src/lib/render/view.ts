@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import { FluxError } from '../errors';
 import { CompiledExpression, Locals } from '../expression/expression';
 import { getViewChildMetadata } from '../decorators/view-child.decorator';
+import { devtools, reportError } from '../devtools-hook';
 import { Claim, hydration } from './hydration';
 import { collectReads } from './tracking';
 import { BindingPlan, Part, Path, TemplatePlan } from './template-compiler';
@@ -10,8 +11,11 @@ import { BindingPlan, Part, Path, TemplatePlan } from './template-compiler';
 /** what a view needs from the component that owns it */
 export interface ViewHost {
   readonly controller: any;
-  /** re-evaluate every binding, e.g. after an event handler may have mutated state in place */
-  requestUpdate(): void;
+  /**
+   * re-evaluate every binding, e.g. after an event handler may have mutated
+   * state in place; `reason` (e.g. `(click)`) is what the devtools report
+   */
+  requestUpdate(reason: string): void;
 }
 
 /**
@@ -43,9 +47,10 @@ export class View {
   /**
    * With a `claim`, the view adopts server markup (see hydration.ts) instead
    * of cloning the plan: its targets are the server's nodes, and its first
-   * update leaves alone what the server already shows.
+   * update leaves alone what the server already shows. `plan` is also read by
+   * the devtools.
    */
-  constructor(plan: TemplatePlan, readonly host: ViewHost, public locals: Locals | undefined, claim?: Claim) {
+  constructor(readonly plan: TemplatePlan, readonly host: ViewHost, public locals: Locals | undefined, claim?: Claim) {
     this.fragment = claim ? document.createDocumentFragment() : document.importNode(plan.fragment, true);
 
     // resolve every target first: blocks insert nodes, which shifts paths
@@ -180,19 +185,24 @@ class Dependencies {
   }
 }
 
+/** `plan`, `node`, `last` and `dependencies` are also read by the devtools */
 class ValueBinding implements LiveBinding {
   private last: unknown = UNSET;
   private readonly dependencies: Dependencies;
+  private readonly controller: object;
   /** on a claimed view: whether the server markup already shows a value, checked on the first update only */
   seed?: (value: unknown) => boolean;
 
   constructor(
     view: View,
+    readonly plan: BindingPlan,
+    readonly node: Node,
     reads: ReadonlySet<string>,
     private readonly compute: () => unknown,
     private readonly apply: (value: unknown) => void,
   ) {
-    this.dependencies = new Dependencies(reads, view.host.controller);
+    this.controller = view.host.controller;
+    this.dependencies = new Dependencies(reads, this.controller);
   }
 
   update(changed: Changed): void {
@@ -205,7 +215,7 @@ class ValueBinding implements LiveBinding {
       value = this.dependencies.run(this.compute);
     } catch (error) {
       // one broken binding must not stop the rest of the view from rendering
-      console.error(error);
+      reportError(error, this.controller, this.plan);
       return;
     }
 
@@ -215,8 +225,10 @@ class ValueBinding implements LiveBinding {
     const shown = this.last === UNSET && this.seed?.(value);
     this.seed = undefined;
     this.last = value;
+    // a value the prerendered markup already shows is not written: nor reported as applied
     if (!shown) {
       this.apply(value);
+      devtools?.applied(this.controller, this.plan, value);
     }
   }
 }
@@ -251,7 +263,7 @@ function createLive(plan: BindingPlan, node: Node, view: View, content?: Node[])
   switch (plan.kind) {
     case 'text': {
       const { reads, compute } = partsComputer(plan.parts, view);
-      return new ValueBinding(view, reads, compute, (value) => {
+      return new ValueBinding(view, plan, node, reads, compute, (value) => {
         (node as Text).data = value == null ? '' : String(value);
       });
     }
@@ -259,7 +271,7 @@ function createLive(plan: BindingPlan, node: Node, view: View, content?: Node[])
     case 'attr': {
       const element = node as Element;
       const { reads, compute, single } = partsComputer(plan.parts, view);
-      return new ValueBinding(view, reads, compute, (value) => {
+      return new ValueBinding(view, plan, node, reads, compute, (value) => {
         if (single && (value == null || value === false)) {
           element.removeAttribute(plan.name);
         } else {
@@ -271,21 +283,21 @@ function createLive(plan: BindingPlan, node: Node, view: View, content?: Node[])
     case 'prop': {
       const element = node as any;
       const property = resolveProperty(element, plan.name);
-      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan, node, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         element[property] = value;
       });
     }
 
     case 'class': {
       const element = node as Element;
-      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan, node, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         element.classList.toggle(plan.name, !!value);
       });
     }
 
     case 'style': {
       const element = node as HTMLElement;
-      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan, node, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         if (value == null || value === false) {
           element.style.removeProperty(plan.name);
         } else {
@@ -298,8 +310,14 @@ function createLive(plan: BindingPlan, node: Node, view: View, content?: Node[])
       const { expression } = plan;
       node.addEventListener(plan.name, (event) => {
         // by default events bubble: handlers decide whether to stop them
-        expression.evaluate(view.host.controller, { ...view.locals, $event: event });
-        view.host.requestUpdate();
+        try {
+          expression.evaluate(view.host.controller, { ...view.locals, $event: event });
+        } catch (error) {
+          // rethrown as before; recorded here, where the component and binding are known
+          devtools?.error(error, view.host.controller, plan);
+          throw error;
+        }
+        view.host.requestUpdate(`(${plan.name})`);
       });
       return null;
     }
@@ -377,7 +395,7 @@ class ForBlock implements Block {
     try {
       value = this.dependencies.run(this.items);
     } catch (error) {
-      console.error(error);
+      reportError(error, this.owner.host.controller, this.plan);
       return;
     }
 
@@ -399,7 +417,7 @@ class ForBlock implements Block {
 
       if (next.has(key)) {
         // reported, not thrown: this runs inside a render, and the other rows should still show
-        console.error(new FluxError('FLUX010', `fx-for="${plan.item} of ${plan.items.source}" produced the key ${String(key)} twice; only the first is rendered. Give rows a unique key with "; track ${plan.item}.id" (or another unique property).`));
+        reportError(new FluxError('FLUX010', `fx-for="${plan.item} of ${plan.items.source}" produced the key ${String(key)} twice; only the first is rendered. Give rows a unique key with "; track ${plan.item}.id" (or another unique property).`), owner.host.controller, plan);
         return;
       }
 
@@ -510,7 +528,7 @@ class IfBlock implements Block {
       try {
         condition = this.dependencies.run(this.condition);
       } catch (error) {
-        console.error(error);
+        reportError(error, this.owner.host.controller, this.plan);
         return;
       }
       this.evaluated = true;

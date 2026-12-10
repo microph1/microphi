@@ -10,6 +10,7 @@ import { getViewChildMetadata } from './decorators/view-child.decorator';
 import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydrate-from/hydrate-from.decorator';
 import { FluxError } from './errors';
 import { MarkForCheckSymbol } from './mark-for-check';
+import { devtools, reportError } from './devtools-hook';
 import { TemplatePlan, compileTemplate } from './render/template-compiler';
 import { Claim, hydration } from './render/hydration';
 import { View, ViewHost } from './render/view';
@@ -113,7 +114,7 @@ function loadTemplate(options: ComponentOptions): Promise<string> {
       })
       .catch((error) => {
         // render the component empty rather than leave it waiting forever
-        console.error(new FluxError('FLUX012', `<${selector}> could not load its templateUrl "${templateUrl}" (${error?.message ?? error}); check the URL and that the server serves it.`));
+        reportError(new FluxError('FLUX012', `<${selector}> could not load its templateUrl "${templateUrl}" (${error?.message ?? error}); check the URL and that the server serves it.`));
         return '';
       });
   }
@@ -210,13 +211,16 @@ export function Component(options: ComponentOptions): ClassDecorator {
       private pending: Set<string> | 'all' | null = null;
       private inputChanges: Record<string, PropertyChange<string>> = {};
       private flushScheduled = false;
+      /** why the pending full update was requested, for the devtools */
+      private reason?: string;
       /** the element arrived with a declarative shadow root holding server markup */
       private prerendered = false;
 
       private readonly host: ViewHost = {
         controller: this.controller,
-        requestUpdate: () => {
+        requestUpdate: (reason: string) => {
           this.pending = 'all';
+          this.reason = reason;
           this.scheduleFlush();
         },
       };
@@ -238,7 +242,7 @@ export function Component(options: ComponentOptions): ClassDecorator {
           this.attachShadow({ mode: 'open' });
         }
         this.controller.setNativeElement(this);
-        Object.defineProperty(this.controller, MarkForCheckSymbol, { value: this.host.requestUpdate });
+        Object.defineProperty(this.controller, MarkForCheckSymbol, { value: () => this.host.requestUpdate('markForCheck()') });
 
         this.controller.propertyChange.subscribe(({ payload }) => {
           if (this.pending === null) {
@@ -343,6 +347,7 @@ export function Component(options: ComponentOptions): ClassDecorator {
         }
 
         this.view = new View(plan, this.host, undefined, claim ?? undefined);
+        devtools?.update(this, undefined, 'mount');
         this.view.update(undefined);
         this.pending = null;
 
@@ -381,13 +386,13 @@ export function Component(options: ComponentOptions): ClassDecorator {
         for (const listener of getHostListeners(this.controller)) {
           this.shadowRoot!.addEventListener(listener.event, (event) => {
             this.controller[listener.handler](event);
-            this.host.requestUpdate();
+            this.host.requestUpdate(`@HostListener(${listener.event})`);
           });
         }
 
         for (const viewChild of getViewChildMetadata(target) ?? []) {
           if (this.controller[viewChild.property] == null) {
-            console.error(`<${options.selector}>: @ViewChild('${viewChild.selector}') ${viewChild.property} found no #${viewChild.selector} in the template.`);
+            reportError(`<${options.selector}>: @ViewChild('${viewChild.selector}') ${viewChild.property} found no #${viewChild.selector} in the template.`, this.controller);
           }
         }
 
@@ -428,7 +433,9 @@ export function Component(options: ComponentOptions): ClassDecorator {
         const pending = this.pending;
         this.pending = null;
         if (pending) {
-          this.view.update(pending === 'all' ? undefined : pending);
+          const changed = pending === 'all' ? undefined : pending;
+          devtools?.update(this, changed, changed ? 'changes' : this.reason!);
+          this.view.update(changed);
         }
       }
     }

@@ -32,3 +32,12 @@ Tests run in jsdom (jest-environment-jsdom): create the element with `document.c
 - A routed component gets `:params` and query params as `@Input()`s with the same name (strings, or `undefined` when absent); react in `fxOnChanges`, since the instance is reused when only params change. Anything else is on `injector(Router).route` / `route$`.
 - `#id` links work across shadow roots through the router; to find such an element yourself use `findById(id)`, not `document.getElementById`.
 - Tests: `TestBed.configure({ providers: [provideRouter(routes)] })`, set the URL first with `history.replaceState(null, '', '/path')`, mock `window.scrollTo` and `Element.prototype.scrollIntoView` (jsdom lacks them), and call `injector(Router).destroy()` in `afterEach` so routers from earlier tests stop listening.
+
+## Debugging a running app (devtools)
+
+- Enable it in development only, before bootstrap: `import { enableDevtools } from '@microphi/flux/lib/devtools'; if (import.meta.env.DEV) enableDevtools();`. Never enable it unconditionally in production code.
+- In a browser you drive (Playwright, DevTools MCP), use `window.__flux` through `page.evaluate` instead of walking shadow roots by hand; every call returns JSON. Start with `__flux.help()` and `__flux.tree()`, then `__flux.inspect('selector-or-id')`.
+- "Why didn't it update?": `inspect(x).bindings` gives each binding's `dependsOn` and `stale`. A stale binding means state changed without an assignment it depends on: assign a new value (`this.items = [...this.items, x]`) or call `markForCheck(this)`; do not add manual DOM updates. `updates({ since: __flux.clear() })` around an action shows which components re-rendered and why.
+- After an action, check `__flux.errors()` rather than scraping the console: entries carry the `FLUX0xx` code, the component and the template binding. Look the code up in ERRORS.md.
+- `__flux.element(x).controller` reaches the instance for a quick experiment in the page; fix the code afterwards, the change does not persist.
+- `FLUX030` means the target matched no component: re-read ids from `tree()`, they change when elements are recreated.

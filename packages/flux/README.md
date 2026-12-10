@@ -123,7 +123,9 @@ export class FxPlayerComponent {
 }
 ```
 
-`@HydrateFrom` stores values as JSON; pass `{ parser, serializer }` for anything JSON can't round-trip:
+On a component, a `@HydrateFrom` property behaves like any other property (assigning it re-renders) and is written back to storage on every change; its initializer is the default used while nothing is stored. Stored `false`, `0` and `''` read back as themselves; assigning `undefined` removes the entry. Storage that throws (quota, sandboxed iframe) or a stored value that does not parse is reported with `console.error` and otherwise ignored.
+
+Values are stored as JSON; pass `{ parser, serializer }` for anything JSON can't round-trip (the parser is only called when something is stored):
 
 ```typescript
 @HydrateFrom(localStorage, {

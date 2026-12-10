@@ -6,6 +6,7 @@ import { start$ } from './app.decorator';
 import { getInputMetadata } from './input.decorator';
 import { getHostListeners } from './decorators/host-listener.decorator';
 import { getViewChildMetadata } from './decorators/view-child.decorator';
+import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydrate-from/hydrate-from.decorator';
 import { FluxError } from './errors';
 import { TemplatePlan, compileTemplate } from './render/template-compiler';
 import { View, ViewHost } from './render/view';
@@ -148,13 +149,37 @@ export function Component(options: ComponentOptions): ClassDecorator {
 
       constructor(...args: any[]) {
         super(...args);
+
+        // the initializer (if any) is the default; a stored value wins
+        for (const { property, storage, key, options: storageOptions } of hydrated) {
+          const stored = readFromStorage(storage, key, storageOptions?.parser);
+          this[property] = stored !== undefined ? stored : this[property];
+        }
+
         addWatchers(this as unknown as FxComponent);
+
+        if (hydrated.length > 0) {
+          const byProperty = new Map(hydrated.map((entry) => [entry.property, entry]));
+          this.propertyChange.subscribe(({ payload }) => {
+            const entry = byProperty.get(payload.name);
+            if (entry) {
+              writeToStorage(entry.storage, entry.key, payload.newValue, entry.options?.serializer);
+            }
+          });
+        }
       }
 
       setNativeElement(element: HTMLElement) {
         this.nativeElement = element;
       }
     };
+
+    // shadow @HydrateFrom's storage accessors with plain properties, so
+    // initializers create ordinary own properties that addWatchers can watch
+    const hydrated = getHydrateFromMetadata(target);
+    for (const { property } of hydrated) {
+      Object.defineProperty(klass.prototype, property, { value: undefined, writable: true, configurable: true });
+    }
 
     class FluxElement extends HTMLElement {
       static observedAttributes = [...attributeToInput.keys()];

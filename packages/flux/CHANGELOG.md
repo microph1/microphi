@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.1.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.0.0...%40microphi%2Fflux%403.1.0) (2026-12-10)
+
+### Bug Fixes
+
+* **flux:** let empty custom elements own their light DOM when hydrating ([328dd50](https://github.com/microph1/microphi/commit/328dd5077bc4023ebcbe406f1055998f7b00cf6b))
+* **flux:** let the router outlet adopt prerendered markup ([26c5f62](https://github.com/microph1/microphi/commit/26c5f62729d31d6ad423b7182f319111a91f68d3))
+
+### Features
+
+* **flux:** add a Claude Code plugin for flux ([9d90e98](https://github.com/microph1/microphi/commit/9d90e98d1ae660854c7f560113d1f91b8d2efc5e))
+* **flux:** add dev-mode introspection on window.__flux ([7c57a4f](https://github.com/microph1/microphi/commit/7c57a4f8d03d6550e7f48aa3015d9e0d71b4435e))
+* **flux:** adopt prerendered markup with opt-in hydration ([1d44f0d](https://github.com/microph1/microphi/commit/1d44f0d4c9f62d4e73626999c5742986c4241b61))
+* **flux:** prerender components to Declarative Shadow DOM ([f333c54](https://github.com/microph1/microphi/commit/f333c54ef8f1419ce152f36fb0e853ee24ac6f0c))
+* **flux:** report renders and errors to an optional devtools hook ([492fbc8](https://github.com/microph1/microphi/commit/492fbc8993b3de115eb0dc8d1ebbe346534f9663))
+
 # [3.0.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%402.14.4...%40microphi%2Fflux%403.0.0) (2026-12-10)
 
 * feat(flux)!: compile templates once and update only affected bindings ([d6f88df](https://github.com/microph1/microphi/commit/d6f88df54dbf8422860a196f29b6ab5162de5e55))

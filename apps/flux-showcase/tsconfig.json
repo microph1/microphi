@@ -8,6 +8,7 @@
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "noEmit": true,
+    "resolveJsonModule": true,
     "types": ["vite/client"],
     "paths": {
       "@microphi/flux": ["packages/flux/lib/index.d.ts"],

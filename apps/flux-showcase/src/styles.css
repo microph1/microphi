@@ -1,18 +1,54 @@
-/* custom properties inherit into every component's shadow root */
+@import './fonts.css';
+
+/*
+ * Synthwave, in the rain.
+ * The ink scale, the neon magenta and the cyan come from the synthwave
+ * mood of the other projects; the noir bend adds the sodium-amber haze of
+ * street lamps through fog, rain over everything, and a horizon grid that
+ * sinks into smoke instead of glowing to the edge.
+ * Custom properties inherit into every component's shadow root.
+ */
 :root {
-  --bg: #14161b;
-  --surface: #1c1f26;
-  --surface-2: #242833;
-  --line: #2f3442;
-  --text: #e7e9ee;
-  --muted: #9097a6;
-  --accent: #f2a65a;
-  --accent-ink: #1a1206;
-  --done: #6cc48a;
-  --danger: #e5707a;
-  --radius: 10px;
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  /* the night */
+  --ink-950: #07020f;
+  --ink-900: #0d0221;
+  --ink-850: #120530;
+  --ink-800: #180a3d;
+  --ink-700: #21104d;
+  --ink-500: #3d2380;
+  --ink-300: #9d86d6;
+  --ink-200: #cbb8f2;
+  --ink-100: #ece2ff;
+
+  /* neon */
+  --magenta: #ff2bd6;
+  --magenta-hot: #ff5ce3;
+  --magenta-dim: #b8109a;
+  --cyan: #00e5ff;
+  --cyan-dim: #0a8fa3;
+  /* the noir: sodium lamps through smoke */
+  --amber: #ffb347;
+  --amber-deep: #ff7a3c;
+
+  /* component tokens (the task board uses these) */
+  --bg: var(--ink-950);
+  --surface: rgba(24, 10, 61, 0.72);
+  --surface-2: rgba(33, 16, 77, 0.85);
+  --line: rgba(157, 134, 214, 0.22);
+  --text: var(--ink-100);
+  --muted: var(--ink-300);
+  --accent: var(--magenta);
+  --accent-ink: #1a0016;
+  --done: var(--cyan);
+  --danger: var(--amber-deep);
+  --radius: 4px;
+
+  --display: 'Michroma', 'Chakra Petch', sans-serif;
+  --font: 'Chakra Petch', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --glow-magenta: 0 0 6px rgba(255, 43, 214, 0.9), 0 0 22px rgba(255, 43, 214, 0.55), 0 0 60px rgba(255, 43, 214, 0.25);
+  --glow-cyan: 0 0 6px rgba(0, 229, 255, 0.9), 0 0 20px rgba(0, 229, 255, 0.45);
 
   color-scheme: dark;
 }
@@ -21,10 +57,85 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(1200px 600px at 10% -10%, #2a2118 0%, transparent 60%), var(--bg);
   color: var(--text);
-  font: 15px/1.5 var(--font);
+  font: 16px/1.6 var(--font);
+  background:
+    /* sodium haze low on the left, a magenta sign glow high on the right */
+    radial-gradient(900px 520px at 12% 85%, rgba(255, 122, 60, 0.14), transparent 70%),
+    radial-gradient(700px 500px at 88% 8%, rgba(255, 43, 214, 0.12), transparent 70%),
+    linear-gradient(180deg, var(--ink-950) 0%, var(--ink-900) 55%, var(--ink-950) 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+/* rain: two sheets at different speeds, slanted by the wind */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: -20vh -10vw;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    100deg,
+    transparent 0 46px,
+    rgba(173, 200, 255, 0.06) 46px 47px,
+    transparent 47px 140px
+  );
+  animation: rain 0.7s linear infinite;
+}
+
+body::after {
+  background-image: repeating-linear-gradient(
+    104deg,
+    transparent 0 90px,
+    rgba(173, 200, 255, 0.04) 90px 91px,
+    transparent 91px 220px
+  );
+  animation-duration: 1.15s;
+}
+
+@keyframes rain {
+  from { transform: translate3d(0, -140px, 0); }
+  to { transform: translate3d(-24px, 0, 0); }
+}
+
+/* film grain over the whole frame */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+flux-site {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+::selection {
+  background: var(--magenta);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
 }

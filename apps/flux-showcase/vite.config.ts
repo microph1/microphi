@@ -9,6 +9,7 @@ export default defineConfig({
     alias: [
       // only the prerender build (src/entry-server.ts) imports the ssr entry
       { find: /^@microphi\/flux\/ssr$/, replacement: fromHere('../../packages/flux/src/ssr/index.ts') },
+      { find: /^@microphi\/flux\/hydrate$/, replacement: fromHere('../../packages/flux/src/hydrate/index.ts') },
       { find: /^@microphi\/flux$/, replacement: fromHere('../../packages/flux/src/index.ts') },
       { find: /^@microphi\/di$/, replacement: fromHere('../../packages/di/src/index.ts') },
     ],

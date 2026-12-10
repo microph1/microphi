@@ -12,6 +12,8 @@
     "types": ["vite/client"],
     "paths": {
       "@microphi/flux": ["packages/flux/lib/index.d.ts"],
+      "@microphi/flux/ssr": ["packages/flux/lib/ssr/index.d.ts"],
+      "@microphi/flux/hydrate": ["packages/flux/lib/hydrate/index.d.ts"],
       "@microphi/di": ["packages/di/lib/esm"]
     }
   },

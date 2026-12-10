@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { App, bootstrap } from '@microphi/flux';
+import { enableHydration } from '@microphi/flux/hydrate';
 import './styles.css';
 import './pipes';
 import { DependencyDemo } from './components/dependency-demo.component';
@@ -18,4 +19,6 @@ import { TaskItem } from './components/task-item.component';
 })
 class Showcase {}
 
+// the built page is prerendered (npm run build:ssg): adopt its markup instead of replacing it
+enableHydration();
 bootstrap(Showcase);

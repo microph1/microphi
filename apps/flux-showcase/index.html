@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- no 'unsafe-eval': flux templates compile without eval or new Function -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:">
-  <title>flux tasks — @microphi/flux showcase</title>
-  <link rel="stylesheet" href="/src/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:">
+  <title>flux — web components with Angular's ergonomics</title>
+
 </head>
 <body>
-  <flux-tasks></flux-tasks>
+  <div class="grain"></div>
+  <flux-site></flux-site>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

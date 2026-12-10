@@ -54,7 +54,7 @@
     "lint": "eslint ./src"
   },
   "dependencies": {
-    "jose": "^6.2.0"
+    "jose": "^6.3.0"
   },
   "peerDependencies": {
     "@angular/common": ">=19",
@@ -85,10 +85,10 @@
     "@angular/compiler": "^22.2.5",
     "@angular/core": "^22.2.5",
     "@angular/platform-browser": "^22.2.5",
-    "@angular/router": "^22.2.5",
+    "@angular/router": "^22.3.2",
     "@workos-inc/authkit-js": "^0.20.5",
     "jsdom": "^25.0.1",
-    "rxjs": "~7.8.1"
+    "rxjs": "^7.8.2"
   },
   "bugs": {
     "url": "https://github.com/microph1/microphi/issues"

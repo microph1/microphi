@@ -3,6 +3,33 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.0.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%402.14.4...%40microphi%2Fflux%403.0.0) (2026-12-10)
+
+* feat(flux)!: compile templates once and update only affected bindings ([d6f88df](https://github.com/microph1/microphi/commit/d6f88df54dbf8422860a196f29b6ab5162de5e55))
+
+### Bug Fixes
+
+* **flux:** make @HydrateFrom reactive on components and keep falsy values ([879c695](https://github.com/microph1/microphi/commit/879c695b4203320e7ed0eb0af6ad5dde01e448e0))
+* **flux:** pass $event to event handlers without evaluating it ([5d7b3b1](https://github.com/microph1/microphi/commit/5d7b3b1b631dae29d6435a6b0905ef57d8c7fad0))
+
+### Features
+
+* **flux:** add @Output() and EventEmitter for component events ([830da0d](https://github.com/microph1/microphi/commit/830da0d3cdc0b22fa3c8da9a4c0511406aab8fe2))
+* **flux:** add a CSP-safe template expression compiler ([6103184](https://github.com/microph1/microphi/commit/6103184fdf740a80f91cc489b7ddbe945ea102ef))
+* **flux:** add a History API router with lazy routes and shadow-root fragments ([ee36495](https://github.com/microph1/microphi/commit/ee36495995fd73f606175094c37683af943ca9e3))
+* **flux:** add markForCheck() for in-place mutations outside handlers ([0ea731e](https://github.com/microph1/microphi/commit/0ea731e6ca48d6c9ece3bf4b33595aeb25c0b4c5))
+* **flux:** add the FluxPipes interface for typed pipes ([cd2c14c](https://github.com/microph1/microphi/commit/cd2c14c88dd9c8c7d45c46da163c65ec262639d8))
+* **flux:** move fx-for rows with moveBefore where available ([1d88bcc](https://github.com/microph1/microphi/commit/1d88bcc16a4572fbbc9e397462dd09bb65cac73c))
+* **flux:** track binding dependencies through getters and methods ([42812d5](https://github.com/microph1/microphi/commit/42812d5ff5156d81a198b5426160d00ecc3afbb7))
+
+### BREAKING CHANGES
+
+* the fx-for, fx-if and fx-item components are removed in
+  favour of fx-for / fx-if / fx-else attributes; [[input]] is removed (use
+  [input], FLUX011); fxOnChanges receives a map keyed by input name instead of
+  a single { name, oldValue, newValue }; getParentController and the
+  parse-template helpers are gone.
+
 ## [2.14.4](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%402.14.3...%40microphi%2Fflux%402.14.4) (2026-11-23)
 
 **Note:** Version bump only for package @microphi/flux

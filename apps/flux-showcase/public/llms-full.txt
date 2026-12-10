@@ -442,7 +442,7 @@ Tests run in jsdom (jest-environment-jsdom). Components render only once every c
 
 #### Aspects
 
-`@Before(fn)`, `@After(fn)` and `@Cache({ ttl, trackBy })` are method decorators that work on any class, injectable or not. `@Cache` caches the returned value itself: a Promise is shared by concurrent callers, and a rejection is cached for the `ttl`. The ttl uses `Date.now()` unless the instance sets a `{ now() }` clock under `CacheClockSymbol` (e.g. a `TestScheduler`): never sleep in a test to expire it.
+`@Before(fn)`, `@After(fn)` and `@Cache({ ttl, trackBy })` are method decorators that work on any class, injectable or not. `@Cache` caches the returned value itself: a Promise is shared by concurrent callers, and a rejection is cached for the `ttl` unless `cacheErrors: false` (then a failed Promise/Observable is evicted and the next call retries). The ttl uses `Date.now()` unless the instance sets a `{ now() }` clock under `CacheClockSymbol` (e.g. a `TestScheduler`): never sleep in a test to expire it.
 
 #### Testing
 
@@ -853,6 +853,7 @@ class SongDb {
 
 - `ttl`: time to live in ms, default 5 minutes
 - `trackBy`: builds the cache key from the arguments, default `JSON.stringify(args)`
+- `cacheErrors`: default `true`; with `false` a rejected `Promise` or errored `Observable` is evicted, so the next call runs again (successes stay cached for the `ttl`)
 
 The returned value itself is cached, so for a `Promise` concurrent callers share the same pending call, and a rejection is cached for the `ttl` too. An `Observable` is cached as is: a cold one re-runs its work on every subscription unless it is shared (e.g. `shareReplay(1)`).
 

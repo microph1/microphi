@@ -161,3 +161,16 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 | `fxOnViewInit()` | after the template is rendered |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when the element is removed |
+
+### Prerendering
+
+`@microphi/flux/lib/ssr` (not part of the main entry, so it costs the client nothing) turns a rendered page into HTML with [Declarative Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template#shadowrootmode): every shadow root becomes a `<template shadowrootmode="open">`, nested, with its component's `<style>`. The browser paints that before any script runs. Render the app in a server DOM such as happy-dom, then:
+
+```typescript
+import { serializeChildrenWithShadowRoots, whenSettled } from '@microphi/flux/lib/ssr';
+
+await whenSettled(document.body);  // until the markup stops changing, shadow roots included
+const html = serializeChildrenWithShadowRoots(document.body, { skipAttributes: ['fx-id'] });
+```
+
+On the client, a component that finds a declarative shadow root keeps it on screen and replaces its content with the live view once its template is ready, in one step: nothing is reused yet, so CSS animations in the replaced markup restart. State the client reads from storage (`@HydrateFrom`) simply replaces what the server rendered. `whenSettled` throws `FLUX016` when a component keeps changing its markup on a timer. `apps/flux-showcase` (`npm run build:ssg`) is the worked example.

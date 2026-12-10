@@ -206,6 +206,8 @@ export function Component(options: ComponentOptions): ClassDecorator {
       private pending: Set<string> | 'all' | null = null;
       private inputChanges: Record<string, PropertyChange<string>> = {};
       private flushScheduled = false;
+      /** the element arrived with a declarative shadow root holding server markup */
+      private prerendered = false;
 
       private readonly host: ViewHost = {
         controller: this.controller,
@@ -222,7 +224,14 @@ export function Component(options: ComponentOptions): ClassDecorator {
       constructor() {
         super();
 
-        this.attachShadow({ mode: 'open' });
+        // a prerendered element arrives with a declarative shadow root: keep
+        // showing it until mount() swaps in the live view (attachShadow would
+        // empty it now, and the page would flash blank while templates load)
+        if (this.shadowRoot) {
+          this.prerendered = true;
+        } else {
+          this.attachShadow({ mode: 'open' });
+        }
         this.controller.setNativeElement(this);
         Object.defineProperty(this.controller, MarkForCheckSymbol, { value: this.host.requestUpdate });
 
@@ -299,17 +308,19 @@ export function Component(options: ComponentOptions): ClassDecorator {
           return;
         }
 
+        const content = document.createDocumentFragment();
+
         for (const url of [...globalStyles, ...options.styleUrls || []]) {
           const link = document.createElement('link');
           link.rel = 'stylesheet';
           link.href = url;
-          this.shadowRoot!.appendChild(link);
+          content.appendChild(link);
         }
 
         if (options.style) {
           const style = document.createElement('style');
           style.textContent = options.style;
-          this.shadowRoot!.appendChild(style);
+          content.appendChild(style);
         }
 
         plan ??= compileTemplate(template);
@@ -319,7 +330,15 @@ export function Component(options: ComponentOptions): ClassDecorator {
         this.view = new View(plan, this.host, undefined);
         this.view.update(undefined);
         this.pending = null;
-        this.shadowRoot!.appendChild(this.view.fragment);
+        content.appendChild(this.view.fragment);
+
+        // a prerendered root is swapped in one go: the server markup stays on
+        // screen until the live view replaces it
+        if (this.prerendered) {
+          this.shadowRoot!.replaceChildren(content);
+        } else {
+          this.shadowRoot!.appendChild(content);
+        }
 
         for (const listener of getHostListeners(this.controller)) {
           this.shadowRoot!.addEventListener(listener.event, (event) => {

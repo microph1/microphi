@@ -18,3 +18,9 @@ Experimental web-component framework. Full docs: [README.md](README.md); every e
 ## Testing
 
 Tests run in jsdom (jest-environment-jsdom): create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot`; do the same after changing a property, since updates are batched in a microtask. `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code.
+
+## Prerendering
+
+- `@microphi/flux/lib/ssr` exports `whenSettled(root)` and `serializeChildrenWithShadowRoots(root, { skipAttributes: ['fx-id'] })`: render in a server DOM (happy-dom), wait, serialize to Declarative Shadow DOM. Never import it from client code.
+- Components must import and mount without a browser: guard `window`/`navigator`/`location` use in `fxOnViewInit` and handlers, not at module level. A timer started in `fxOnInit` that changes the markup makes `whenSettled` throw `FLUX016`.
+- `[value]`, `[checked]` and other property bindings are not in the HTML; only attributes and text are.

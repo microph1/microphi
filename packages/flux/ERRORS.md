@@ -125,3 +125,11 @@ Fix: emit from event handlers, lifecycle hooks (`fxOnInit` and later) or asynchr
 `@Output()` marks an event of the component; flux connects the property's EventEmitter to the host element when the element is created.
 
 Fix: initialise it: `@Output() changed = new EventEmitter<T>();`.
+
+## FLUX016
+
+**`whenSettled` timed out: the prerendered markup never stopped changing.**
+
+Prerendering waits until the markup, shadow roots included, is the same across consecutive checks. A component that changes its own state on a timer (a clock started in `fxOnInit`, an animation loop) keeps it changing.
+
+Fix: start timers in `fxOnViewInit` and skip them when there is no browser to show them, or render the component on the client only; raise `timeout` if the page is just slow to render.

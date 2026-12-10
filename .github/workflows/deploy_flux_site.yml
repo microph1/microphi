@@ -47,7 +47,7 @@ jobs:
 
       # builds and prerenders dist/, then checks it the way CloudFront serves it
       - name: Prerender and test
-        run: npm run e2e:ssg -w @microphi/flux-showcase
+        run: npm run e2e:ssg --prefix apps/flux-showcase
 
       - name: AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -56,4 +56,4 @@ jobs:
           aws-region: eu-central-1
 
       - name: Deploy
-        run: npm run deploy -w @microphi/flux-showcase
+        run: npm run deploy --prefix apps/flux-showcase

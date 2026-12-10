@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- φ for microphi, in the site's neon: drawn, not typed, so it is the same everywhere -->
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff2bd6"/>
+      <stop offset="1" stop-color="#00e5ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0d0221"/>
+  <ellipse cx="32" cy="33" rx="17" ry="13" fill="none" stroke="url(#ring)" stroke-width="6"/>
+  <path d="M32 8v48" stroke="#00e5ff" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -193,6 +193,23 @@ describe('flux-check', () => {
       ]);
     });
 
+    it('does not let an assignment in a handler narrow the bindings after it', () => {
+      expect(check(component(
+        '<button [class.on]="tab === \'a\'" (click)="tab = \'a\'"></button><button [class.on]="tab === \'b\'" (click)="tab = \'b\'"></button>',
+        'tab: \'a\' | \'b\' = \'a\';',
+      ))).toEqual([]);
+    });
+
+    it('keeps the narrowing of an enclosing fx-if inside handlers, reporting a condition error once', () => {
+      expect(check(component(
+        '<p fx-if="user"><button (click)="greet(user.name)"></button></p>\n<p fx-else><button (click)="greet(user.name)"></button></p>\n<i fx-if="usr"><b (click)="greet(\'x\')"></b></i>',
+        'user: { name: string } | null = null; greet(name: string) { return name; }',
+      ))).toEqual([
+        `app.component.ts:${TEMPLATE_LINE + 1}:35 'user' is possibly 'null'.`,
+        `app.component.ts:${TEMPLATE_LINE + 2}:11 Property 'usr' does not exist on type 'AppRoot'. Did you mean 'user'?`,
+      ]);
+    });
+
     it('types custom events as CustomEvent', () => {
       expect(check(component('<div (itemPicked)="pick($event.detail)"></div>', 'pick(id: number) { return id; }'))).toEqual([]);
     });

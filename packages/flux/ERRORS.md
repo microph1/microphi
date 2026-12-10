@@ -173,3 +173,11 @@ Fix: use `location.assign(url)` to leave the app, or pass the path within the ap
 The router shows one routed component in one outlet; nested routes and named outlets are not supported yet.
 
 Fix: keep a single `<router-outlet>`, usually in the app's shell component.
+
+## FLUX030
+
+**A devtools call names no component on the page.**
+
+`__flux.inspect()`, `element()` and `highlight()` take a component's id (its `fxId`), its selector, a CSS selector matched inside shadow roots, or an element; none of them matched a connected flux component.
+
+Fix: list what is there with `__flux.tree()` or `__flux.find(selector)` and pass an `id` from it; ids change when an element is recreated (e.g. an `fx-for` row whose key changed, a route change).

@@ -123,7 +123,10 @@ function match(plan: ArrayLike<Node>, server: ArrayLike<Node>, matching: Matchin
       if (node.nodeType !== ELEMENT || (node as Element).localName !== element.localName) {
         return false;
       }
-      if (!index.opaque.has(planNode) && !OPAQUE_TAGS.has(element.tagName) && !match(element.childNodes, node.childNodes, matching)) {
+      // a custom element left empty in the template owns the light DOM it has at
+      // run time (a <router-outlet>'s page, a widget rendering into itself)
+      const ownsChildren = element.localName.includes('-') && element.childNodes.length === 0;
+      if (!index.opaque.has(planNode) && !OPAQUE_TAGS.has(element.tagName) && !ownsChildren && !match(element.childNodes, node.childNodes, matching)) {
         return false;
       }
     } else if (node.nodeType !== planNode.nodeType) {

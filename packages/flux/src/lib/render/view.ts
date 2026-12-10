@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import { FluxError } from '../errors';
 import { CompiledExpression, Locals } from '../expression/expression';
 import { getViewChildMetadata } from '../decorators/view-child.decorator';
+import { collectReads } from './tracking';
 import { BindingPlan, Part, Path, TemplatePlan } from './template-compiler';
 
 /** what a view needs from the component that owns it */
@@ -147,23 +148,51 @@ function evaluator(expression: CompiledExpression, view: View): () => unknown {
 const UNSET = Symbol('unset');
 
 /** evaluates on relevant changes and applies the value when it differs from the last one */
+/**
+ * What a binding depends on: the names its expression writes, plus the
+ * component properties its last evaluation actually read (inside getters and
+ * methods too), so `{{ open.length }}` follows `tasks` when the `open` getter
+ * reads `this.tasks`. Re-collected on every evaluation, so branches stay right.
+ */
+class Dependencies {
+  private current: ReadonlySet<string>;
+
+  constructor(private readonly written: ReadonlySet<string>, private readonly owner: object) {
+    this.current = written;
+  }
+
+  affectedBy(changed: Changed): boolean {
+    return intersects(this.current, changed);
+  }
+
+  run<T>(fn: () => T): T {
+    const { value, reads } = collectReads(this.owner, fn);
+    this.current = reads.size === 0 ? this.written : new Set([...this.written, ...reads]);
+    return value;
+  }
+}
+
 class ValueBinding implements LiveBinding {
   private last: unknown = UNSET;
+  private readonly dependencies: Dependencies;
 
   constructor(
-    private readonly reads: ReadonlySet<string>,
+    view: View,
+    reads: ReadonlySet<string>,
     private readonly compute: () => unknown,
     private readonly apply: (value: unknown) => void,
-  ) {}
+  ) {
+    this.dependencies = new Dependencies(reads, view.host.controller);
+  }
 
   update(changed: Changed): void {
-    if (this.last !== UNSET && !intersects(this.reads, changed)) {
+    if (this.last !== UNSET && !this.dependencies.affectedBy(changed)) {
       return;
     }
 
     let value: unknown;
     try {
-      value = this.compute();
+      value = this.dependencies.run(this.compute);
     } catch (error) {
       // one broken binding must not stop the rest of the view from rendering
       console.error(error);
@@ -199,7 +228,7 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
   switch (plan.kind) {
     case 'text': {
       const { reads, compute } = partsComputer(plan.parts, view);
-      return new ValueBinding(reads, compute, (value) => {
+      return new ValueBinding(view, reads, compute, (value) => {
         (node as Text).data = value == null ? '' : String(value);
       });
     }
@@ -207,7 +236,7 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
     case 'attr': {
       const element = node as Element;
       const { reads, compute, single } = partsComputer(plan.parts, view);
-      return new ValueBinding(reads, compute, (value) => {
+      return new ValueBinding(view, reads, compute, (value) => {
         if (single && (value == null || value === false)) {
           element.removeAttribute(plan.name);
         } else {
@@ -219,21 +248,21 @@ function createBinding(plan: BindingPlan, node: Node, view: View): LiveBinding |
     case 'prop': {
       const element = node as any;
       const property = resolveProperty(element, plan.name);
-      return new ValueBinding(plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         element[property] = value;
       });
     }
 
     case 'class': {
       const element = node as Element;
-      return new ValueBinding(plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         element.classList.toggle(plan.name, !!value);
       });
     }
 
     case 'style': {
       const element = node as HTMLElement;
-      return new ValueBinding(plan.expression.reads, evaluator(plan.expression, view), (value) => {
+      return new ValueBinding(view, plan.expression.reads, evaluator(plan.expression, view), (value) => {
         if (value == null || value === false) {
           element.style.removeProperty(plan.name);
         } else {
@@ -283,7 +312,7 @@ class ForBlock implements Block {
   private rows = new Map<unknown, Row>();
   private order: Row[] = [];
   private parentLocals: Locals | undefined;
-  private readonly reads: Set<string>;
+  private readonly dependencies: Dependencies;
   private readonly items: () => unknown;
   private reconciled = false;
 
@@ -292,7 +321,7 @@ class ForBlock implements Block {
     private readonly anchor: Comment,
     private readonly owner: View,
   ) {
-    this.reads = readsOf([plan.items, plan.track]);
+    this.dependencies = new Dependencies(readsOf([plan.items, plan.track]), owner.host.controller);
     this.items = evaluator(plan.items, owner);
   }
 
@@ -304,8 +333,8 @@ class ForBlock implements Block {
     const localsChanged = this.owner.locals !== this.parentLocals;
 
     // in-place mutations (push, splice) are only seen on a full update or when
-    // the list's own name changed, which is when reconciling is worth it
-    if (this.reconciled && !localsChanged && !intersects(this.reads, changed)) {
+    // something the list reads changed, which is when reconciling is worth it
+    if (this.reconciled && !localsChanged && !this.dependencies.affectedBy(changed)) {
       for (const row of this.order) {
         row.view.update(changed);
       }
@@ -314,7 +343,7 @@ class ForBlock implements Block {
 
     let value: unknown;
     try {
-      value = this.items();
+      value = this.dependencies.run(this.items);
     } catch (error) {
       console.error(error);
       return;
@@ -409,6 +438,7 @@ class IfBlock implements Block {
   private parentLocals: Locals | undefined;
   private evaluated = false;
   private readonly condition: () => unknown;
+  private readonly dependencies: Dependencies;
 
   constructor(
     private readonly plan: Extract<BindingPlan, { kind: 'if' }>,
@@ -416,6 +446,7 @@ class IfBlock implements Block {
     private readonly owner: View,
   ) {
     this.condition = evaluator(plan.condition, owner);
+    this.dependencies = new Dependencies(plan.condition.reads, owner.host.controller);
   }
 
   nodes(): Node[] {
@@ -426,10 +457,10 @@ class IfBlock implements Block {
     const localsChanged = this.owner.locals !== this.parentLocals;
     this.parentLocals = this.owner.locals;
 
-    if (!this.evaluated || localsChanged || intersects(this.plan.condition.reads, changed)) {
+    if (!this.evaluated || localsChanged || this.dependencies.affectedBy(changed)) {
       let condition: unknown;
       try {
-        condition = this.condition();
+        condition = this.dependencies.run(this.condition);
       } catch (error) {
         console.error(error);
         return;

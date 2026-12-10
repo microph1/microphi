@@ -117,7 +117,7 @@ declare module '@microphi/flux' {
 
 ### Rendering
 
-A template is compiled once per component into a list of bindings. When a property changes, only the bindings that read it are re-evaluated, and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; after an in-place mutation made elsewhere (a timer, a subscription, a service callback) either assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`, which re-evaluates every binding in the next update.
+A template is compiled once per component into a list of bindings. When a property is assigned, only the bindings that read it during their last evaluation are re-evaluated (reads inside getters and methods count: `{{ open.length }}` follows `tasks` when the `open` getter reads `this.tasks`), and the DOM is touched only where a value differs. Changes made in the same task are batched into one update. After an event handler runs every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up; after an in-place mutation made elsewhere (a timer, a subscription, a service callback) either assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`, which re-evaluates every binding in the next update. Only the component's own properties are tracked: state read from elsewhere (a service, a module variable) also needs `markForCheck(this)` when it changes.
 
 ### Decorators
 

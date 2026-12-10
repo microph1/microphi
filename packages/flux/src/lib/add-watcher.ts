@@ -2,6 +2,7 @@
 import { Subject } from 'rxjs';
 import { getComponentMetadataFromInstance } from './component.decorator';
 import { EventEmitter } from './output.decorator';
+import { recordRead } from './render/tracking';
 
 export interface FxComponent {
   propertyChange: Subject<any>;
@@ -55,6 +56,7 @@ export function addWatchers(instance: FxComponent): void {
     Object.defineProperty(instance, property, {
       enumerable: true,
       get: function() {
+        recordRead(this, property);
         return this[shadowProp];
       },
       set: function(value) {

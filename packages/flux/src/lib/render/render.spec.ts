@@ -136,8 +136,45 @@ class RenderObservable {
   name$ = new BehaviorSubject('first');
 }
 
+interface Task { title: string; done: boolean }
+
+@Component({
+  selector: 'render-tracking',
+  template: `
+    <p id="getter">{{ open.length }}</p>
+    <p id="method">{{ countDone() }}</p>
+    <ul><li fx-for="task of open">{{ task.title }}</li></ul>
+    <p id="if" fx-if="hasDone">some done</p>
+    <p id="branch">{{ useA ? a : b }}</p>
+    <p id="private">{{ secretTotal }}</p>
+  `,
+})
+class RenderTracking {
+  tasks: Task[] = [{ title: 'a', done: false }, { title: 'b', done: true }];
+  useA = true;
+  a = 'A';
+  b = 'B';
+  #secret = 10;
+
+  get open(): Task[] {
+    return this.tasks.filter((task) => !task.done);
+  }
+
+  get hasDone(): boolean {
+    return this.tasks.some((task) => task.done);
+  }
+
+  get secretTotal(): number {
+    return this.#secret + this.tasks.length;
+  }
+
+  countDone(): number {
+    return this.tasks.filter((task) => task.done).length;
+  }
+}
+
 @App({
-  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable],
+  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderTracking],
 })
 class RenderApp {}
 
@@ -447,6 +484,71 @@ describe('compiled renderer', () => {
 
     it('accepts fx-else after whitespace and comments', () => {
       expect(() => compileTemplate('<p fx-if="a">x</p>\n  <!-- otherwise -->\n  <p fx-else>y</p>')).not.toThrow();
+    });
+  });
+
+  describe('dependency tracking', () => {
+
+    const assignTasks = (controller: RenderTracking, tasks: Task[]) => {
+      // outside any template event handler: only tracked dependencies re-render
+      controller.tasks = tasks;
+    };
+
+    it('updates getter and method bindings when what they read is assigned', async () => {
+      const { root, controller } = await mount<RenderTracking>('render-tracking');
+      expect([text(root, '#getter'), text(root, '#method')]).toEqual(['1', '1']);
+
+      assignTasks(controller, [...controller.tasks, { title: 'c', done: false }, { title: 'd', done: true }]);
+      await settle();
+
+      expect([text(root, '#getter'), text(root, '#method')]).toEqual(['2', '2']);
+    });
+
+    it('re-runs fx-for and fx-if whose expression is a getter', async () => {
+      const { root, controller } = await mount<RenderTracking>('render-tracking');
+      expect(texts(root, 'li')).toEqual(['a']);
+      expect(text(root, '#if')).toEqual('some done');
+
+      assignTasks(controller, [{ title: 'x', done: false }, { title: 'y', done: false }]);
+      await settle();
+
+      expect(texts(root, 'li')).toEqual(['x', 'y']);
+      expect(root.querySelector('#if')).toBeNull();
+    });
+
+    it('follows the branch the last evaluation took', async () => {
+      const { root, controller } = await mount<RenderTracking>('render-tracking');
+      expect(text(root, '#branch')).toEqual('A');
+
+      controller.useA = false;
+      await settle();
+      expect(text(root, '#branch')).toEqual('B');
+
+      // `b` became a dependency once the other branch ran
+      controller.b = 'B2';
+      await settle();
+      expect(text(root, '#branch')).toEqual('B2');
+    });
+
+    it('works with getters over #private fields', async () => {
+      const { root, controller } = await mount<RenderTracking>('render-tracking');
+      expect(text(root, '#private')).toEqual('12');
+
+      assignTasks(controller, []);
+      await settle();
+      expect(text(root, '#private')).toEqual('10');
+    });
+
+    it('still needs markForCheck for in-place mutations', async () => {
+      const { root, controller } = await mount<RenderTracking>('render-tracking');
+
+      controller.tasks.push({ title: 'c', done: false });
+      await settle();
+      expect(text(root, '#getter')).toEqual('1');
+
+      markForCheck(controller);
+      await settle();
+      expect(text(root, '#getter')).toEqual('2');
     });
   });
 

@@ -23,11 +23,11 @@ declare global {
 
 /** elements to compare before and after the takeover, as selectors through each shadow root */
 const PICKS: Record<string, string[]> = {
-  heading: ['flux-site', 'site-hero', 'h1'],
-  firstTask: ['flux-site', 'flux-tasks', 'task-item'],
-  firstTaskTitle: ['flux-site', 'flux-tasks', 'task-item', '.title'],
-  chartRow: ['flux-site', 'size-chart', 'li'],
-  composer: ['flux-site', 'flux-tasks', 'task-composer', 'input'],
+  heading: ['flux-site', 'site-home', 'site-hero', 'h1'],
+  firstTask: ['flux-site', 'site-home', 'flux-tasks', 'task-item'],
+  firstTaskTitle: ['flux-site', 'site-home', 'flux-tasks', 'task-item', '.title'],
+  chartRow: ['flux-site', 'site-home', 'size-chart', 'li'],
+  composer: ['flux-site', 'site-home', 'flux-tasks', 'task-composer', 'input'],
 };
 
 /** records, before the client runs, the elements to compare and the heading's opacity per frame */
@@ -97,7 +97,7 @@ function compareProbe(page: Page): Promise<Record<string, boolean>> {
 async function holdClient(page: Page): Promise<() => void> {
   let release!: () => void;
   const released = new Promise<void>((resolve) => release = resolve);
-  await page.route(/\/assets\/index-.*\.js$/, async (route: Route) => {
+  await page.route(/\/assets\/main-.*\.js$/, async (route: Route) => {
     await released;
     await route.continue();
   });

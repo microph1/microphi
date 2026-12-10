@@ -2,6 +2,8 @@
 
 Every error flux throws is a `FluxError`: `error.code` is one of the codes below, and the message starts with the code and ends with a link here.
 
+The same catalog ships as JSON in the package, `@microphi/flux/errors.json` (`{ errors: [{ code, title, status, cause, fix, docs }] }`), generated from this file by `npm run build:errors`.
+
 ## FLUX001
 
 **No longer thrown since the compiled renderer:** a call to a missing method is now `FLUX005`.

@@ -423,11 +423,10 @@ export function Component(options: ComponentOptions): ClassDecorator {
                             // special word to inject actual DOM event
                             //
                             resolvedArguments.push(event);
+                            continue;
                           }
 
-                          const resolvedArg = evalInScope(arg, controller);
-
-                          resolvedArguments.push(resolvedArg);
+                          resolvedArguments.push(evalInScope(arg, controller));
 
                         }
 

@@ -259,3 +259,56 @@ describe('component.decorator - attribute bindings', () => {
   //});
 
 });
+
+describe('component.decorator - event bindings', () => {
+
+  @Component({
+    selector: 'fx-event-binding',
+    template: `
+      <button id="with-event" (click)="onEvent($event, label)"></button>
+      <button id="with-args" (click)="onArgs(label, count)"></button>
+    `,
+  })
+  class FxEventBindingComponent {
+    label = 'hi';
+    count = 2;
+    onEvent = jest.fn();
+    onArgs = jest.fn();
+  }
+
+  @App({
+    providers: [FxEventBindingComponent],
+    declarations: [FxEventBindingComponent],
+  })
+  class EventApp {}
+
+  let elm: HTMLElement & { controller: FxEventBindingComponent };
+
+  beforeEach(() => {
+    elm = document.createElement('fx-event-binding') as typeof elm;
+    bootstrap(EventApp);
+    document.body.innerHTML = '';
+    document.body.appendChild(elm);
+  });
+
+  it('passes the DOM event for $event, followed by the other arguments', () => {
+    const button = elm.shadowRoot!.querySelector('#with-event') as HTMLButtonElement;
+
+    button.click();
+
+    expect(elm.controller.onEvent).toHaveBeenCalledTimes(1);
+    const args = elm.controller.onEvent.mock.calls[0];
+    expect(args).toHaveLength(2);
+    expect(args[0]).toBeInstanceOf(MouseEvent);
+    expect(args[1]).toEqual('hi');
+  });
+
+  it('resolves plain arguments against the controller', () => {
+    const button = elm.shadowRoot!.querySelector('#with-args') as HTMLButtonElement;
+
+    button.click();
+
+    expect(elm.controller.onArgs).toHaveBeenCalledWith('hi', 2);
+  });
+
+});

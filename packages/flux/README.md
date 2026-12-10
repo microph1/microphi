@@ -161,3 +161,48 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 | `fxOnViewInit()` | after the template is rendered |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when the element is removed |
+
+## Routing
+
+Client-side routing on the History API ships in the package and costs nothing unless `provideRouter` is called (an unrouted app builds byte-identical; routing adds about 2.7 KB gzipped).
+
+```typescript
+import { App, Component, Input, html, provideRouter } from '@microphi/flux';
+
+@Component({
+  selector: 'app-shell',
+  template: html`
+    <nav><a href="/">Home</a> <a href="/users/42?tab=posts">User</a> <a href="#faq">FAQ</a></nav>
+    <router-outlet></router-outlet>
+  `,
+})
+class AppShell {}
+
+@Component({ selector: 'user-page', template: html`<h1>User {{ id }}</h1>` })
+class UserPage {
+  @Input() id?: string;   // from :id
+  @Input() tab?: string;  // from ?tab=
+}
+
+@App({
+  declarations: [AppShell, HomePage, UserPage, NotFoundPage],
+  providers: [provideRouter([
+    { path: '', component: HomePage },
+    { path: 'users/:id', component: UserPage },
+    { path: 'docs/**', loadComponent: () => import('./docs.page').then((m) => m.DocsPage) },
+    { path: '**', component: NotFoundPage },
+  ], { base: '/' })],
+})
+class FluxApp {}
+```
+
+- **Routes** are tried in order; the first match wins. `:name` captures a segment (URI-decoded), a trailing `**` matches the rest, `''` is the root. Leading, trailing and repeated slashes are ignored.
+- **`<router-outlet>`** shows the matched component (one outlet per app). The previous component is removed, so its `fxOnDestroy` runs; navigating to the same route with other params keeps the instance and only updates its inputs.
+- **Params and query** are set as the routed component's `@Input()`s of the same name, before its first render, and `fxOnChanges` sees them. Values are always strings (declare the inputs as `string` or `string | undefined`). Path params win over query params; an input whose param disappears from the URL is set to `undefined`.
+- **Links**: clicks on same-origin `<a href>` anywhere in the page, shadow roots included, are handled by the router when the path matches a route. Modified clicks (ctrl, meta, shift, alt, middle button), `target` other than `_self`, `download`, `rel="external"`, other origins, paths outside the base and paths no route matches are left to the browser.
+- **`Router`**: `injector(Router)` from `@microphi/di` gives `navigate(url, { replace })` (an app path like `/users/42?tab=posts#bio`, `#bio`, `?tab=posts`, or a same-origin URL under the base; resolves `true` once shown), `route` / `route$` (`{ route, path, params, query, fragment }`, `route$` also emits on fragment-only changes), `link(path)` (the href with the base) and `destroy()`. Back and forward follow `popstate`.
+- **Lazy routes**: `loadComponent` is called on the first visit only; the imported module defines its custom element then. Lazy components need not be listed in `@App({ declarations })`. A failed load is reported (`FLUX023`) and retried on the next visit; a navigation made while one loads supersedes it.
+- **Fragments**: `#id` is looked up in the document and in every open shadow root (`findById(id)` is exported), which the browser alone never does. A `#id` link on the page shown scrolls without re-rendering; a URL with a fragment (on load, after a navigation, on back/forward) scrolls once the element has rendered, waiting up to `fragmentTimeout` ms (default 1000). A navigation without a fragment scrolls to the top.
+- **Base**: `base` defaults to the path of `<base href>`, else `/`. Links in templates are ordinary hrefs, so with a base they include it (or are relative to `<base href>`); `navigate()` paths do not.
+
+The server must answer every app path with the app's `index.html` (Vite's dev server does).

@@ -35,6 +35,16 @@ const OPENERS = new Map<ts.SyntaxKind, ts.SyntaxKind>([
   [ts.SyntaxKind.OpenBraceToken, ts.SyntaxKind.CloseBraceToken],
 ]);
 
+/**
+ * A name in a flux expression: identifiers, and the words TypeScript scans as
+ * keywords but are only contextual (`from`, `type`, `of`, `get`...), which flux
+ * reads as plain names. Reserved words (`this`, `new`...) are not names.
+ */
+function isName(token: Token): boolean {
+  return token.kind === ts.SyntaxKind.Identifier
+    || (token.kind > ts.SyntaxKind.LastReservedWord && token.kind <= ts.SyntaxKind.LastKeyword);
+}
+
 function tokenize(text: string): Token[] {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text);
   const tokens: Token[] = [];
@@ -175,7 +185,7 @@ class Rewriter {
         continue;
       }
 
-      if (token.kind === ts.SyntaxKind.Identifier && this.isRoot(i)) {
+      if (isName(token) && this.isRoot(i)) {
         this.root(token);
         continue;
       }
@@ -195,7 +205,7 @@ class Rewriter {
       }
 
       const key = this.tokens[start];
-      if (end - start === 1 && key.kind === ts.SyntaxKind.Identifier) {
+      if (end - start === 1 && isName(key)) {
         this.token(key);
         this.emitter.emit(': ');
         this.root(key);

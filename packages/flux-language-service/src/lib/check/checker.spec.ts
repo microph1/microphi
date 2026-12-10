@@ -296,6 +296,14 @@ export class UserCard {
     expect(check(component('<p (click)="save({ id, name: label })"></p>', 'id = 1; label = "x"; save(value: { id: number; name: string }) { return value; }'))).toEqual([]);
   });
 
+  it('reads contextual keywords (from, type, of) as component properties', () => {
+    expect(check(component(
+      '<p (click)="save({ from, type })">{{ from ?? of }} {{ type.length }}</p>',
+      'from = "a"; of = "b"; type = "c"; save(value: { from: string; type: string }) { return value; }',
+    ))).toEqual([]);
+    expect(check(component('<p>{{ from.lenght }}</p>', 'from = "a";'))[0]).toContain('\'lenght\' does not exist');
+  });
+
   describe('templateUrl', () => {
 
     const urlComponent = (url: string) => `import { Component } from '@microphi/flux';

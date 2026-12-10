@@ -61,3 +61,70 @@ export const controls = css`
     width: 100%;
   }
 `;
+
+/** a page section: kicker, heading, intro; and the window frame around a demo */
+export const bands = css`
+    section.band,
+    site-hero {
+      scroll-margin-top: 64px;
+    }
+
+    section.band {
+      position: relative;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 110px 32px;
+    }
+
+    .kicker {
+      font: 500 12px var(--mono);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    h2 {
+      margin: 10px 0 14px;
+      font: 400 clamp(26px, 3.4vw, 40px) / 1.15 var(--display);
+      letter-spacing: 0.02em;
+    }
+
+    .intro {
+      max-width: 62ch;
+      margin: 0 0 44px;
+      color: var(--ink-200);
+      font-size: 17px;
+    }
+
+    /* the demo sits in a window frame, like a screen in a rainy street */
+    .screen {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(13, 2, 33, 0.55);
+      box-shadow: 0 0 0 1px rgba(255, 43, 214, 0.08), 0 30px 80px -30px rgba(255, 43, 214, 0.35);
+      overflow: hidden;
+    }
+
+    .screen .bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      font: 12px var(--mono);
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 2, 15, 0.7);
+    }
+
+    .screen .bar i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink-700);
+    }
+
+    .screen .bar i:first-child {
+      background: var(--magenta);
+      box-shadow: var(--glow-magenta);
+    }
+`;

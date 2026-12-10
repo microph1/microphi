@@ -125,3 +125,51 @@ Fix: emit from event handlers, lifecycle hooks (`fxOnInit` and later) or asynchr
 `@Output()` marks an event of the component; flux connects the property's EventEmitter to the host element when the element is created.
 
 Fix: initialise it: `@Output() changed = new EventEmitter<T>();`.
+
+## FLUX020
+
+**A route definition is invalid.**
+
+Each route needs a string `path` and exactly one of `component` and `loadComponent`. In the path, `**` may only be the last segment, and each `:param` must be named like a property (`:id`, `:postId`) and appear once.
+
+Fix: e.g. `{ path: 'users/:id', component: UserPage }`, `{ path: 'docs/**', loadComponent: () => import('./docs.page').then((m) => m.DocsPage) }`.
+
+## FLUX021
+
+**A route's component is not a flux component.**
+
+The router creates the routed component by its `@Component` selector, so the class must be decorated with `@Component`. For a route given `component`, this is thrown by `provideRouter`; for `loadComponent`, it is reported with `console.error` when the route is visited, and the outlet stays empty.
+
+Fix: route to the `@Component` class; make `loadComponent` resolve to the class itself, not the module: `() => import('./docs.page').then((m) => m.DocsPage)`.
+
+## FLUX022
+
+**No route matches the URL.**
+
+The routes are tried in order and none matched the path (relative to the base). The outlet is emptied. Reported with `console.error`, not thrown.
+
+Fix: add a route for the path, or a catch-all `{ path: '**', component: NotFoundPage }` as the last route.
+
+## FLUX023
+
+**A route's `loadComponent()` failed.**
+
+The promise it returned rejected, typically because the chunk could not be downloaded. The outlet is emptied and the next visit to the route calls `loadComponent()` again. Reported with `console.error`, not thrown.
+
+Fix: check the `import()` path and that the server serves the chunk.
+
+## FLUX024
+
+**`router.navigate()` was given a URL outside the app.**
+
+`navigate()` takes an app path (`/users/42`, relative to the base), `#fragment`, `?query`, or an absolute URL on the same origin under the base; anything else is another page or site.
+
+Fix: use `location.assign(url)` to leave the app, or pass the path within the app.
+
+## FLUX025
+
+**A second `<router-outlet>` was connected.**
+
+The router shows one routed component in one outlet; nested routes and named outlets are not supported yet.
+
+Fix: keep a single `<router-outlet>`, usually in the app's shell component.

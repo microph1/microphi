@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 5318;
+// E2E_PORT: run beside another checkout's dev server (reuseExistingServer would test that one)
+const port = Number(process.env['E2E_PORT'] ?? 5318);
 
 export default defineConfig({
   testDir: './e2e',

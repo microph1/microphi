@@ -41,7 +41,7 @@
     "lint": "eslint ./src"
   },
   "dependencies": {
-    "@microphi/flux": "^2.14.3",
+    "@microphi/flux": "^3.0.0",
     "@microphi/flux-language-service": "^1.1.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"

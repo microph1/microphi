@@ -112,6 +112,14 @@ import { controls } from './shared.styles';
     aside {
       display: grid;
       gap: 16px;
+      position: sticky;
+      top: 24px;
+    }
+
+    .extras {
+      display: grid;
+      gap: 16px;
+      margin-top: 32px;
     }
 
     .notes {
@@ -183,23 +191,25 @@ import { controls } from './shared.styles';
           <span>{{ counts.active | plural:'task':'tasks' }} left</span>
           <button class="link" [disabled]="counts.done === 0" (click)="clearDone()">Clear done</button>
         </footer>
+
+        <div class="extras">
+          <section class="notes">
+            <h2>What to look at</h2>
+            <ul>
+              <li>Each second only the bindings that read <code>now$</code> run: the clock and the "ago" labels.</li>
+              <li>Rows are keyed by <code>track task.id</code>: a new row fades in; a moved or toggled row is the same element and does not. Moves use <code>moveBefore</code> where available, so a row being renamed keeps its focus while it moves.</li>
+              <li>The timer mutates its state in a <code>setInterval</code> and calls <code>markForCheck(this)</code>.</li>
+              <li>Tasks, the filter and sessions use <code>@HydrateFrom(localStorage)</code>: reload the page.</li>
+              <li>The page runs under a CSP without <code>unsafe-eval</code>: templates compile without <code>eval</code>.</li>
+            </ul>
+          </section>
+
+          <dependency-demo></dependency-demo>
+        </div>
       </section>
 
       <aside>
         <focus-timer [task]="focused"></focus-timer>
-
-        <dependency-demo></dependency-demo>
-
-        <section class="notes">
-          <h2>What to look at</h2>
-          <ul>
-            <li>Each second only the bindings that read <code>now$</code> run: the clock and the "ago" labels.</li>
-            <li>Rows are keyed by <code>track task.id</code>: a new row fades in; a moved or toggled row is the same element and does not. Moves use <code>moveBefore</code> where available, so a row being renamed keeps its focus while it moves.</li>
-            <li>The timer mutates its state in a <code>setInterval</code> and calls <code>markForCheck(this)</code>.</li>
-            <li>Tasks, the filter and sessions use <code>@HydrateFrom(localStorage)</code>: reload the page.</li>
-            <li>The page runs under a CSP without <code>unsafe-eval</code>: templates compile without <code>eval</code>.</li>
-          </ul>
-        </section>
       </aside>
     </main>
   `,

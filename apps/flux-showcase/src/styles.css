@@ -1,0 +1,30 @@
+/* custom properties inherit into every component's shadow root */
+:root {
+  --bg: #14161b;
+  --surface: #1c1f26;
+  --surface-2: #242833;
+  --line: #2f3442;
+  --text: #e7e9ee;
+  --muted: #9097a6;
+  --accent: #f2a65a;
+  --accent-ink: #1a1206;
+  --done: #6cc48a;
+  --danger: #e5707a;
+  --radius: 10px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(1200px 600px at 10% -10%, #2a2118 0%, transparent 60%), var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--font);
+}

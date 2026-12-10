@@ -9,7 +9,8 @@
   },
   "include": ["src/**/*.ts"],
   "exclude": [
-    "src/**/*.spec.ts"
+    "src/**/*.spec.ts",
+    "src/**/*.fake.ts"
   ],
   "references": [
     { "path": "../di/tsconfig.build.json" }

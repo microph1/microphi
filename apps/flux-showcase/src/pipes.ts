@@ -1,5 +1,15 @@
 import { registerPipe } from '@microphi/flux';
 
+// typed pipes: flux-check checks every `| pipe` in the templates against these
+declare module '@microphi/flux' {
+  interface FluxPipes {
+    plural: (count: number, one: string, many: string) => string;
+    clock: (time: number) => string;
+    mmss: (seconds: number) => string;
+    ago: (time: number, now: number) => string;
+  }
+}
+
 /** `{{ count | plural:'task':'tasks' }}` */
 registerPipe('plural', (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`);
 

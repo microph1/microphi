@@ -17,4 +17,4 @@ npx vite            # dev server
 npx vite build      # production build into dist/
 ```
 
-Type-checking (`npx tsc -p tsconfig.json`) uses the built declarations: run `npm run build` in `packages/flux` and `packages/di` first.
+`npm run check` runs `flux-check`: the project and every template, type-checked. It uses the built declarations: run `npm run build` in `packages/flux`, `packages/di` and `packages/flux-language-service` first.

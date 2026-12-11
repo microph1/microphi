@@ -1,4 +1,5 @@
 import { TestBed, injector } from '@microphi/di';
+import { of } from 'rxjs';
 import { App } from '../app.decorator';
 import { Changes, Component, OnChanges, OnDestroy } from '../component.decorator';
 import { FluxError } from '../errors';
@@ -486,6 +487,163 @@ describe('Router', () => {
       await start('/sections#missing', routes, { fragmentTimeout: 60 });
       await sleep(150);
       expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+  });
+  describe('guards', () => {
+
+    /** resolves when the test says so: a guard still thinking */
+    function deferred<T>() {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((r) => resolve = r);
+      return { promise, resolve };
+    }
+
+    it('rejects a canActivate that is not a list of functions (FLUX026)', () => {
+      expect(codeOf(() => new Router([{ path: 'a', component: HomePage, canActivate: (() => true) as never }]))).toBe('FLUX026');
+      expect(codeOf(() => new Router([{ path: 'a', component: HomePage, canActivate: [true as never] }]))).toBe('FLUX026');
+    });
+
+    it('checks the guards in order with the target route, and shows it when all pass', async () => {
+      const calls: string[] = [];
+      const seen: ActivatedRoute[] = [];
+      await start('/users/42?tab=posts', [
+        { path: 'users/:id', component: UserPage, canActivate: [
+          (route) => { calls.push('sync'); seen.push(route); return true; },
+          async () => { calls.push('promise'); return true; },
+          () => { calls.push('observable'); return of(true, false); },
+        ] },
+      ]);
+      expect(calls).toEqual(['sync', 'promise', 'observable']);
+      expect(seen[0]).toMatchObject({ path: '/users/42', params: { id: '42' }, query: { tab: 'posts' } });
+      expect(pageText()).toBe('user 42posts');
+    });
+
+    it('runs guards where injector() works, even on the first navigation', async () => {
+      let routed: unknown;
+      await start('/', [{ path: '', component: HomePage, canActivate: [() => (routed = injector(Router).route) !== undefined] }]);
+      expect(routed).toBeDefined();
+      expect(pageText()).toBe('home');
+    });
+
+    it('stops at the first guard that refuses: the link is cancelled, the page and the URL stay', async () => {
+      const second = jest.fn(() => true);
+      await start('/', [
+        { path: '', component: HomePage },
+        { path: 'users/:id', component: UserPage, canActivate: [() => false, second] },
+      ]);
+      const entries = history.length;
+
+      expect(click(link('to-user'))).toBe(true);
+      await settle();
+
+      expect(second).not.toHaveBeenCalled();
+      expect(pageText()).toBe('home');
+      expect(location.pathname).toBe('/');
+      expect(history.length).toBe(entries);
+      expect(destroyed).toEqual([]);
+      expect(await router.navigate('/users/1')).toBe(false);
+    });
+
+    it('redirects to the path a guard returns, without the refused URL in the history', async () => {
+      await start('/', [
+        { path: '', component: HomePage },
+        { path: 'users/:id', component: UserPage, canActivate: [() => '/sections'] },
+        { path: 'sections', component: SectionsPage },
+      ]);
+      const entries = history.length;
+
+      click(link('to-user'));
+      await settle();
+
+      expect(page()!.tagName).toBe('SECTIONS-PAGE');
+      expect(location.pathname).toBe('/sections');
+      expect(history.length).toBe(entries + 1);
+    });
+
+    it('redirects the first navigation in place, as a guard on a deep link does', async () => {
+      const entries = history.length;
+      await start('/users/1', [
+        { path: '', component: HomePage },
+        { path: 'users/:id', component: UserPage, canActivate: [() => of('/')] },
+      ]);
+      expect(pageText()).toBe('home');
+      expect(location.pathname).toBe('/');
+      expect(history.length).toBe(entries);
+    });
+
+    it('shows nothing when the first navigation is refused', async () => {
+      await start('/users/1', [{ path: 'users/:id', component: UserPage, canActivate: [() => false] }]);
+      expect(page()).toBeNull();
+      expect(router.route.route).toBeNull();
+    });
+
+    it('guards back and forward: a refused entry puts the shown URL back', async () => {
+      let allowHome = true;
+      await start('/', [
+        { path: '', component: HomePage, canActivate: [() => allowHome] },
+        { path: 'users/:id', component: UserPage },
+      ]);
+      click(link('to-user'));
+      await settle();
+      expect(location.pathname).toBe('/users/7');
+
+      allowHome = false;
+      history.back();
+      await sleep(20);
+      await settle();
+
+      expect(page()!.tagName).toBe('USER-PAGE');
+      expect(`${location.pathname}${location.search}`).toBe('/users/7?tab=posts');
+    });
+
+    it('guards a lazy route before loading it', async () => {
+      await start('/', [
+        { path: '', component: HomePage },
+        { path: 'lazy/:topic', loadComponent: lazyLoader, canActivate: [() => false] },
+      ]);
+      expect(await router.navigate('/lazy/x')).toBe(false);
+      expect(lazyLoader).not.toHaveBeenCalled();
+    });
+
+    it('drops a navigation superseded while its guard is pending', async () => {
+      const pending = deferred<boolean>();
+      await start('/', [
+        { path: '', component: HomePage },
+        { path: 'users/:id', component: UserPage, canActivate: [() => pending.promise] },
+        { path: 'sections', component: SectionsPage },
+      ]);
+
+      const first = router.navigate('/users/1');
+      await sleep();
+      const second = router.navigate('/sections');
+      pending.resolve(true);
+
+      expect(await first).toBe(false);
+      expect(await second).toBe(true);
+      await settle();
+      expect(page()!.tagName).toBe('SECTIONS-PAGE');
+      expect(location.pathname).toBe('/sections');
+    });
+
+    it('cancels and reports a guard that throws (FLUX027)', async () => {
+      await start('/', [
+        { path: '', component: HomePage },
+        { path: 'users/:id', component: UserPage, canActivate: [() => { throw new Error('no session'); }] },
+      ]);
+      expect(await router.navigate('/users/1')).toBe(false);
+      expect(pageText()).toBe('home');
+      expect(consoleError.mock.calls.map(([error]) => error?.code)).toContain('FLUX027');
+    });
+
+    it('gives up on guards that redirect in a loop (FLUX028)', async () => {
+      await start('/', [
+        { path: '', component: HomePage },
+        { path: 'a', component: UserPage, canActivate: [() => '/b'] },
+        { path: 'b', component: UserPage, canActivate: [() => '/a'] },
+      ]);
+      expect(await router.navigate('/a')).toBe(false);
+      expect(pageText()).toBe('home');
+      expect(consoleError.mock.calls.map(([error]) => error?.code)).toContain('FLUX028');
     });
   });
 });

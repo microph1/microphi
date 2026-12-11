@@ -19,5 +19,5 @@ export type { CompiledExpression, Locals } from './lib/expression/expression';
 export { compileTemplate } from './lib/render/template-compiler';
 export { markForCheck } from './lib/mark-for-check';
 export { Router, provideRouter } from './lib/router/router';
-export type { ActivatedRoute, ComponentType, NavigateOptions, Route, Routes, RouterOptions } from './lib/router/router';
+export type { ActivatedRoute, CanActivate, ComponentType, GuardResult, NavigateOptions, Route, Routes, RouterOptions } from './lib/router/router';
 export { findById } from './lib/router/fragment';

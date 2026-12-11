@@ -24,6 +24,8 @@ async function expectInSync(page: Page, binding: string, value: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
+  // paused: an installed clock still follows real time, and a slow load would tick the timer before the first check
+  await page.clock.pauseAt(Date.now() + 1_000);
   await page.goto('/');
   await expect(page.locator('dependency-demo h2')).toHaveText('Dependency tracking');
 });

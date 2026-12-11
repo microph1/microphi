@@ -339,6 +339,7 @@ function skyline(): string {
       <ul class="badges" aria-label="Highlights">
         <li class="primary">Native custom elements</li>
         <li>Shadow DOM</li>
+        <li>RxJS built in</li>
         <li>No virtual DOM</li>
         <li>Typed templates</li>
         <li>CSP-safe</li>

@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "mixins" as mix;
 
 // Position / layer / object utilities (fx-absolute, fx-inset-0, fx-z-*, …).
@@ -45,7 +46,8 @@ $position-map: (
   "aspect-ratio": (
     property: aspect-ratio,
     shortcut: aspect,
-    values: (square: (1 / 1), video: (16 / 9))
+    // list.slash: a CSS ratio, not a division (which Dart Sass deprecates and which printed 1.7777777778)
+    values: (square: list.slash(1, 1), video: list.slash(16, 9))
   ),
   "cursor": (
     property: cursor,

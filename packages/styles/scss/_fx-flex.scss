@@ -21,7 +21,10 @@
 }
 
 @mixin styles($prefix: '') {
-  $actual-prefix: if($prefix == '', '', #{$prefix}--);
+  $actual-prefix: '';
+  @if $prefix != '' {
+    $actual-prefix: #{$prefix}--;
+  }
 
   .#{$actual-prefix}hidden {
     display: none !important;
@@ -215,16 +218,13 @@ $breakpoints : (
 
     }
 
-  }
-
-
-  // hidden utilities
-  @media (max-width: #{$max-width}px) {
-    .#{$media-shortcut}-hidden {
-      display: none !important;
+    // hidden utilities; inside the guard: an entry without a width ('') has no media query
+    @media (max-width: #{$max-width}px) {
+      .#{$media-shortcut}-hidden {
+        display: none !important;
+      }
     }
   }
-
 }
 
 /// end fx-flex helpers.... refactor every thing below this

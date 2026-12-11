@@ -85,7 +85,11 @@ $typography-vars: (
 @for $i from 1 through $positive-steps {
   .fx-headline-#{$i} {
     font-size: get-typography-var($i);
-    font-weight: if($i <= 3, map.get($font-weight-map, font-semibold), map.get($font-weight-map, font-medium));
+    $weight: font-medium;
+    @if $i <= 3 {
+      $weight: font-semibold;
+    }
+    font-weight: map.get($font-weight-map, $weight);
     line-height: initial;
   }
 }
@@ -106,7 +110,11 @@ $typography-vars: (
 @for $i from 1 through $negative-steps {
   .fx-body-#{$i} {
     font-size: get-typography-var(-$i);
-    font-weight: if($i == 1, map.get($font-weight-map, font-normal), map.get($font-weight-map, font-light));
+    $weight: font-light;
+    @if $i == 1 {
+      $weight: font-normal;
+    }
+    font-weight: map.get($font-weight-map, $weight);
     line-height: calc(get-typography-var(-$i) + var(--fx-xs));
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "@microphi/workos",
   "version": "0.1.0",
-  "description": "WorkOS AuthKit for APIs and Angular apps: verify access tokens, sign in from the browser, and a fake WorkOS for tests and local dev",
+  "description": "WorkOS AuthKit for APIs and browser apps: verify access tokens, a framework-free browser session with an Angular layer, and a fake WorkOS for tests and local dev",
   "type": "module",
   "module": "lib/esm/index.js",
   "typings": "lib/esm/index.d.ts",
@@ -9,6 +9,10 @@
     ".": {
       "types": "./lib/esm/index.d.ts",
       "import": "./lib/esm/index.js"
+    },
+    "./browser": {
+      "types": "./lib/esm/browser.d.ts",
+      "import": "./lib/esm/browser.js"
     },
     "./angular": {
       "types": "./lib/esm/angular.d.ts",

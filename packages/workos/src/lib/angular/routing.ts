@@ -2,7 +2,8 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { EnvironmentProviders, inject, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { from, switchMap } from 'rxjs';
-import { AuthKit, AUTHKIT_OPTIONS, AuthKitOptions } from './authkit.js';
+import { AUTHKIT_DEFAULTS, type AuthKitOptions } from '../browser/authkit-session.js';
+import { AuthKit, AUTHKIT_OPTIONS } from './authkit.js';
 
 /**
  * AuthKit for the app: the `AuthKit` session, started before the first
@@ -14,7 +15,7 @@ export function provideAuthKit(options: Partial<AuthKitOptions> = {}): Environme
   return makeEnvironmentProviders([
     {
       provide: AUTHKIT_OPTIONS,
-      useValue: { configUrl: '/api/config', callbackPath: '/callback', apiPrefix: '/api/', devMode: true, ...options },
+      useValue: { ...AUTHKIT_DEFAULTS, ...options },
     },
     // A factory, not a class provider: the package is built by tsc, with no Angular compiler metadata.
     { provide: AuthKit, useFactory: () => new AuthKit() },
@@ -24,11 +25,11 @@ export function provideAuthKit(options: Partial<AuthKitOptions> = {}): Environme
 
 /** Adds the access token to the app's own API calls only: relative `apiPrefix` URLs, the config aside. */
 export const authKitInterceptor: HttpInterceptorFn = (req, next) => {
-  const { apiPrefix, configUrl } = inject(AUTHKIT_OPTIONS);
-  if (!req.url.startsWith(apiPrefix) || req.url === configUrl) {
+  const auth = inject(AuthKit);
+  if (!auth.session.authorizes(req.url)) {
     return next(req);
   }
-  return from(inject(AuthKit).accessToken()).pipe(
+  return from(auth.accessToken()).pipe(
     switchMap((token) => next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req)),
   );
 };

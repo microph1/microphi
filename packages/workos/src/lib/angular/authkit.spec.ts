@@ -11,7 +11,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { firstValueFrom } from 'rxjs';
 import type { createClient, User } from '@workos-inc/authkit-js';
 
-import { AuthKit, CREATE_AUTHKIT_CLIENT, safeReturnTo } from './authkit.js';
+import { AuthKit, CREATE_AUTHKIT_CLIENT } from './authkit.js';
 import { authKitCallback, authKitInterceptor, provideAuthKit, signedIn } from './routing.js';
 
 type Options = NonNullable<Parameters<typeof createClient>[1]>;
@@ -117,13 +117,12 @@ describe('AuthKit', () => {
   });
 
   it('signs in with the current page as return target, and out', async () => {
-    const { auth, fake } = setup(null);
+    const { auth, fake } = setup(alice);
     await init(auth, { workosClientId: 'client_123' });
 
     await auth.signIn('/tests');
     expect(fake.signIn).toHaveBeenCalledWith({ state: { returnTo: '/tests' } });
 
-    auth.user.set(alice);
     auth.signOut();
     expect(auth.signedIn()).toBe(false);
     expect(fake.signOut).toHaveBeenCalledWith({ returnTo: location.origin });
@@ -171,15 +170,6 @@ describe('AuthKit', () => {
       req.flush([]);
       await api;
     });
-  });
-});
-
-describe('safeReturnTo', () => {
-  it('accepts same-origin paths and rejects everything else', () => {
-    expect(safeReturnTo('/tests?q=1')).toBe('/tests?q=1');
-    for (const bad of ['https://evil.example', '//evil.example', 'javascript:alert(1)', '/callback?code=x', 42, undefined]) {
-      expect(safeReturnTo(bad)).toBe('/');
-    }
   });
 });
 

@@ -112,7 +112,8 @@ import { bands } from './shared.styles';
             <p class="body">{{ pkg.body }}</p>
             <pre [innerHTML]="pkg.code"></pre>
             <div class="links">
-              <a [href]="pkg.docs">docs →</a>
+              <a [href]="pkg.docs">read more →</a>
+              <a [href]="pkg.source" rel="external">source →</a>
               <a [href]="pkg.npm" rel="external">npm →</a>
             </div>
           </article>
@@ -131,7 +132,8 @@ npm i @microphi/endpoint @microphi/sql`);
     packages: layer.packages.map((pkg) => ({
       ...pkg,
       code: highlight(pkg.code),
-      docs: pkg.home ?? `${GITHUB}/${pkg.name.replace('@microphi/', '')}#readme`,
+      docs: pkg.home ?? `/stack/${pkg.name.replace('@microphi/', '')}`,
+      source: `${GITHUB}/${pkg.name.replace('@microphi/', '')}#readme`,
       npm: `https://www.npmjs.com/package/${pkg.name}`,
     })),
   }));

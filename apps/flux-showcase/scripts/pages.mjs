@@ -50,6 +50,33 @@ export const PAGES = [
     title: 'The microphi stack — flux',
     description: 'flux is one part of microphi: dependency injection, an RxJS store, API endpoints for Lambda, Express and Workers, SQLite storage, fluid SCSS utilities and more, on one container.',
   },
+  ...[
+    ['styles', 'Flex-first, fluid SCSS utilities on a Utopia scale: fx- classes for flex and grid layout, spacing and type that grow with the viewport.'],
+    ['di', 'Dependency injection for TypeScript: injectable singletons, abstract tokens, cycle detection with the path, @Before / @After / @Cache aspects and a TestBed with Mocked.'],
+    ['store', 'State management in pure RxJS: effects and reducers as decorated methods, typed dispatch, loading states, a concurrency strategy per action and testable time.'],
+    ['list', 'An ordered list with lookup by id: a Map plus an array of ids, upsert / append / prepend semantics and an operations$ stream.'],
+    ['debug', 'Namespaced debug logging switched on by DEBUG or localStorage.debug, with per-namespace colours, timings and a hook to ship logs anywhere.'],
+    ['endpoint', 'One decorated API class served on AWS Lambda, Express, Cloudflare Workers or as MCP tools, with Standard Schema validation and serverless.yml generated from its metadata.'],
+    ['sql', 'SQLite storage from decorated entities over node:sqlite, libSQL / Turso or Cloudflare D1, with the driver injected, atomic upserts and migrations.'],
+    ['json-db', 'A file-based JSON database with full-text search through minisearch: documents you can read and commit, and no server to run.'],
+  ].map(([slug, description]) => ({
+    path: `/stack/${slug}`,
+    out: `stack/${slug}/index.html`,
+    title: `@microphi/${slug} — microphi`,
+    description,
+  })),
+  {
+    path: '/guides/ssr',
+    out: 'guides/ssr/index.html',
+    title: 'Prerendering and hydration — flux',
+    description: 'Render flux components to Declarative Shadow DOM so pages paint and index before any script, then hydrate: the client adopts the markup, keeping animations, focus and scroll.',
+  },
+  {
+    path: '/guides/this-site',
+    out: 'guides/this-site/index.html',
+    title: 'How this site is built — flux',
+    description: 'www.microphi.io is a flux app: lazy routes, prerendered pages hydrated on the client, S3 and CloudFront, end-to-end tests against the production edge function, and light OpenTelemetry.',
+  },
   {
     // the `**` route; CloudFront serves it with a 404 status for any path not listed here
     path: '/404',

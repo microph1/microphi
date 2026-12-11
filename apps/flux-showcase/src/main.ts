@@ -31,6 +31,8 @@ const playgroundPage = () => import('./playground/site-playground.component').th
 const agentsPage = () => import('./components/site-agents.component').then((m) => m.SiteAgents);
 // the rest of microphi, package by package
 const stackPage = () => import('./components/site-stack.component').then((m) => m.SiteStack);
+// a package of the stack, or a guide, by name: one component, the pages are data
+const docPage = () => import('./components/site-doc.component').then((m) => m.SiteDoc);
 
 @App({
   declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
@@ -41,6 +43,8 @@ const stackPage = () => import('./components/site-stack.component').then((m) => 
     { path: 'playground', loadComponent: playgroundPage },
     { path: 'agents', loadComponent: agentsPage },
     { path: 'stack', loadComponent: stackPage },
+    { path: 'stack/:doc', loadComponent: docPage },
+    { path: 'guides/:doc', loadComponent: docPage },
     { path: '**', component: SiteNotFound },
   ])],
 })

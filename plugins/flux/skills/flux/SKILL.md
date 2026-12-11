@@ -9,6 +9,7 @@ flux looks like Angular and is not: no NgModules, no zones, no `*ngIf` / `@if` /
 
 ## Workflow
 
+0. Starting a new app: run `npm create @microphi/flux <directory>` and build on what it generates, instead of setting up Vite, tsconfig and bootstrap by hand.
 1. Write or change the component following the rules.
 2. Run `flux-check -p tsconfig.json` (the project's `check` script, if it has one) and fix every error it reports; it type-checks each template against its class. If the flux MCP server is available, its `check` tool does the same.
 3. Run the tests (jsdom, pattern below) and fix failures.

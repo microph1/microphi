@@ -21,6 +21,14 @@ In an event handler the property is still the Observable (`(click)="save(user$)"
 
 ## Install
 
+A new app, with Vite, a router, a store and tests already set up ([@microphi/create-flux](../create-flux)):
+
+```sh
+npm create @microphi/flux my-app
+```
+
+Into an existing project:
+
 ```sh
 npm i @microphi/flux @microphi/di rxjs reflect-metadata
 ```

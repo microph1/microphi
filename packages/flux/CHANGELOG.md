@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.2.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.1.0...%40microphi%2Fflux%403.2.0) (2026-12-11)
+
+### Features
+
+* **flux:** read any Observable property as its latest value ([d815227](https://github.com/microph1/microphi/commit/d815227a6f915116ec3c0f257ed71db6ae1daf4e))
+
 # [3.1.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.0.0...%40microphi%2Fflux%403.1.0) (2026-12-10)
 
 ### Bug Fixes

@@ -10,7 +10,7 @@ function prose(text: string): string {
   return escape(text)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, href: string) =>
-      `<a href="${href}"${href.startsWith('/') ? '' : ' rel="external"'}>${label}</a>`);
+      `<a href="${href}"${/^[/#]/.test(href) ? '' : ' rel="external"'}>${label}</a>`);
 }
 
 const code = (sample: string) => sample.trimStart().startsWith('<') ? highlightHtml(sample) : highlight(sample);

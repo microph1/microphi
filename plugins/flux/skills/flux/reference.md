@@ -413,6 +413,7 @@ The rules the test follows:
 - Run `flux-check -p tsconfig.json` (`@microphi/flux-language-service`) to type-check templates; declare pipe types by augmenting `FluxPipes`.
 - Expressions are a JavaScript subset parsed by flux (no `eval`): no arrow functions, `new`, template literals, `typeof` or regex literals. Move anything more complex into a component method or getter. `__proto__`, `constructor` and `prototype` are rejected (`FLUX004`).
 - Re-rendering follows property assignment, tracked through getters and methods too: `this.items = [...this.items, x]` updates every binding that read `items`; `this.items.push(x)` shows up by itself only inside a template event handler. Anywhere else (timer, subscription, service callback) call `markForCheck(this)` after mutating in place. State outside the component (a service) is not tracked either. Only owned properties are watched: initialise every property the template reads (`note: string | undefined = undefined`, not `note?: string`).
+- Streams: hold an Observable as a property (`user$ = EMPTY`, then `this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`) and read `{{ user$ }}` in the template. flux subscribes while the element is connected, unsubscribes when it is removed and swaps the subscription when another Observable is assigned: never `subscribe` by hand to copy values into a property, and never unsubscribe such properties in `fxOnDestroy`. In event handlers `user$` is the Observable itself.
 - Events are `@Output() name = new EventEmitter<T>()`, emitted with `this.name.emit(value)`; never dispatch `CustomEvent`s on the host by hand, or flux-check cannot type them. A parent listens with `(name)="handler($event.detail)"`.
 - Inputs are `@Input()` properties; react to them in `fxOnChanges(changes)`, which receives `{ [input]: { name, oldValue, newValue } }`. Lifecycle: `fxOnInit`, `fxOnViewInit`, `fxOnChanges`, `fxOnDestroy`.
 - Styles in the template are scoped by the shadow DOM; use `registerGlobalStyles(...urls)` for shared CSS.
@@ -571,7 +572,7 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 | `fx-for="user of users; track user.id"` | repeats the element; `user` and `index` are locals |
 | `fx-if="expr"` / `fx-else` | renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise |
 
-Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding a `Subject` reads as its latest value, so `{{ users$ }}` renders the users.
+Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding an Observable (a `Subject`, a store's `select(...)`, any stream) reads as its latest value, so `{{ users$ }}` renders the users: flux subscribes while the element is in the document and unsubscribes when it is removed, so no `subscribe` in `fxOnInit` and no cleanup in `fxOnDestroy`. It can come from the initializer or be assigned later (`this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`); assigning another Observable swaps the subscription. Initialise the property (`user$: Observable<User> = EMPTY`): only owned properties are watched.
 
 ```html
 <ul>
@@ -778,7 +779,7 @@ What is checked:
 | `fx-for="item of items; track expr"` | `items` iterable; `item` and `index: number` typed inside |
 | `fx-if` / `fx-else` | narrows like an `if` (`fx-if="user"` makes `user.name` safe inside) |
 | `value \| pipe:arg` | against `FluxPipes` (below); undeclared pipes take and return anything |
-| `name$` outside handlers | as the Subject's value, as the renderer reads it |
+| `name$` outside handlers | as the Observable's latest value, as the renderer reads it |
 
 Templates reach only the component: `Math` or another global is an error, as it is at run time. Private members are errors too.
 

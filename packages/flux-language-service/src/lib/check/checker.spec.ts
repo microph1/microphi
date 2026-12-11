@@ -15,11 +15,17 @@ export interface FluxPipes {}
 `;
 
 const SUBJECT_STUB = `
-export declare class BehaviorSubject<T> {
+export declare class Observable<T> {
+  subscribe(observer: (value: T) => void): unknown;
+  subscribe(observer: { next(value: T): void }): unknown;
+  forEach(next: (value: T) => void): Promise<void>;
+  pipe<R>(operator: (source: Observable<T>) => Observable<R>): Observable<R>;
+}
+export declare class BehaviorSubject<T> extends Observable<T> {
   constructor(value: T);
   next(value: T): void;
-  subscribe(observer: (value: T) => void): unknown;
 }
+export declare function map<T, R>(project: (value: T) => R): (source: Observable<T>) => Observable<R>;
 `;
 
 const options: ts.CompilerOptions = {
@@ -306,6 +312,17 @@ export class UserCard {
       ))).toEqual([
         `app.component.ts:${TEMPLATE_LINE}:65 Property 'next' does not exist on type 'string'.`,
       ]);
+    });
+
+    it('reads any Observable as its value, as a store select is', () => {
+      const extra = 'import { BehaviorSubject, Observable, map } from \'rx\';';
+      const errors = check(component(
+        '<p>{{ double$.toFixed(1) }} {{ double$.toUpperCase() }}</p>',
+        'double$: Observable<number> = new BehaviorSubject(1).pipe(map((n: number) => n * 2));',
+        extra,
+      ));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('Property \'toUpperCase\' does not exist on type \'number\'.');
     });
   });
 

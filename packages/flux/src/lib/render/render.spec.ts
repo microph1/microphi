@@ -1,7 +1,7 @@
 import { bootstrap } from '@microphi/di';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, map } from 'rxjs';
 import { App } from '../app.decorator';
-import { Component, OnChanges, Changes } from '../component.decorator';
+import { Component, OnChanges, OnInit, Changes } from '../component.decorator';
 import { FluxError } from '../errors';
 import { Input } from '../input.decorator';
 import { ViewChild } from '../decorators/view-child.decorator';
@@ -136,6 +136,30 @@ class RenderObservable {
   name$ = new BehaviorSubject('first');
 }
 
+/** a store-like source: the component holds a derived Observable, not a Subject */
+const counter$ = new BehaviorSubject(1);
+
+@Component({
+  selector: 'render-stream',
+  template: '<p id="double">{{ double$ }}</p>',
+})
+class RenderStream {
+  double$: Observable<number> = counter$.pipe(map((count) => count * 2));
+}
+
+/** the Observable arrives in fxOnInit, where components get their services */
+@Component({
+  selector: 'render-late-stream',
+  template: '<p id="late">{{ value$ ?? "none" }}</p>',
+})
+class RenderLateStream implements OnInit {
+  value$: Observable<number> = EMPTY;
+
+  fxOnInit() {
+    this.value$ = counter$.pipe(map((count) => count * 10));
+  }
+}
+
 interface Task { title: string; done: boolean }
 
 @Component({
@@ -174,7 +198,7 @@ class RenderTracking {
 }
 
 @App({
-  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderTracking],
+  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderStream, RenderLateStream, RenderTracking],
 })
 class RenderApp {}
 
@@ -466,6 +490,57 @@ describe('compiled renderer', () => {
       controller.name$.next('second');
       await settle();
       expect(text(root, '#obs')).toEqual('SECOND');
+    });
+
+    it('reads any Observable as its latest value, not only a Subject', async () => {
+      counter$.next(1);
+      const { root } = await mount<RenderStream>('render-stream');
+      expect(text(root, '#double')).toEqual('2');
+
+      counter$.next(5);
+      await settle();
+      expect(text(root, '#double')).toEqual('10');
+    });
+
+    it('unsubscribes when the element is removed and subscribes again when it is back', async () => {
+      counter$.next(1);
+      const observers = () => (counter$ as unknown as { observers: unknown[] }).observers.length;
+      const before = observers();
+
+      const { element, root } = await mount<RenderStream>('render-stream');
+      expect(observers()).toEqual(before + 1);
+
+      element.remove();
+      expect(observers()).toEqual(before);
+
+      counter$.next(3);
+      document.body.appendChild(element);
+      expect(observers()).toEqual(before + 1);
+      await settle();
+      expect(text(root, '#double')).toEqual('6');
+    });
+
+    it('subscribes an Observable assigned in fxOnInit, and swaps it when another is assigned', async () => {
+      counter$.next(2);
+      const observers = () => (counter$ as unknown as { observers: unknown[] }).observers.length;
+      const before = observers();
+
+      const { element, root, controller } = await mount<RenderLateStream>('render-late-stream');
+      expect(text(root, '#late')).toEqual('20');
+      expect(observers()).toEqual(before + 1);
+
+      const other$ = new BehaviorSubject(7);
+      controller.value$ = other$;
+      await settle();
+      expect(text(root, '#late')).toEqual('7');
+      expect(observers()).toEqual(before);
+
+      other$.next(8);
+      await settle();
+      expect(text(root, '#late')).toEqual('8');
+
+      element.remove();
+      expect(other$.observed).toBe(false);
     });
   });
 

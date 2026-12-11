@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@microphi/di';
 import { Subject } from 'rxjs';
-import { FxComponent, addWatchers } from './add-watcher';
+import { FxComponent, addWatchers, connectStreams, disconnectStreams } from './add-watcher';
 import { start$ } from './app.decorator';
 import { getInputMetadata } from './input.decorator';
 import { EventEmitter, getOutputMetadata } from './output.decorator';
@@ -286,6 +286,9 @@ export function Component(options: ComponentOptions): ClassDecorator {
         this.setAttributeNS('fx', 'fx-component', options.selector);
         this.setAttributeNS('fx', 'fx-id', this.fxId);
 
+        // Observable properties are live while the element is in the document
+        connectStreams(this.controller as unknown as FxComponent);
+
         if (this.initialised) {
           return;
         }
@@ -300,6 +303,7 @@ export function Component(options: ComponentOptions): ClassDecorator {
       }
 
       disconnectedCallback() {
+        disconnectStreams(this.controller as unknown as FxComponent);
         if (hasOnDestroy(this.controller)) {
           this.controller.fxOnDestroy();
         }

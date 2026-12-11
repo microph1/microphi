@@ -110,7 +110,7 @@ import { BehaviorSubject } from 'rxjs';
   style: css\`
     time { font: 600 3em monospace; color: #00e5ff; text-shadow: 0 0 12px #00e5ff; }
   \`,
-  // a Subject reads as its latest value in templates
+  // an Observable reads as its latest value in templates
   template: html\`<time>{{ now$ }}</time>\`,
 })
 class NeonClock implements OnDestroy {

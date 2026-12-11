@@ -512,7 +512,7 @@ function inspect(host: Host): ComponentInfo {
       if (typeof value === 'function') {
         return summarise(value);
       }
-      // a Subject's latest value is kept by flux in `<name>$$`
+      // an Observable's latest value is kept by flux in `<name>$$`
       if (value && typeof (value as any).subscribe === 'function' && `${key}$$` in controller) {
         return { $type: className(value as object), value: summarise(controller[`${key}$$`], STATE_LIMITS) };
       }

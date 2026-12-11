@@ -50,7 +50,7 @@ this.tasks = [...this.tasks, task];`,
   },
   {
     title: 'RxJS built in',
-    body: 'A Subject in a template reads as its latest value. Effects, stores and streams from @microphi/store fit straight in.',
+    body: 'Any Observable in a template reads as its latest value, subscribed while the component is on the page and unsubscribed when it leaves. A store\'s select() fits straight in.',
     code: `now$ = new BehaviorSubject(Date.now());
 
 // template: the clock ticks, nothing else re-renders

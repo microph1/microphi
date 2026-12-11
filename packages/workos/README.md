@@ -1,6 +1,6 @@
 # @microphi/workos
 
-WorkOS AuthKit, both ends, plus a fake WorkOS for tests and local dev.
+WorkOS AuthKit, both ends: token verification for APIs, a framework-free browser session with an Angular layer on top, and a fake WorkOS for tests and local dev.
 
 ```sh
 npm install @microphi/workos
@@ -9,7 +9,8 @@ npm install @microphi/workos
 | Entry | For | |
 |---|---|---|
 | `@microphi/workos` | APIs (Node, Lambda, Workers) | `WorkosVerifier`: verify access tokens, resolve the caller's email |
-| `@microphi/workos/angular` | Angular ≥ 19 apps | `provideAuthKit`, `AuthKit` (signals), `authKitInterceptor`, `signedIn`, `authKitCallback` |
+| `@microphi/workos/browser` | any browser app (flux, vanilla, …) | `AuthKitSession`: sign-in, `user$`/`signedIn$`/`available$`, `accessToken()`, an authenticated `fetch` |
+| `@microphi/workos/angular` | Angular ≥ 19 apps | the same session as signals: `provideAuthKit`, `AuthKit`, `authKitInterceptor`, `signedIn`, `authKitCallback` |
 | `@microphi/workos/testing` | tests, local dev | `TestIssuer` (signs tokens, serves the JWKS and users API), `fakeAuthKit` (AuthKit client without WorkOS) |
 
 ESM only.
@@ -40,7 +41,50 @@ catch (e) { throw e instanceof WorkosAuthError ? new HttpError(e.status, e.messa
 `requireIdentity` reads an `email` claim when a WorkOS JWT template adds one;
 otherwise it asks the WorkOS users API (with `apiKey`) once per user per process.
 
+## Browser
+
+`AuthKitSession` is the whole browser client, with no UI framework and no DI:
+state is RxJS, each app wires it its own way.
+
+```ts
+import { AuthKitSession } from '@microphi/workos/browser';
+
+export const auth = new AuthKitSession();   // { configUrl: '/api/config', callbackPath: '/callback', apiPrefix: '/api/', devMode: true }
+await auth.init();                          // before the first navigation: on the callback URL it completes the sign-in
+
+auth.user$; auth.signedIn$; auth.available$;   // Observables; auth.user / signedIn / available are snapshots
+await auth.fetch('/api/tests');                // the access token goes to relative apiPrefix URLs only
+auth.signIn(returnTo?); auth.signOut(); await auth.accessToken();
+```
+
+With flux, a component property holding an Observable renders its latest
+value, so the session goes straight into a template:
+
+```ts
+@Component({ selector: 'app-user', template: `<span fx-if="signedIn$">{{ user$?.email }}</span>` })
+export class AppUser {
+  user$ = auth.user$;
+  signedIn$ = auth.signedIn$;
+}
+```
+
+and the guards are plain functions of the snapshots:
+
+```ts
+const signedIn: CanActivate = (to) => {
+  if (!auth.signedIn && auth.available) void auth.signIn(to.path);
+  return auth.signedIn;
+};
+routes = [
+  { path: 'callback', canActivate: [() => auth.returnTo] },   // the code exchange happened in init()
+  { path: 'admin', canActivate: [signedIn], loadComponent: ... },
+];
+```
+
 ## Angular
+
+`AuthKit` wraps an `AuthKitSession` (as `auth.session`): the same state as
+signals, the config read through `HttpClient`.
 
 ```ts
 // app.config.ts
@@ -85,7 +129,7 @@ the issuer and answer the config with `fake`:
 { "workosClientId": "fake", "fake": { "tokenUrl": "/api/dev/auth/token", "users": [{ "id": "user_alice", "email": "alice@example.com", "firstName": "Alice" }] } }
 ```
 
-`AuthKit` then loads `fakeAuthKit` instead of the real client (a lazy chunk):
+`AuthKitSession` (and so `AuthKit`) then loads `fakeAuthKit` instead of the real client (a lazy chunk):
 signing in prompts for a user, and tokens come from the issuer, so the API
 verifies them as it would WorkOS's. Switch user from a script by writing
 `{ id, email }` to `localStorage['fake-authkit-user']` and reloading. Never

@@ -1,39 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, InjectionToken, signal } from '@angular/core';
+import { computed, DestroyRef, inject, InjectionToken, signal } from '@angular/core';
 import { createClient, type User } from '@workos-inc/authkit-js';
 import { catchError, firstValueFrom, of } from 'rxjs';
-import type { FakeUser } from '../testing/fake-authkit.js';
-
-/** What the API serves at `configUrl`: public values only. */
-export interface AuthKitPublicConfig {
-  workosClientId: string | null;
-  /**
-   * Local dev only: sign in as made-up users, with tokens from a `TestIssuer`
-   * at `tokenUrl`, instead of WorkOS. The real client is never loaded then.
-   */
-  fake?: { tokenUrl: string; users?: FakeUser[] } | null;
-}
-
-export interface AuthKitOptions {
-  /** Default `/api/config`. */
-  configUrl: string;
-  /** Where AuthKit sends the browser back; route it to `authKitCallback`. Default `/callback`. */
-  callbackPath: string;
-  /** Requests under it get the access token; nothing else does. Default `/api/`. */
-  apiPrefix: string;
-  /**
-   * Keep the refresh token in localStorage. Needed without a WorkOS custom
-   * auth domain, the only way to get the HttpOnly-cookie session. Default true.
-   */
-  devMode: boolean;
-}
+import { AUTHKIT_DEFAULTS, AuthKitSession, type AuthKitOptions, type AuthKitPublicConfig } from '../browser/authkit-session.js';
 
 export const AUTHKIT_OPTIONS = new InjectionToken<AuthKitOptions>('AuthKitOptions', {
   providedIn: 'root',
-  factory: () => ({ configUrl: '/api/config', callbackPath: '/callback', apiPrefix: '/api/', devMode: true }),
+  factory: () => ({ ...AUTHKIT_DEFAULTS }),
 });
-
-type AuthKitClient = Awaited<ReturnType<typeof createClient>>;
 
 /** How the AuthKit client is made; tests provide a fake. */
 export const CREATE_AUTHKIT_CLIENT = new InjectionToken<typeof createClient>('createAuthKitClient', {
@@ -42,93 +16,60 @@ export const CREATE_AUTHKIT_CLIENT = new InjectionToken<typeof createClient>('cr
 });
 
 /**
- * Sign-in through WorkOS AuthKit, entirely in the browser (PKCE): no server
- * session, the API only verifies the access tokens this hands out.
+ * `AuthKitSession` for Angular: the same session, with its state as signals
+ * and the config read through `HttpClient`.
  *
- * Inert when the API has no WorkOS client id: the app runs signed out.
  * Provided by `provideAuthKit()`; `inject(AuthKit)` anywhere.
  */
 export class AuthKit {
-  private readonly http = inject(HttpClient);
-  private readonly create = inject(CREATE_AUTHKIT_CLIENT);
-  private readonly options = inject(AUTHKIT_OPTIONS);
-  private client?: AuthKitClient;
+  /** The framework-free session underneath, for code shared with non-Angular UIs. */
+  readonly session: AuthKitSession;
 
+  private readonly _user = signal<User | null>(null);
   /** The signed-in user, or null. */
-  readonly user = signal<User | null>(null);
+  readonly user = this._user.asReadonly();
   readonly signedIn = computed(() => this.user() !== null);
+  private readonly _available = signal(false);
   /** Whether sign-in is possible here at all. */
-  readonly available = signal(false);
+  readonly available = this._available.asReadonly();
+
+  constructor() {
+    const http = inject(HttpClient);
+    const options = inject(AUTHKIT_OPTIONS);
+    this.session = new AuthKitSession({
+      ...options,
+      createClient: inject(CREATE_AUTHKIT_CLIENT),
+      loadConfig: () => firstValueFrom(http.get<AuthKitPublicConfig>(options.configUrl).pipe(catchError(() => of(null)))),
+    });
+    const user = this.session.user$.subscribe((value) => this._user.set(value));
+    const available = this.session.available$.subscribe((value) => this._available.set(value));
+    inject(DestroyRef).onDestroy(() => {
+      user.unsubscribe();
+      available.unsubscribe();
+    });
+  }
 
   /** Where to go after the callback; set by AuthKit's redirect callback. */
-  returnTo = '/';
+  get returnTo(): string {
+    return this.session.returnTo;
+  }
 
-  /**
-   * Runs once at startup (an app initializer). On the callback URL, AuthKit
-   * exchanges the code for tokens while creating the client.
-   */
-  async init(): Promise<void> {
-    const config = await firstValueFrom(
-      this.http.get<AuthKitPublicConfig>(this.options.configUrl).pipe(catchError(() => of(null))),
-    );
-    if (!config?.workosClientId) {
-      return;
-    }
-
-    const create = config.fake
-      ? (await import('../testing/fake-authkit.js')).fakeAuthKit(config.fake) as unknown as typeof createClient
-      : this.create;
-
-    try {
-      this.client = await create(config.workosClientId, {
-        redirectUri: `${location.origin}${this.options.callbackPath}`,
-        devMode: this.options.devMode,
-        onRedirectCallback: ({ state }) => {
-          this.returnTo = safeReturnTo(state?.['returnTo'], this.options.callbackPath);
-        },
-        onRefreshFailure: () => this.user.set(null),
-      });
-    } catch (e) {
-      console.error('WorkOS AuthKit failed to start; continuing signed out', e);
-      return;
-    }
-
-    this.available.set(true);
-    this.user.set(this.client.getUser());
+  /** Runs once at startup (an app initializer). */
+  init(): Promise<void> {
+    return this.session.init();
   }
 
   /** Off to the WorkOS sign-in page; comes back to `returnTo` (default: the current page). */
-  signIn(returnTo = location.pathname + location.search): Promise<void> {
-    return this.client?.signIn({ state: { returnTo } }) ?? Promise.resolve();
+  signIn(returnTo?: string): Promise<void> {
+    return this.session.signIn(returnTo);
   }
 
   signOut(): void {
-    this.user.set(null);
-    this.client?.signOut({ returnTo: location.origin });
+    this.session.signOut();
   }
 
   /** A fresh access token for the API, or undefined when signed out. */
-  async accessToken(): Promise<string | undefined> {
-    if (!this.client || !this.user()) {
-      return undefined;
-    }
-    try {
-      return await this.client.getAccessToken();
-    } catch {
-      // The session is gone (refresh token revoked or expired).
-      this.user.set(null);
-      return undefined;
-    }
+  accessToken(): Promise<string | undefined> {
+    return this.session.accessToken();
   }
-}
-
-/**
- * `state` comes back through the URL unprotected: only accept a same-origin
- * path, so a crafted link can't redirect off-site after sign-in.
- */
-export function safeReturnTo(value: unknown, callbackPath = '/callback'): string {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith(callbackPath)) {
-    return '/';
-  }
-  return value;
 }

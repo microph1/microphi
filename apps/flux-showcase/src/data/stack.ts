@@ -112,7 +112,7 @@ d('loading', { track: 42 });`,
     id: 'server',
     kicker: 'On the server',
     title: 'APIs and storage',
-    intro: 'Endpoints that deploy to Lambda, Express or a Worker, storage from SQLite to a folder of JSON files, and authentication.',
+    intro: 'Endpoints that deploy to Lambda, Express or a Worker, and storage from SQLite to a folder of JSON files.',
     packages: [
       {
         name: '@microphi/endpoint',
@@ -151,16 +151,6 @@ export class Library extends SqliteStorage {}`,
 
 await users.upsert({ id: '1', name: 'superman' });
 await users.get('1');`,
-      },
-      {
-        name: '@microphi/workos',
-        tagline: 'WorkOS AuthKit for APIs and apps',
-        body: 'Verify access tokens in an API, sign in from the browser, and a fake WorkOS for tests.',
-        code: `const auth = new WorkosVerifier({ clientId });
-
-// 401 when anonymous or invalid
-const userId = await auth.requireUser(
-  request.headers.get('authorization'));`,
       },
     ],
   },

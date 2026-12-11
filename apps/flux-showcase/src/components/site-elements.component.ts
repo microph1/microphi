@@ -98,6 +98,9 @@ function* walk(root: Element | ShadowRoot): Generator<Element> {
       list-style: none;
       columns: 2;
       column-gap: 24px;
+      /* the count fills in after the page renders: hold its height (seven rows of 25px) so the sections below don't shift under a scroll to them */
+      min-height: calc(7 * 25px + 24px);
+      box-sizing: border-box;
     }
 
     .readout li {

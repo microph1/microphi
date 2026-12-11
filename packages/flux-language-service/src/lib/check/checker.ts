@@ -24,8 +24,8 @@ declare global {
   /** an event on a flux component that is not one of its @Outputs must be a DOM event */
   function __flux_dom_event<K extends string, Message extends string>(name: K, ok: K extends keyof HTMLElementEventMap ? true : Message): void;
 
-  /** a Subject reads as its latest value in templates */
-  function __flux_unwrap<T>(value: T): T extends { subscribe(...args: any[]): unknown; next(value: infer U): unknown } ? U : T;
+  /** an Observable (a Subject, a store select, any stream) reads as its latest value in templates; forEach has a single signature to infer from, subscribe has overloads */
+  function __flux_unwrap<T>(value: T): T extends { subscribe(...args: any[]): unknown; forEach(next: (value: infer U) => void, ...rest: any[]): unknown } ? U : T;
 
   /** pipes declared in FluxPipes are typed; others take and return anything */
   function __flux_pipe<K extends string>(name: K): K extends keyof FluxPipes ? FluxPipes[K] : (...args: any[]) => any;

@@ -89,7 +89,7 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 | `fx-for="user of users; track user.id"` | repeats the element; `user` and `index` are locals |
 | `fx-if="expr"` / `fx-else` | renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise |
 
-Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding a `Subject` reads as its latest value, so `{{ users$ }}` renders the users.
+Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding an Observable (a `Subject`, a store's `select(...)`, any stream) reads as its latest value, so `{{ users$ }}` renders the users: flux subscribes while the element is in the document and unsubscribes when it is removed, so no `subscribe` in `fxOnInit` and no cleanup in `fxOnDestroy`. It can come from the initializer or be assigned later (`this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`); assigning another Observable swaps the subscription. Initialise the property (`user$: Observable<User> = EMPTY`): only owned properties are watched.
 
 ```html
 <ul>

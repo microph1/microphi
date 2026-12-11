@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Subject } from 'rxjs';
+import { isObservable } from 'rxjs';
 import { FluxError } from '../errors';
 import { CompiledExpression, Locals } from '../expression/expression';
 import { getViewChildMetadata } from '../decorators/view-child.decorator';
@@ -135,23 +135,22 @@ function readsOf(expressions: (CompiledExpression | undefined)[]): Set<string> {
 }
 
 /**
- * Evaluates a non-event expression for a view. A name the component holds as a
- * Subject reads as its latest value (the `name$$` that addWatchers maintains),
- * so `{{ users$ }}` renders the users.
+ * Evaluates a non-event expression for a view. A name the component holds as
+ * an Observable (a Subject, a store's select, any stream) reads as its latest
+ * value, the `name$$` that addWatchers maintains, so `{{ users$ }}` renders the
+ * users. Checked on every evaluation: a property can be assigned an Observable
+ * after the view was built (in fxOnInit, or later).
  */
 function evaluator(expression: CompiledExpression, view: View): () => unknown {
   const controller = view.host.controller;
-  const unwrapped = [...expression.reads].filter((name) => controller?.[name] instanceof Subject);
-
-  if (unwrapped.length === 0) {
-    return () => expression.evaluate(controller, view.locals);
-  }
+  const names = [...expression.reads];
 
   return () => {
-    const locals: Locals = { ...view.locals };
-    for (const name of unwrapped) {
-      if (!(view.locals && Object.prototype.hasOwnProperty.call(view.locals, name))) {
-        locals[name] = controller[`${name}$$`];
+    let locals = view.locals;
+    for (const name of names) {
+      if (isObservable(controller?.[name]) && !(view.locals && Object.prototype.hasOwnProperty.call(view.locals, name))) {
+        locals = locals === view.locals ? { ...view.locals } : locals;
+        (locals as Locals)[name] = controller[`${name}$$`];
       }
     }
     return expression.evaluate(controller, locals);

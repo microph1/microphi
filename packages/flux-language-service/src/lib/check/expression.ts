@@ -7,7 +7,7 @@ import { Emitter } from './emitter';
  *
  * - a root name that is not a local reads the component: `user.name` becomes
  *   `__ctx.user.name`
- * - outside event handlers, a root name ending in `$` reads the Subject's
+ * - outside event handlers, a root name ending in `$` reads the Observable's
  *   latest value, as the renderer does: `__flux_unwrap(__ctx.users$)`
  * - `value | name:a:b` becomes `__flux_pipe('name')(value, a, b)`
  * - `{ a }` becomes `{ a: __ctx.a }`
@@ -25,7 +25,7 @@ interface Token {
 export interface ExpressionScope {
   /** names declared by fx-for rows (and `$event` in handlers) */
   isLocal(name: string): boolean;
-  /** read Subjects (`name$`) as their value: true except in event handlers */
+  /** read Observables (`name$`) as their value: true except in event handlers */
   unwrap: boolean;
 }
 

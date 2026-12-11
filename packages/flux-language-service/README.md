@@ -30,7 +30,7 @@ What is checked:
 | `fx-for="item of items; track expr"` | `items` iterable; `item` and `index: number` typed inside |
 | `fx-if` / `fx-else` | narrows like an `if` (`fx-if="user"` makes `user.name` safe inside) |
 | `value \| pipe:arg` | against `FluxPipes` (below); undeclared pipes take and return anything |
-| `name$` outside handlers | as the Subject's value, as the renderer reads it |
+| `name$` outside handlers | as the Observable's latest value, as the renderer reads it |
 
 Templates reach only the component: `Math` or another global is an error, as it is at run time. Private members are errors too.
 

@@ -191,6 +191,30 @@ The router shows one routed component in one outlet; nested routes and named out
 
 Fix: keep a single `<router-outlet>`, usually in the app's shell component.
 
+## FLUX026
+
+**A route's `canActivate` is not a list of functions.**
+
+Thrown when the router is created. `canActivate` takes guard functions, checked in order: `canActivate: [authGuard]`, not `canActivate: authGuard` or a class.
+
+Fix: pass an array of functions `(route: ActivatedRoute) => boolean | string | Promise<...> | Observable<...>`.
+
+## FLUX027
+
+**A route guard threw.**
+
+A `canActivate` guard threw, rejected, or its Observable errored. The navigation is cancelled as if the guard returned `false`. Reported with `console.error`, not thrown.
+
+Fix: handle the failure in the guard and return `false` or a redirect path such as `'/login'`.
+
+## FLUX028
+
+**Route guards redirected too many times in a row.**
+
+Guards redirected 10 navigations in a row, typically a guard on the redirect target that redirects back (`/login` guarded by the guard that sends to `/login`). The router stops there and reports it with `console.error`.
+
+Fix: let the redirect target through, e.g. leave `canActivate` off the login route.
+
 ## FLUX030
 
 **A devtools call names no component on the page.**

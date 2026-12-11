@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable, ProviderDefinition, injector } from '@microphi/di';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, firstValueFrom, isObservable } from 'rxjs';
 import { start$ } from '../app.decorator';
 import { getComponentMetadata } from '../component.decorator';
 import { reportError } from '../devtools-hook';
@@ -18,7 +18,22 @@ export interface Route {
   component?: ComponentType;
   /** or a component defined on first visit: `() => import('./docs.page').then((m) => m.DocsPage)` */
   loadComponent?: () => Promise<ComponentType>;
+  /**
+   * Guards checked in order before the route is shown (and before
+   * `loadComponent`): the first that does not answer `true` decides. `false`
+   * cancels the navigation, a path redirects to it.
+   */
+  canActivate?: CanActivate[];
 }
+
+/** `true` lets the navigation through, `false` cancels it, a path (`'/login'`) redirects to it */
+export type GuardResult = boolean | string;
+
+/**
+ * A route guard: gets the route about to be shown (params, query) and may use
+ * `injector(Service)`. An Observable answers with its first value.
+ */
+export type CanActivate = (route: ActivatedRoute) => GuardResult | Promise<GuardResult> | Observable<GuardResult>;
 
 export type Routes = Route[];
 
@@ -72,6 +87,8 @@ interface Resolved {
 
 const OUTLET = 'router-outlet';
 const SCHEME = /^[a-z][a-z\d+.-]*:/i;
+/** guard redirects followed in a row before the router gives up (FLUX028) */
+const MAX_REDIRECTS = 10;
 
 function normaliseBase(base: string): string {
   const trimmed = base.replace(/\/+$/, '');
@@ -132,6 +149,9 @@ export class Router {
       if (route.component) {
         assertComponent(route, route.component);
       }
+      if (route.canActivate !== undefined && (!Array.isArray(route.canActivate) || route.canActivate.some((guard) => typeof guard !== 'function'))) {
+        throw new FluxError('FLUX026', `route "${route.path}": canActivate must be an array of guard functions, e.g. \`canActivate: [authGuard]\`.`);
+      }
       return { route, compiled: compilePath(route.path) };
     });
 
@@ -156,7 +176,8 @@ export class Router {
    * Navigates to an app path (`/users/42?tab=posts#bio`, relative to the
    * base), a fragment or query of the current page (`#bio`, `?tab=posts`), or
    * an absolute URL inside the app. Resolves to `true` once the component is
-   * shown, `false` if the navigation was superseded or nothing could be shown.
+   * shown (after a guard redirect: once the redirect target is), `false` if the
+   * navigation was superseded, a guard refused it or nothing could be shown.
    */
   navigate(url: string, options: NavigateOptions = {}): Promise<boolean> {
     return this.go(this.resolveUrl(url), options.replace ? 'replace' : 'push');
@@ -283,15 +304,10 @@ export class Router {
     };
   }
 
-  private async go(url: URL, mode: Mode): Promise<boolean> {
-    if (mode === 'push' || mode === 'replace') {
-      if (url.href !== location.href) {
-        history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', url.href);
-      }
-    }
-
+  private async go(url: URL, mode: Mode, redirects = 0): Promise<boolean> {
     const page = `${url.pathname}${url.search}`;
     if (mode !== 'initial' && page === this.page) {
+      this.record(url, mode);
       // only the fragment changed: nothing to render
       clearTimeout(this.fragmentTimer);
       const previous = this.current$.value;
@@ -305,17 +321,36 @@ export class Router {
       }
       return this.resolved !== null;
     }
-    this.page = page;
 
-    return this.render(url, mode);
+    return this.render(url, mode, redirects);
   }
 
-  private async render(url: URL, mode: Mode): Promise<boolean> {
+  /** writes a push or replace navigation into the history; the browser already moved for pop */
+  private record(url: URL, mode: Mode): void {
+    if ((mode === 'push' || mode === 'replace') && url.href !== location.href) {
+      history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', url.href);
+    }
+  }
+
+  private async render(url: URL, mode: Mode, redirects: number): Promise<boolean> {
     const id = ++this.navigationId;
     clearTimeout(this.fragmentTimer);
 
     const match = this.find(url);
     const activated = this.activate(url, match);
+
+    if (match?.entry.route.canActivate?.length) {
+      const verdict = await this.check(match.entry.route, activated, id);
+      if (id !== this.navigationId) {
+        return false;
+      }
+      if (verdict !== true) {
+        return this.refuse(verdict, mode, activated, redirects);
+      }
+    }
+
+    this.record(url, mode);
+    this.page = `${url.pathname}${url.search}`;
 
     if (!match) {
       if (this.appPath(url) !== null) {
@@ -351,6 +386,61 @@ export class Router {
     }
 
     return true;
+  }
+
+  /** runs the route's guards in order: `true` when all pass, else the first other answer */
+  private async check(route: Route, activated: ActivatedRoute, id: number): Promise<GuardResult> {
+    // the initial navigation starts while the Router itself is being constructed:
+    // run guards after that, so their injector(...) calls see a finished container
+    await Promise.resolve();
+
+    for (const guard of route.canActivate!) {
+      if (id !== this.navigationId) {
+        return false;
+      }
+      let verdict: GuardResult;
+      try {
+        const answer = guard(activated);
+        verdict = isObservable(answer) ? await firstValueFrom(answer, { defaultValue: false }) : await answer;
+      } catch (error: any) {
+        reportError(new FluxError('FLUX027', `route "${route.path}": a canActivate guard threw (${error?.message ?? error}), so the navigation was cancelled; return false or a redirect path instead.`));
+        return false;
+      }
+      if (verdict !== true) {
+        return typeof verdict === 'string' ? verdict : false;
+      }
+    }
+    return true;
+  }
+
+  /** a guard said no: redirect, or stay on the page shown */
+  private async refuse(verdict: GuardResult, mode: Mode, activated: ActivatedRoute, redirects: number): Promise<boolean> {
+    if (typeof verdict === 'string') {
+      if (redirects >= MAX_REDIRECTS) {
+        reportError(new FluxError('FLUX028', `guards redirected ${MAX_REDIRECTS} times in a row, last to "${verdict}"; a guard probably redirects to a route that redirects back. Let the redirect target through.`));
+        return false;
+      }
+      let target: URL;
+      try {
+        target = this.resolveUrl(verdict);
+      } catch (error) {
+        reportError(error);
+        return false;
+      }
+      // the refused URL never enters the history: a link's redirect is pushed in
+      // its place, any other navigation's redirect replaces the current entry
+      return this.go(target, mode === 'push' ? 'push' : 'replace', redirects + 1);
+    }
+
+    if (mode === 'pop' && this.page) {
+      // the browser already moved to the refused entry: show the page's URL again
+      const fragment = this.current$.value.fragment;
+      history.replaceState(null, '', `${this.page}${fragment ? `#${fragment}` : ''}`);
+    } else if (!this.resolved) {
+      // nothing is shown (the first navigation was refused): no route is active
+      this.current$.next({ ...activated, route: null, params: {} });
+    }
+    return false;
   }
 
   private load(entry: Entry): Promise<ComponentType | null> {

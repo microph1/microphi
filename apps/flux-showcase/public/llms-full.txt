@@ -433,6 +433,7 @@ Tests run in jsdom (jest-environment-jsdom). Components render only once every c
 
 - Provide it with `@App({ providers: [provideRouter(routes, { base? })] })` and put one `<router-outlet>` in the shell's template. Never add listeners for `click`/`popstate`/`hashchange` or call `history.pushState` by hand for in-app navigation: links and `injector(Router).navigate('/path')` do it.
 - Routes: `{ path: 'users/:id', component: UserPage }`, `{ path: 'x', loadComponent: () => import('./x.page').then((m) => m.XPage) }` (resolve to the class, not the module), `{ path: '**', component: NotFoundPage }` last. First match wins.
+- Guards: put access checks in `canActivate: [guard]` on the route, never in a shell that watches `route$` and redirects (the page would already be routed and initialised). A guard returns `true`, `false` or a redirect path (`'/login'`), directly, as a Promise or as an Observable; it may call `injector(Service)`. Leave the guard off its redirect target, or guards loop (`FLUX028`).
 - A routed component gets `:params` and query params as `@Input()`s with the same name (strings, or `undefined` when absent); react in `fxOnChanges`, since the instance is reused when only params change. Anything else is on `injector(Router).route` / `route$`.
 - `#id` links work across shadow roots through the router; to find such an element yourself use `findById(id)`, not `document.getElementById`.
 - Tests: `TestBed.configure({ providers: [provideRouter(routes)] })`, set the URL first with `history.replaceState(null, '', '/path')`, mock `window.scrollTo` and `Element.prototype.scrollIntoView` (jsdom lacks them), and call `injector(Router).destroy()` in `afterEach` so routers from earlier tests stop listening.
@@ -712,6 +713,17 @@ class FluxApp {}
 - **Links**: clicks on same-origin `<a href>` anywhere in the page, shadow roots included, are handled by the router when the path matches a route. Modified clicks (ctrl, meta, shift, alt, middle button), `target` other than `_self`, `download`, `rel="external"`, other origins, paths outside the base and paths no route matches are left to the browser.
 - **`Router`**: `injector(Router)` from `@microphi/di` gives `navigate(url, { replace })` (an app path like `/users/42?tab=posts#bio`, `#bio`, `?tab=posts`, or a same-origin URL under the base; resolves `true` once shown), `route` / `route$` (`{ route, path, params, query, fragment }`, `route$` also emits on fragment-only changes), `link(path)` (the href with the base) and `destroy()`. Back and forward follow `popstate`.
 - **Lazy routes**: `loadComponent` is called on the first visit only; the imported module defines its custom element then. Lazy components need not be listed in `@App({ declarations })`. A failed load is reported (`FLUX023`) and retried on the next visit; a navigation made while one loads supersedes it.
+- **Guards**: `canActivate: [authGuard]` on a route runs its guards in order before the route is shown, lazy routes before `loadComponent`, on every navigation: links, `navigate()`, the first load, back and forward. A guard gets the target `ActivatedRoute` (params, query), may call `injector(Service)`, and answers `true`, `false` or a redirect path, directly, as a `Promise` or as an `Observable` (its first value). `false` cancels the navigation and keeps the page shown (on back/forward the address bar is put back); a path navigates there instead, and the refused URL never enters the history. A guard that throws cancels and reports `FLUX027`; guards that keep redirecting stop after 10 (`FLUX028`). A navigation superseded while a guard is pending is dropped.
+
+  ```typescript
+  const authGuard: CanActivate = () =>
+    injector(AuthStore).isAuth$.pipe(map((signedIn) => signedIn || '/login'));
+
+  provideRouter([
+    { path: 'login', component: LoginPage },
+    { path: 'p/featured', component: FeaturedPage, canActivate: [authGuard] },
+  ]);
+  ```
 - **Fragments**: `#id` is looked up in the document and in every open shadow root (`findById(id)` is exported), which the browser alone never does. A `#id` link on the page shown scrolls without re-rendering; a URL with a fragment (on load, after a navigation, on back/forward) scrolls once the element has rendered, waiting up to `fragmentTimeout` ms (default 1000). A navigation without a fragment scrolls to the top.
 - **Base**: `base` defaults to the path of `<base href>`, else `/`. Links in templates are ordinary hrefs, so with a base they include it (or are relative to `<base href>`); `navigate()` paths do not.
 
@@ -1184,6 +1196,30 @@ Fix: use `location.assign(url)` to leave the app, or pass the path within the ap
 The router shows one routed component in one outlet; nested routes and named outlets are not supported yet.
 
 Fix: keep a single `<router-outlet>`, usually in the app's shell component.
+
+#### FLUX026
+
+**A route's `canActivate` is not a list of functions.**
+
+Thrown when the router is created. `canActivate` takes guard functions, checked in order: `canActivate: [authGuard]`, not `canActivate: authGuard` or a class.
+
+Fix: pass an array of functions `(route: ActivatedRoute) => boolean | string | Promise<...> | Observable<...>`.
+
+#### FLUX027
+
+**A route guard threw.**
+
+A `canActivate` guard threw, rejected, or its Observable errored. The navigation is cancelled as if the guard returned `false`. Reported with `console.error`, not thrown.
+
+Fix: handle the failure in the guard and return `false` or a redirect path such as `'/login'`.
+
+#### FLUX028
+
+**Route guards redirected too many times in a row.**
+
+Guards redirected 10 navigations in a row, typically a guard on the redirect target that redirects back (`/login` guarded by the guard that sends to `/login`). The router stops there and reports it with `console.error`.
+
+Fix: let the redirect target through, e.g. leave `canActivate` off the login route.
 
 #### FLUX030
 

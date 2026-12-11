@@ -195,6 +195,30 @@
       "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux025"
     },
     {
+      "code": "FLUX026",
+      "title": "A route's `canActivate` is not a list of functions.",
+      "status": "thrown",
+      "cause": "Thrown when the router is created. `canActivate` takes guard functions, checked in order: `canActivate: [authGuard]`, not `canActivate: authGuard` or a class.",
+      "fix": "Pass an array of functions `(route: ActivatedRoute) => boolean | string | Promise<...> | Observable<...>`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux026"
+    },
+    {
+      "code": "FLUX027",
+      "title": "A route guard threw.",
+      "status": "logged",
+      "cause": "A `canActivate` guard threw, rejected, or its Observable errored. The navigation is cancelled as if the guard returned `false`. Reported with `console.error`, not thrown.",
+      "fix": "Handle the failure in the guard and return `false` or a redirect path such as `'/login'`.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux027"
+    },
+    {
+      "code": "FLUX028",
+      "title": "Route guards redirected too many times in a row.",
+      "status": "thrown",
+      "cause": "Guards redirected 10 navigations in a row, typically a guard on the redirect target that redirects back (`/login` guarded by the guard that sends to `/login`). The router stops there and reports it with `console.error`.",
+      "fix": "Let the redirect target through, e.g. leave `canActivate` off the login route.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux028"
+    },
+    {
       "code": "FLUX030",
       "title": "A devtools call names no component on the page.",
       "status": "thrown",

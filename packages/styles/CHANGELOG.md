@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.5.3](https://github.com/microph1/microphi/compare/%40microphi%2Fstyles%401.5.2...%40microphi%2Fstyles%401.5.3) (2026-12-11)
+
+### Bug Fixes
+
+* **styles:** emit no media query for a breakpoint without a width ([01ad0f6](https://github.com/microph1/microphi/commit/01ad0f667c2ec0559152c8734be9df9de1565796))
+* **styles:** write ratios with list.slash and drop the if() function ([5b5f9c9](https://github.com/microph1/microphi/commit/5b5f9c94babbc8cd40f18dfac33f9c4bc5cb2813))
+
 ## [1.5.2](https://github.com/microph1/microphi/compare/%40microphi%2Fstyles%401.5.1...%40microphi%2Fstyles%401.5.2) (2026-11-14)
 
 **Note:** Version bump only for package @microphi/styles

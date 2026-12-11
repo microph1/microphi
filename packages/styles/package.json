@@ -1,6 +1,6 @@
 {
   "name": "@microphi/styles",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Flex-first SCSS utilities",
   "scripts": {},
   "private": false,

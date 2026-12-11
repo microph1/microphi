@@ -1,0 +1,54 @@
+{
+  "name": "@microphi/create-flux",
+  "version": "0.0.0",
+  "description": "npm create @microphi/flux: a flux app with a router, a store, tests and a strict CSP",
+  "type": "module",
+  "bin": {
+    "create-flux": "bin/create-flux.js"
+  },
+  "files": [
+    "bin",
+    "template",
+    "AGENTS.md"
+  ],
+  "scripts": {
+    "build": "echo nothing to build",
+    "build:ci": "npm run build",
+    "test:ci": "vitest run",
+    "lint": "eslint ./bin"
+  },
+  "devDependencies": {
+    "@microphi/di": "^2.16.0",
+    "@microphi/flux": "^3.4.0",
+    "@microphi/store": "^2.13.1"
+  },
+  "license": "MIT",
+  "private": false,
+  "keywords": [
+    "flux",
+    "microphi",
+    "create",
+    "scaffold",
+    "web-components"
+  ],
+  "author": {
+    "name": "Davide Cavaliere",
+    "email": "cavaliere.davide@gmail.com",
+    "url": "https://github.com/microph1"
+  },
+  "homepage": "https://github.com/microph1/microphi/tree/master/packages/create-flux#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microph1/microphi.git",
+    "directory": "packages/create-flux"
+  },
+  "bugs": {
+    "url": "https://github.com/microph1/microphi/issues"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.4.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.3.0...%40microphi%2Fflux%403.4.0) (2026-12-11)
+
+### Features
+
+* **flux-showcase:** put RxJS front and centre on the home page ([cb201e1](https://github.com/microph1/microphi/commit/cb201e17248667eb8bc45087e975f6ef0224080b))
+
 # [3.3.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.2.0...%40microphi%2Fflux%403.3.0) (2026-12-11)
 
 ### Features

@@ -4,6 +4,21 @@
 
 Experimental: every component is a native custom element with its own shadow DOM, wired with decorators, with services from [`@microphi/di`](../di).
 
+**RxJS is built in.** A property holding any Observable renders as its latest value: no async pipe, no `subscribe`, no `takeUntil`. flux subscribes while the element is in the document and unsubscribes when it is removed, so a [`@microphi/store`](../store) selection goes straight into the template:
+
+```typescript
+@Component({ selector: 'focus-timer', template: html`<time>{{ left$ | clock }}</time>` })
+export class FocusTimer {
+  left$: Observable<number> = EMPTY;
+
+  fxOnInit() {
+    this.left$ = injector(TimerStore).select((s) => s.left);
+  }
+}
+```
+
+In an event handler the property is still the Observable (`(click)="save(user$)"` passes the stream): read state for a click in a method. Details under [Template syntax](#template-syntax).
+
 ## Install
 
 ```sh

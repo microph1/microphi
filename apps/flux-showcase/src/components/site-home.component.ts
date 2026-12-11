@@ -77,6 +77,17 @@ import { bands } from './shared.styles';
       <site-elements></site-elements>
     </section>
 
+    <section class="band" id="streams">
+      <div class="kicker">RxJS built in</div>
+      <h2>Observables straight into the template</h2>
+      <p class="intro">
+        A component property holding any Observable renders as its latest value: a Subject, a store's select(), any
+        stream. flux subscribes while the element is on the page and unsubscribes when it leaves. No async pipe, no
+        subscribe, no takeUntil.
+      </p>
+      <site-streams></site-streams>
+    </section>
+
     <section class="band" id="features">
       <div class="kicker">In the box</div>
       <h2>Everything a real app needs</h2>

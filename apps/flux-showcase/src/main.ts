@@ -12,6 +12,7 @@ import { SiteHero } from './components/site-hero.component';
 import { SiteHome } from './components/site-home.component';
 import { SiteElements } from './components/site-elements.component';
 import { SiteFeatures } from './components/site-features.component';
+import { SiteStreams, StreamProbe } from './components/site-streams.component';
 import { SiteNotFound } from './components/site-not-found.component';
 import { SizeChart } from './components/size-chart.component';
 import { FocusTimer } from './components/focus-timer.component';
@@ -35,7 +36,7 @@ const stackPage = () => import('./components/site-stack.component').then((m) => 
 const docPage = () => import('./components/site-doc.component').then((m) => m.SiteDoc);
 
 @App({
-  declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
+  declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteStreams, StreamProbe, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
   providers: [provideRouter([
     { path: '', component: SiteHome },
     { path: 'router', loadComponent: routerPage },

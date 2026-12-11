@@ -92,6 +92,7 @@ import { Subscription } from 'rxjs';
       <a class="brand" href="/#top">μφ <span>flux</span></a>
       <ul>
         <li><a href="/#elements">Elements</a></li>
+        <li><a href="/#streams">RxJS</a></li>
         <li><a href="/#features">Features</a></li>
         <li><a href="/#size">Size</a></li>
         <li><a href="/#demo">Demo</a></li>

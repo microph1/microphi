@@ -66,6 +66,25 @@ test('the readout finds the custom elements on the page and reveals them', async
   await expect(page.locator('site-hero')).toHaveCSS('outline-style', 'none');
 });
 
+test('the streams demo subscribes each bar while shown and unsubscribes it when removed', async ({ page }) => {
+  const open = page.locator('site-streams .live strong');
+  const probes = page.locator('site-streams stream-probe');
+  await expect(probes).toHaveCount(2);
+  await expect(open).toHaveText('2');
+  await expect(probes.first()).toContainText(/tick [1-9]/);
+
+  await page.locator('site-streams button', { hasText: 'add one' }).click();
+  await expect(open).toHaveText('3');
+  await expect(page.locator('site-streams button', { hasText: 'add one' })).toBeDisabled();
+
+  const remove = page.locator('site-streams button', { hasText: 'remove one' });
+  await remove.click();
+  await remove.click();
+  await remove.click();
+  await expect(probes).toHaveCount(0);
+  await expect(open).toHaveText('0');
+});
+
 test('runs under its CSP with no console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (message) => {

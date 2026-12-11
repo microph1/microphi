@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.3.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.2.0...%40microphi%2Fflux%403.3.0) (2026-12-11)
+
+### Features
+
+* **flux:** route guards with canActivate ([82e6acc](https://github.com/microph1/microphi/commit/82e6acc207a7b422cca0e4882e58a157774e5d72))
+
 # [3.2.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.1.0...%40microphi%2Fflux%403.2.0) (2026-12-11)
 
 ### Features

@@ -198,6 +198,7 @@ class App {}`,
     lead: [
       'A store is a class. Each action is an `@Effect()` method that returns an Observable and an `@Reduce()` method that folds what it emits into the state; the store wires them by name and checks, when it is built, that none is missing.',
       'No action objects, no switch statements, no framework: it is RxJS all the way down, and it runs wherever RxJS does.',
+      'And it is where testing gets easy: reducers and effects are plain methods you call directly, while loading, errors, concurrency and timing belong to the store. Your tests cover your state logic and nothing else. [Jump to testing](#testing-only-your-logic).',
     ],
     install: 'npm i @microphi/store @microphi/di rxjs reflect-metadata',
     sections: [
@@ -267,6 +268,119 @@ store.dispatch('findOne', 'alice');`,
 search(query: string) {
   return fromFetch('/api/search?q=' + query).pipe(switchMap((r) => r.json()));
 }`,
+      },
+      {
+        heading: 'Testing: only your logic',
+        text: [
+          '`@Effect` and `@Reduce` only record metadata: they leave the methods exactly as you wrote them. Everything around them (the loading events, catching errors, the concurrency strategy, `@DebounceTime`, `@DelayTime`) runs in the pipeline `dispatch` feeds, and that pipeline is the store\'s job, tested once in the package.',
+          'What is left to you is two kinds of plain method, and you test them by calling them. The examples below use this store, whose API service is injected:',
+        ],
+        code: `@Injectable()
+export class TodosStore extends Store<TodosState, TodosActions> {
+  constructor(@Inject(TodosApi) private api: TodosApi) {
+    super({ todos: [], query: '' });
+  }
+
+  @Effect('switchMap')
+  @DebounceTime(300)
+  search(query: string) { return this.api.search(query); }
+
+  @Reduce()
+  onSearch(state: TodosState, todos: Todo[]) {
+    return { ...state, todos };
+  }
+
+  @Effect('mergeMap')
+  toggle(id: string) { return this.api.toggle(id); }
+
+  @Reduce()
+  onToggle(state: TodosState, todo: Todo) {
+    return { ...state, todos: state.todos.map((t) => t.id === todo.id ? todo : t) };
+  }
+}`,
+      },
+      {
+        heading: 'Reducers: any state in, state out',
+        text: [
+          'A reducer is a pure function of the state and a value. Hand it whatever state the case needs, written out in the test: no chain of dispatches to get there, no subscription, nothing asynchronous. The edge cases (an empty list, an id that is not there, a state that "cannot happen") each cost one line.',
+        ],
+        code: `beforeEach(() => {
+  TestBed.configure({
+    providers: [TodosStore, { provide: TodosApi, useClass: Mocked(TodosApi) }],
+  });
+  store = TestBed.inject(TodosStore);
+  api = TestBed.inject(TodosApi);
+});
+
+it('replaces the toggled todo and keeps the rest', () => {
+  const state = { todos: [a, b], query: 'x' };
+
+  expect(store.onToggle(state, { ...b, done: true }))
+    .toEqual({ todos: [a, { ...b, done: true }], query: 'x' });
+});
+
+it('ignores a todo it does not have', () => {
+  const state = { todos: [a], query: '' };
+
+  expect(store.onToggle(state, b)).toEqual(state);
+});`,
+      },
+      {
+        heading: 'Effects: just the call',
+        text: [
+          'An effect is a method that returns an Observable. Call it, subscribe, and check what it emits and what it asked of its services: the services are mocks from `Mocked`, so nothing touches the network. `@DebounceTime(300)` on `search` does not apply here, because it belongs to dispatch: the call answers at once, and the test needs no timers.',
+        ],
+        code: `it('searches through the API', () => {
+  vi.mocked(api.search).mockReturnValue(of([a]));
+
+  let todos: Todo[] | undefined;
+  store.search('a').subscribe((value) => todos = value);
+
+  expect(todos).toEqual([a]);
+  expect(api.search).toHaveBeenCalledWith('a');
+});`,
+        after: [
+          '`@Cache` is the exception: it wraps the method itself, so it applies to direct calls too. It caches per store instance, and `TestBed.configure` in `beforeEach` builds a new store for every test, so every test starts with an empty cache.',
+        ],
+      },
+      {
+        heading: 'What you do not have to test',
+        text: ['Dispatch any action and the store provides all of this. None of it shows up in the tests for your effects and reducers:'],
+        rows: [
+          ['Loading state', '`getLoadingFor(action)` goes `true` on dispatch and `false` when the effect answers; `loading$` carries the payload and the response'],
+          ['Errors', 'a failed effect is logged and reported on `loading$` with its `error`; the state is left as it was and the action can be dispatched again'],
+          ['Concurrency', '`switchMap`, `mergeMap` or `concatMap` per action: cancellation and ordering are not code you write'],
+          ['Timing', '`@DebounceTime`, `@DelayTime` and the ttl of `@Cache`, on the store\'s scheduler'],
+          ['Wiring', 'a missing effect or reducer throws when the store is built; a wrong action name or argument does not compile'],
+        ],
+      },
+      {
+        heading: 'When you do want the timing',
+        text: [
+          'To check how actions behave over time, for example that a search debounces as you type, provide a `TestScheduler` as `StoreScheduler`. Every store then keeps time on it, and the whole pipeline (debounce, delay, cache ttl) runs on virtual time: 400 ms in a marble diagram, not 400 ms of waiting.',
+        ],
+        code: `it('debounces the search as you type', () => {
+  TestBed.configure({
+    providers: [
+      TodosStore,
+      { provide: TodosApi, useClass: Mocked(TodosApi, { search: (q: string) => of(q === 'ab' ? [b] : [a]) }) },
+      { provide: StoreScheduler, useClass: TestScheduler },
+    ],
+  });
+  const scheduler = TestBed.inject(StoreScheduler) as unknown as TestScheduler;
+  const store = TestBed.inject(TodosStore);
+
+  scheduler.run(({ expectObservable }) => {
+    store.dispatch('search', 'a');
+    scheduler.schedule(() => store.dispatch('search', 'ab'), 100);
+
+    // 'a' is dropped; 'ab' lands 300 ms after the last keystroke
+    expectObservable(store.select((s) => s.todos)).toBe('a 399ms b', { a: [], b: [b] });
+  });
+});`,
+        after: [
+          'The `TestScheduler` here is the one from `@datakitchen/rxjs-marbles`, which plugs rxjs marbles into vitest and jest assertions.',
+        ],
       },
     ],
     ...pkg('store'),

@@ -15,7 +15,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm run build:ssg && npx vite preview --port ${port} --strictPort`,
+    // served the way CloudFront serves it, through the deployed rewrite function
+    command: `npm run build:ssg && node scripts/serve-dist.mjs ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
   },

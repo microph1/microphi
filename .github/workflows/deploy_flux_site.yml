@@ -1,0 +1,59 @@
+name: Deploy www.microphi.io
+
+# the flux site: prerendered by the showcase app, served from S3 behind
+# CloudFront (apps/flux-showcase/deploy). A merge whose subject says
+# [skip ci] does not deploy: run this by hand for one.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'apps/flux-showcase/**'
+      - 'packages/flux/**'
+      - 'packages/di/**'
+      - '.github/workflows/deploy_flux_site.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-flux-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, check and deploy
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write # assume the deploy role through GitHub's OIDC provider
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build the libraries
+        run: |
+          npm run build -w @microphi/di
+          npm run build -w @microphi/flux
+
+      # builds and prerenders dist/, then checks it the way CloudFront serves it
+      - name: Prerender and test
+        run: npm run e2e:ssg --prefix apps/flux-showcase
+
+      - name: AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.SITE_DEPLOY_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Deploy
+        run: npm run deploy --prefix apps/flux-showcase

@@ -4,6 +4,7 @@ import { enableDevtools } from '@microphi/flux/lib/devtools';
 import { enableHydration } from '@microphi/flux/hydrate';
 import './styles.css';
 import './pipes';
+import { TELEMETRY } from './telemetry/config';
 import { DependencyDemo } from './components/dependency-demo.component';
 import { FluxSite } from './components/flux-site.component';
 import { FluxTasks } from './components/flux-tasks.component';
@@ -28,6 +29,10 @@ const routerPage = () => import('./components/site-router.component').then((m) =
 const playgroundPage = () => import('./playground/site-playground.component').then((m) => m.SitePlayground);
 // the agents page, with its errors.json readout
 const agentsPage = () => import('./components/site-agents.component').then((m) => m.SiteAgents);
+// the rest of microphi, package by package
+const stackPage = () => import('./components/site-stack.component').then((m) => m.SiteStack);
+// a package of the stack, or a guide, by name: one component, the pages are data
+const docPage = () => import('./components/site-doc.component').then((m) => m.SiteDoc);
 
 @App({
   declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
@@ -37,6 +42,9 @@ const agentsPage = () => import('./components/site-agents.component').then((m) =
     { path: 'router/:name', loadComponent: routerPage },
     { path: 'playground', loadComponent: playgroundPage },
     { path: 'agents', loadComponent: agentsPage },
+    { path: 'stack', loadComponent: stackPage },
+    { path: 'stack/:doc', loadComponent: docPage },
+    { path: 'guides/:doc', loadComponent: docPage },
     { path: '**', component: SiteNotFound },
   ])],
 })
@@ -45,3 +53,15 @@ class Showcase {}
 // the built page is prerendered (npm run build:ssg): adopt its markup instead of replacing it
 enableHydration();
 bootstrap(Showcase);
+
+// telemetry (OpenTelemetry to sonde): the live site only, unless the visitor sends Global Privacy Control;
+// in its own chunk, once the page is idle, so it never weighs on the first paint
+const optedOut = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+if (import.meta.env.PROD && !import.meta.env.SSR && !optedOut && (TELEMETRY.origins as readonly string[]).includes(location.origin)) {
+  const start = () => void import('./telemetry').then((module) => module.startTelemetry());
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(start);
+  } else {
+    setTimeout(start, 2000);
+  }
+}

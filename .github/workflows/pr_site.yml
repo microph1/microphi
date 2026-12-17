@@ -45,8 +45,10 @@ jobs:
           npm run build -w @microphi/flux
           npm run build -w @microphi/flux-language-service
 
+      # by path: npm ci links the flux-check bin only when lib/ exists, and it is built above
       - name: Type-check the templates
-        run: npm run check --prefix apps/flux-showcase
+        working-directory: apps/flux-showcase
+        run: node ../../packages/flux-language-service/lib/bin/flux-check.js -p tsconfig.json
 
       - name: Prerender and test
         run: npm run e2e:ssg --prefix apps/flux-showcase

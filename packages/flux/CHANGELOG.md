@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.5.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.4.0...%40microphi%2Fflux%403.5.0) (2026-12-17)
+
+### Features
+
+* **flux:** fx-let and a built-in async pipe for Observable values in handlers ([1ac66e7](https://github.com/microph1/microphi/commit/1ac66e7bb61c78e7856d217ec6e5e4486923fc4a))
+
 # [3.4.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.3.0...%40microphi%2Fflux%403.4.0) (2026-12-11)
 
 ### Features

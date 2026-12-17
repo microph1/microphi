@@ -40,6 +40,38 @@ const SKIP = new Set(['script', 'style', 'noscript']);
 const INTERPOLATION = /\{\{([\s\S]+?)\}\}/g;
 const FOR_SYNTAX = /^(\s*)([A-Za-z_$][\w$]*)(\s+of\s+)([^;]+?)\s*(?:;\s*track\s+([\s\S]+?))?\s*$/;
 
+const LET_ITEM = /^(\s*)([A-Za-z_$][\w$]*)(\s*=)(?!=)([\s\S]*)$/;
+
+/** [start, end) of each part of `text` between top-level `separator`s, outside strings and brackets */
+function splitTopLevel(text: string, separator: string): [number, number][] {
+  const parts: [number, number][] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quote) {
+      if (char === '\\') {
+        i++;
+      } else if (char === quote) {
+        quote = '';
+      }
+    } else if (char === '\'' || char === '"' || char === '`') {
+      quote = char;
+    } else if ('([{'.includes(char)) {
+      depth++;
+    } else if (')]}'.includes(char)) {
+      depth--;
+    } else if (char === separator && depth === 0) {
+      parts.push([start, i]);
+      start = i + 1;
+    }
+  }
+  parts.push([start, text.length]);
+  return parts;
+}
+
 function isElement(node: ChildNode): node is Element {
   return 'tagName' in node;
 }
@@ -151,6 +183,14 @@ class Generator {
       return;
     }
 
+    const letAttribute = attributes.find((attribute) => attribute.name === 'fx-let');
+    if (letAttribute) {
+      // the fx-else of an fx-if on this element renders inside the let, as at run time
+      const rest = attributes.filter((attribute) => attribute !== letAttribute);
+      this.letBlock(letAttribute, () => this.element(element, rest, otherwise));
+      return;
+    }
+
     const ifAttribute = attributes.find((attribute) => attribute.name === 'fx-if');
     if (ifAttribute) {
       emitter.covering(ifAttribute.start, ifAttribute.length, () => {
@@ -229,6 +269,47 @@ class Generator {
       });
     }
 
+    body();
+    this.scopes.pop();
+    emitter.emit('}\n');
+  }
+
+  /** `fx-let="a = x; b = y"` → `{ const a = (x); const b = (y); ...body }`, each name seeing the ones before */
+  private letBlock(attribute: Attribute, body: () => void): void {
+    const { emitter } = this;
+    const items = splitTopLevel(attribute.value, ';').filter(([start, end]) => attribute.value.slice(start, end).trim());
+    const parsed = items.map(([start, end]) => ({ start, match: attribute.value.slice(start, end).match(LET_ITEM) }));
+
+    if (parsed.length === 0 || parsed.some(({ match }) => !match || !match[4].trim())) {
+      // the runtime rejects it (FLUX031); make the compiler say so here
+      emitter.covering(attribute.start, attribute.length, () => {
+        emitter.emit('__flux_invalid_fx_let(');
+        emitter.emit(JSON.stringify(attribute.value));
+        emitter.emit(');\n');
+      });
+      return;
+    }
+
+    const names = new Set<string>();
+    emitter.emit('{\n');
+    for (const { start, match } of parsed) {
+      const [, lead, name, equals, expression] = match!;
+      const nameStart = attribute.valueStart + start + lead.length;
+      const expressionStart = nameStart + name.length + equals.length + (expression.length - expression.trimStart().length);
+      emitter.covering(nameStart, name.length + equals.length + expression.length, () => {
+        emitter.emit('const ');
+        emitter.mapped(name, nameStart);
+        emitter.emit(' = (');
+        // earlier names are in scope for this one: push them while it is emitted
+        this.scopes.push(names);
+        this.expression(expression.trim(), expressionStart);
+        this.scopes.pop();
+        emitter.emit(');\n');
+      });
+      names.add(name);
+    }
+
+    this.scopes.push(names);
     body();
     this.scopes.pop();
     emitter.emit('}\n');

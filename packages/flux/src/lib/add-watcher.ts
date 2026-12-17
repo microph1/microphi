@@ -2,6 +2,7 @@
 import { Observable, Subject, Subscription, isObservable } from 'rxjs';
 import { getComponentMetadataFromInstance } from './component.decorator';
 import { EventEmitter } from './output.decorator';
+import { Pipe, registerPipe } from './pipes';
 import { recordRead } from './render/tracking';
 
 export interface FxComponent {
@@ -108,6 +109,27 @@ export function addWatchers(instance: FxComponent): void {
     });
   }
 }
+
+/**
+ * The built-in `async` pipe: the latest value of an Observable the component
+ * holds in a property, as bindings read it, so an event handler can pass the
+ * value (`(click)="open(user$ | async)"`). `undefined` before it emits, and
+ * for a stream no property holds; anything that is not an Observable as is.
+ */
+function latest(this: unknown, value: unknown): unknown {
+  if (!isObservable(value)) {
+    return value;
+  }
+  const instance = this as FxComponent;
+  for (const [property, stream] of streamsOf(instance)?.bound ?? []) {
+    if (stream.source === value) {
+      return (instance as any)[`${property}$$`];
+    }
+  }
+  return undefined;
+}
+
+registerPipe('async', latest as Pipe);
 
 /** Subscribes the component's Observables: called when its element is connected. */
 export function connectStreams(instance: FxComponent): void {

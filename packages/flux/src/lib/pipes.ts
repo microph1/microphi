@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-/** `{{ value | name:arg1:arg2 }}` calls `pipe(value, arg1, arg2)`. */
-export type Pipe = (value: any, ...args: any[]) => any;
+/**
+ * `{{ value | name:arg1:arg2 }}` calls `pipe(value, arg1, arg2)`, with `this`
+ * set to the component.
+ */
+export type Pipe = (this: any, value: any, ...args: any[]) => any;
 
 /**
  * Declares the type of each registered pipe, for template type-checking
@@ -18,8 +21,14 @@ export type Pipe = (value: any, ...args: any[]) => any;
  * A pipe used in a template but not declared here is typed as
  * `(...args: any[]) => any`.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface FluxPipes {}
+export interface FluxPipes {
+  /**
+   * Built in: the latest value of an Observable the component holds in a
+   * property (`undefined` until it emits); any other value as is. Event
+   * handlers see Observables as streams, so `browse((details$ | async).images)`.
+   */
+  async: <T>(value: T) => T extends { subscribe(...args: any[]): unknown; forEach(next: (value: infer U) => void, ...rest: any[]): unknown } ? U : T;
+}
 
 export const pipes: { [name: string]: Pipe } = {};
 

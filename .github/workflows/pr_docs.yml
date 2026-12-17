@@ -1,0 +1,32 @@
+name: PR docs
+
+# the docs half of the pre-flight checklist in AGENTS.md: a package whose
+# source changed must change its README.md or AGENTS.md too, unless the PR
+# carries the `docs-not-needed` label. Its own workflow, so adding the label
+# re-runs this check only.
+on:
+  pull_request:
+    branches:
+      - master
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: pr-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: 0
+
+      - name: Docs changed with the source
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git fetch --no-tags origin master
+          node scripts/check-pr-docs.mjs origin/master

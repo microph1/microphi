@@ -549,7 +549,8 @@ class Compiler {
           if (typeof pipe !== 'function') {
             throw new FluxError('FLUX006', `Unknown pipe "${name}" in \`${source}\`; register it with registerPipe('${name}', fn) before the component renders.`);
           }
-          return pipe(input(ctx), ...args.map((arg) => arg(ctx)));
+          // `this` is the component, for pipes that read its state (async)
+          return pipe.call(ctx.scope, input(ctx), ...args.map((arg) => arg(ctx)));
         };
       }
 

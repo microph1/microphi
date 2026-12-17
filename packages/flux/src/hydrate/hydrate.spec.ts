@@ -50,7 +50,20 @@ class HyList {
   open = true;
 }
 
-@App({ declarations: [HyValues, HyChild, HyList] })
+@Component({
+  selector: 'hy-let',
+  template: `
+    <h1 class="name" fx-let="label = name.toUpperCase()">{{ label }}</h1>
+    <p class="shown" fx-let="n = count" fx-if="n > 0">{{ n }} items</p>
+    <p class="empty" fx-else>none</p>
+  `,
+})
+class HyLet {
+  name = 'blue';
+  count = 2;
+}
+
+@App({ declarations: [HyValues, HyChild, HyList, HyLet] })
 class HyApp {}
 
 /** renders a component as the server does and returns its shadow root's HTML, markers included */
@@ -286,6 +299,39 @@ describe('hydration', () => {
       await settle();
       expect(root.querySelector('p.then')!.textContent).toBe('open');
       expect(root.querySelector('p.else')).toBeNull();
+    });
+  });
+
+  describe('fx-let', () => {
+
+    it('claims the body, and the fx-if branch inside it', async () => {
+      const html = await serverRender('hy-let');
+      let name!: Element;
+      let shown!: Element;
+      const { root, mutations } = await hydrate<HyLet>('hy-let', html, (_, root) => {
+        name = root.querySelector('h1.name')!;
+        shown = root.querySelector('p.shown')!;
+      });
+      expect(root.querySelector('h1.name')).toBe(name);
+      expect(root.querySelector('p.shown')).toBe(shown);
+      expect(name.textContent).toBe('BLUE');
+      expect(shown.textContent).toBe('2 items');
+      // only the fx-if's branch marker goes: no element is replaced
+      const replaced = mutations.flatMap((record) => [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)]);
+      expect(replaced.filter((node) => node.nodeType === Node.ELEMENT_NODE)).toEqual([]);
+    });
+
+    it('updates the claimed body when a value changes', async () => {
+      const html = await serverRender('hy-let');
+      const { root, controller } = await hydrate<HyLet>('hy-let', html, (controller) => {
+        controller.count = 0;
+      });
+      expect(root.querySelector('p.shown')).toBeNull();
+      expect(root.querySelector('p.empty')!.textContent).toBe('none');
+
+      controller.name = 'green';
+      await settle();
+      expect(root.querySelector('h1.name')!.textContent).toBe('GREEN');
     });
   });
 

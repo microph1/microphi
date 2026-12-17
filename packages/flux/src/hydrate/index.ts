@@ -30,7 +30,7 @@ const OPAQUE_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
 interface PlanIndex {
   /** each binding's plan node */
   readonly targets: Node[];
-  /** fx-for / fx-if anchors, to their binding index */
+  /** fx-for / fx-if / fx-let anchors, to their binding index */
   readonly blocks: Map<Node, number>;
   /** text nodes a binding fills */
   readonly texts: Set<Node>;
@@ -54,7 +54,7 @@ function indexOf(plan: TemplatePlan): PlanIndex {
     const targets = plan.bindings.map((binding) => resolvePath(plan.fragment, binding.path));
     index = { targets, blocks: new Map(), texts: new Set(), opaque: new Set() };
     plan.bindings.forEach((binding, i) => {
-      if (binding.kind === 'for' || binding.kind === 'if') {
+      if (binding.kind === 'for' || binding.kind === 'if' || binding.kind === 'let') {
         index!.blocks.set(targets[i], i);
       } else if (binding.kind === 'text') {
         index!.texts.add(targets[i]);

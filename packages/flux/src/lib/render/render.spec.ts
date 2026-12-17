@@ -160,6 +160,35 @@ class RenderLateStream implements OnInit {
   }
 }
 
+interface Details { title: string; images: string[] }
+
+/** event handlers see Observables as streams: `| async` and fx-let pass their values */
+@Component({
+  selector: 'render-let',
+  template: `
+    <button id="async" (click)="got = (details$ | async)">a</button>
+    <button id="path" (click)="got = (details$ | async)?.images">p</button>
+    <button id="stream" (click)="typed$.next('typed')">s</button>
+    <button id="pending" (click)="got = (never$ | async) ?? 'nothing yet'">n</button>
+    <section fx-let="d = details$; count = d?.images.length ?? 0">
+      <h2 id="title">{{ d?.title }} ({{ count }})</h2>
+      <button id="let" (click)="got = d.images">l</button>
+    </section>
+    <p id="guarded" fx-let="d = details$" fx-if="d">{{ d.title }}</p>
+    <p id="fallback" fx-else>loading</p>
+    <ul><li fx-for="tag of tags" fx-let="tag = tag.toUpperCase()" (click)="got = tag">{{ tag }}</li></ul>
+    <p id="shadow" fx-let="title = 'local'">{{ title }}</p>
+  `,
+})
+class RenderLet {
+  details$ = new BehaviorSubject<Details | undefined>({ title: 'Blue', images: ['a.jpg', 'b.jpg'] });
+  typed$ = new BehaviorSubject('');
+  never$ = new Observable<string>();
+  tags = ['x', 'y'];
+  title = 'component';
+  got: unknown = null;
+}
+
 interface Task { title: string; done: boolean }
 
 @Component({
@@ -198,7 +227,7 @@ class RenderTracking {
 }
 
 @App({
-  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderStream, RenderLateStream, RenderTracking],
+  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderStream, RenderLateStream, RenderLet, RenderTracking],
 })
 class RenderApp {}
 
@@ -544,6 +573,91 @@ describe('compiled renderer', () => {
     });
   });
 
+  describe('observables in event handlers', () => {
+
+    const click = (root: ShadowRoot, selector: string) => (root.querySelector(selector) as HTMLElement).click();
+
+    it('passes the latest value with | async, read when the event fires', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      controller.details$.next({ title: 'Kind of', images: ['c.jpg'] });
+      click(root, '#async');
+      expect(controller.got).toEqual({ title: 'Kind of', images: ['c.jpg'] });
+    });
+
+    it('reads a property path on the value', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      click(root, '#path');
+      expect(controller.got).toEqual(['a.jpg', 'b.jpg']);
+    });
+
+    it('follows an Observable assigned after the view was built', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      controller.details$ = new BehaviorSubject<Details | undefined>({ title: 'New', images: ['n.jpg'] });
+      await settle();
+      click(root, '#path');
+      expect(controller.got).toEqual(['n.jpg']);
+    });
+
+    it('still hands the stream itself to a handler that calls it', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      click(root, '#stream');
+      expect(controller.typed$.value).toEqual('typed');
+    });
+
+    it('reads an Observable that has not emitted as undefined', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      click(root, '#pending');
+      expect(controller.got).toEqual('nothing yet');
+    });
+
+    it('names values with fx-let, for bindings and handlers, each name seeing the ones before', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      expect(text(root, '#title')).toEqual('Blue (2)');
+
+      click(root, '#let');
+      expect(controller.got).toEqual(['a.jpg', 'b.jpg']);
+
+      controller.details$.next({ title: 'Green', images: ['g.jpg'] });
+      await settle();
+      expect(text(root, '#title')).toEqual('Green (1)');
+      click(root, '#let');
+      expect(controller.got).toEqual(['g.jpg']);
+    });
+
+    it('applies fx-let before fx-if, with the fx-else moving along', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      expect(text(root, '#guarded')).toEqual('Blue');
+      expect(root.querySelector('#fallback')).toBeNull();
+
+      controller.details$.next(undefined);
+      await settle();
+      expect(root.querySelector('#guarded')).toBeNull();
+      expect(text(root, '#fallback')).toEqual('loading');
+    });
+
+    it('applies fx-let after fx-for, shadowing the row local', async () => {
+      const { root, controller } = await mount<RenderLet>('render-let');
+      expect(texts(root, 'li')).toEqual(['X', 'Y']);
+
+      (root.querySelectorAll('li')[1] as HTMLElement).click();
+      expect(controller.got).toEqual('Y');
+
+      controller.tags = ['z'];
+      await settle();
+      expect(texts(root, 'li')).toEqual(['Z']);
+    });
+
+    it('shadows a component property of the same name', async () => {
+      const { root } = await mount<RenderLet>('render-let');
+      expect(text(root, '#shadow')).toEqual('local');
+    });
+
+    it('leaves no fx-let attribute in the DOM', async () => {
+      const { root } = await mount<RenderLet>('render-let');
+      expect(root.querySelector('[fx-let]')).toBeNull();
+    });
+  });
+
   describe('template errors', () => {
 
     it.each([
@@ -553,6 +667,9 @@ describe('compiled renderer', () => {
       ['<li fx-for="item in items">x</li>', 'FLUX009'],
       ['<child-el [[value]]="x"></child-el>', 'FLUX011'],
       ['<p>{{ a + }}</p>', 'FLUX003'],
+      ['<p fx-let="user">x</p>', 'FLUX031'],
+      ['<p fx-let="a == b">x</p>', 'FLUX031'],
+      ['<p fx-let=" ; ">x</p>', 'FLUX031'],
     ])('%s throws %s', (template, code) => {
       expect(codeOf(() => compileTemplate(template))).toEqual(code);
     });

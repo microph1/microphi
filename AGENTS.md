@@ -101,9 +101,14 @@ Playbook for automated contributors working inside the Microphi monorepo. Follow
 - Keep branches rebased on the default branch; avoid force pushes unless the user explicitly instructs otherwise.
 
 ## Pre-flight Checklist Before Opening PRs
+Walk every item for every PR; a change that skips one is not ready. CI enforces part of it: `pr_docs.yml` fails a PR that changes a published package's `src/` without its README.md or AGENTS.md (the `docs-not-needed` label skips it, for internal changes), and `pr_site.yml` builds the flux site, runs flux-check on it and its e2e suite when flux, its tooling or the site change. Search for the old behaviour (`grep` the old wording or API name across `packages/`, `apps/` and `plugins/`) so no page keeps describing it.
 - ✅ Clean `git status` (no unstaged files, no generated artifacts).
-- ✅ Lint + tests green locally (`npm run lint:ci && npm run test:ci`).
-- ✅ Updated READMEs for public packages whose APIs changed.
+- ✅ Lint + tests green locally (`npm run lint:ci && npm run test:ci`), with specs for the new behaviour, not only the old ones passing.
+- ✅ Package docs: `packages/<name>/README.md` and `packages/<name>/AGENTS.md` for every public package whose API or behaviour changed; the root `README.md` package table for a new package.
+- ✅ Errors: a new error code is in the class's code union, in `ERRORS.md`, and in the regenerated catalog (`npm run build:errors` in the package).
+- ✅ Website: `apps/flux-showcase` pages that show or explain the changed API (sections, code samples, caveats, `src/data/docs.ts`) say what the code now does; `npm run build` and `npm run check` (flux-check) pass there.
+- ✅ Agent docs: regenerated with `node scripts/build-llms.mjs` in `apps/flux-showcase` (llms-full.txt, errors.json, `plugins/flux/skills/*`); `examples/llms.spec.ts` fails when they are stale.
+- ✅ Tooling: new flux template syntax or pipes are understood by `@microphi/flux-language-service` (type-check block + checker specs), and devtools/hydration/SSR handle new binding kinds.
 - ✅ Verified builds for affected apps/packages (`npm run build` or `npm run build:ci`).
 - ✅ Noted any feature flags, environment variables, or follow-up tasks in the PR description.
 

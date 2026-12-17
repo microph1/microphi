@@ -60,7 +60,7 @@ export class View {
       const live = createBinding(binding, targets[i], this, claim && (claim.content.get(i) ?? []));
       if (live) {
         this.bindings.push(live);
-        if (binding.kind === 'for' || binding.kind === 'if') {
+        if (binding.kind === 'for' || binding.kind === 'if' || binding.kind === 'let') {
           if (binding.path.length === 1) {
             this.blocks.set(targets[i], live as Block);
           }
@@ -142,19 +142,18 @@ function readsOf(expressions: (CompiledExpression | undefined)[]): Set<string> {
  * after the view was built (in fxOnInit, or later).
  */
 function evaluator(expression: CompiledExpression, view: View): () => unknown {
-  const controller = view.host.controller;
-  const names = [...expression.reads];
+  return () => evaluateLatest(expression, view.host.controller, view.locals);
+}
 
-  return () => {
-    let locals = view.locals;
-    for (const name of names) {
-      if (isObservable(controller?.[name]) && !(view.locals && Object.prototype.hasOwnProperty.call(view.locals, name))) {
-        locals = locals === view.locals ? { ...view.locals } : locals;
-        (locals as Locals)[name] = controller[`${name}$$`];
-      }
+function evaluateLatest(expression: CompiledExpression, controller: any, given: Locals | undefined): unknown {
+  let locals = given;
+  for (const name of expression.reads) {
+    if (isObservable(controller?.[name]) && !(given && Object.prototype.hasOwnProperty.call(given, name))) {
+      locals = locals === given ? { ...given } : locals;
+      (locals as Locals)[name] = controller[`${name}$$`];
     }
-    return expression.evaluate(controller, locals);
-  };
+  }
+  return expression.evaluate(controller, locals);
 }
 
 const UNSET = Symbol('unset');
@@ -338,6 +337,97 @@ function createLive(plan: BindingPlan, node: Node, view: View, content?: Node[])
 
     case 'if':
       return new IfBlock(plan, node as Comment, view, content);
+
+    case 'let':
+      return new LetBlock(plan, node as Comment, view, content);
+  }
+}
+
+/**
+ * Renders its body once, with the fx-let names added to its owner's locals.
+ * A name reads like a binding (an Observable as its latest value), so event
+ * handlers in the body get the value too. The body re-renders in full when a
+ * value changes, and otherwise passes changes through.
+ */
+class LetBlock implements Block {
+  private view: View | null = null;
+  private parentLocals: Locals | undefined;
+  /** read by the devtools */
+  values: unknown[] = [];
+  private readonly dependencies: Dependencies;
+
+  constructor(
+    private readonly plan: Extract<BindingPlan, { kind: 'let' }>,
+    private readonly anchor: Comment,
+    private readonly owner: View,
+    private content?: Node[],
+  ) {
+    this.dependencies = new Dependencies(readsOf(plan.names.map((name) => name.expression)), owner.host.controller);
+  }
+
+  /** the locals the body sees, as last computed; read by the devtools */
+  get locals(): Locals | undefined {
+    return this.view?.locals;
+  }
+
+  nodes(): Node[] {
+    return this.view ? this.view.nodes() : [];
+  }
+
+  update(changed: Changed): void {
+    const localsChanged = this.owner.locals !== this.parentLocals;
+    this.parentLocals = this.owner.locals;
+
+    if (this.view && !localsChanged && !this.dependencies.affectedBy(changed)) {
+      this.view.update(changed);
+      return;
+    }
+
+    let computed: { locals: Locals; values: unknown[] };
+    try {
+      computed = this.dependencies.run(() => this.compute());
+    } catch (error) {
+      reportError(error, this.owner.host.controller, this.plan);
+      return;
+    }
+
+    if (!this.view) {
+      const { hydrator } = hydration;
+      const claim = this.content && hydrator ? hydrator.claim(this.plan.body, this.content) : null;
+      if (this.content && !claim) {
+        this.content.forEach(detach);
+      }
+      this.content = undefined;
+
+      this.values = computed.values;
+      this.view = new View(this.plan.body, this.owner.host, computed.locals, claim || undefined);
+      this.view.update(undefined);
+      if (!claim) {
+        this.view.insertBefore(this.anchor);
+      }
+      return;
+    }
+
+    const valuesChanged = computed.values.some((value, i) => !Object.is(value, this.values[i]));
+    if (localsChanged || valuesChanged) {
+      this.values = computed.values;
+      this.view.locals = computed.locals;
+      this.view.update(undefined);
+    } else {
+      this.view.update(changed);
+    }
+  }
+
+  /** each name sees the ones before it */
+  private compute(): { locals: Locals; values: unknown[] } {
+    const controller = this.owner.host.controller;
+    let locals: Locals = { ...this.owner.locals };
+    const values = this.plan.names.map(({ name, expression }) => {
+      const value = evaluateLatest(expression, controller, locals);
+      locals = { ...locals, [name]: value };
+      return value;
+    });
+    return { locals, values };
   }
 }
 

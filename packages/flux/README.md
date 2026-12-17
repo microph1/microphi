@@ -17,7 +17,7 @@ export class FocusTimer {
 }
 ```
 
-In an event handler the property is still the Observable (`(click)="save(user$)"` passes the stream): read state for a click in a method. Details under [Template syntax](#template-syntax).
+In an event handler the property is still the Observable, so `(input)="query$.next($event.target.value)"` works. To pass the value, use `async` (`(click)="save(user$ | async)"`) or name it with `fx-let`. Details under [Template syntax](#template-syntax).
 
 ## Install
 
@@ -103,8 +103,22 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 | `#name` | assigns the element to `this.name` (and to any `@ViewChild('name')` property) |
 | `fx-for="user of users; track user.id"` | repeats the element; `user` and `index` are locals |
 | `fx-if="expr"` / `fx-else` | renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise |
+| `fx-let="user = user$; count = user?.tags.length"` | names values for the element and its content, each name seeing the ones before; applied after `fx-for` and before `fx-if` (`fx-let="user = user$" fx-if="user"`), and shadows a property of the same name |
+| `{{ user$ \| async }}` | built-in pipe: an Observable property's latest value (`undefined` until it emits) |
 
 Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding an Observable (a `Subject`, a store's `select(...)`, any stream) reads as its latest value, so `{{ users$ }}` renders the users: flux subscribes while the element is in the document and unsubscribes when it is removed, so no `subscribe` in `fxOnInit` and no cleanup in `fxOnDestroy`. It can come from the initializer or be assigned later (`this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`); assigning another Observable swaps the subscription. Initialise the property (`user$: Observable<User> = EMPTY`): only owned properties are watched.
+
+Event handlers are the exception: there `user$` is the Observable itself, so a handler can call `typed$.next(value)`. To pass the value, read it with `| async`, which gives what the bindings show at the moment the event fires (`(click)="browse((details$ | async)?.images)"`), or name it with `fx-let` on an enclosing element:
+
+```html
+<section fx-let="album = album$" fx-if="album">
+  <h1>{{ album.title }}</h1>
+  <button (click)="play(album)">Play</button>
+</section>
+<p fx-else>loading</p>
+```
+
+`async` only knows the Observables the component holds in its own properties; for any other stream it gives `undefined`.
 
 ```html
 <ul>

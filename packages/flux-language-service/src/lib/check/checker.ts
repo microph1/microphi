@@ -31,6 +31,8 @@ declare global {
   function __flux_pipe<K extends string>(name: K): K extends keyof FluxPipes ? FluxPipes[K] : (...args: any[]) => any;
 
   function __flux_invalid_fx_for(syntax: 'fx-for must read "item of items" or "item of items; track expression"'): void;
+
+  function __flux_invalid_fx_let(syntax: 'fx-let must read "name = expression", several separated by ";"'): void;
 }
 
 export {};

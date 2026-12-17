@@ -409,11 +409,11 @@ The rules the test follows:
 - It is **not Angular**: no modules, no `*ngIf`/`@if`, no zones. Repeat and toggle an element with attributes on the element itself: `<li fx-for="user of users; track user.id">`, `<p fx-if="cond">` followed by `<p fx-else>`. Inside a row, `user` and `index` are locals and the component's own properties stay reachable.
 - Requires `"experimentalDecorators": true`. Components get no constructor injection (the constructor receives the host element): get services from `@microphi/di` with `injector(Service)` in `fxOnInit` or later, and list them in `@App({ providers })`.
 - A component is `@Component({ selector, template })` on a class; the selector must contain a dash (custom element rule). List every component in `@App({ declarations })`.
-- Template syntax: `{{ expr }}` (also in attribute values), `{{ value | pipe:arg }}` (pipes via `registerPipe`), `[prop]="expr"`, `[attr.x]`, `[class.x]`, `[style.x]`, `(event)="handler(item, $event)"`, `#ref`. `[[x]]` no longer exists (`FLUX011`): `[x]` sets a child's `@Input` directly, objects included.
+- Template syntax: `{{ expr }}` (also in attribute values), `{{ value | pipe:arg }}` (pipes via `registerPipe`), `[prop]="expr"`, `[attr.x]`, `[class.x]`, `[style.x]`, `(event)="handler(item, $event)"`, `#ref`, `fx-for`, `fx-if`/`fx-else`, `fx-let="name = expr; other = expr"` (after `fx-for`, before `fx-if`). `[[x]]` no longer exists (`FLUX011`): `[x]` sets a child's `@Input` directly, objects included.
 - Run `flux-check -p tsconfig.json` (`@microphi/flux-language-service`) to type-check templates; declare pipe types by augmenting `FluxPipes`.
 - Expressions are a JavaScript subset parsed by flux (no `eval`): no arrow functions, `new`, template literals, `typeof` or regex literals. Move anything more complex into a component method or getter. `__proto__`, `constructor` and `prototype` are rejected (`FLUX004`).
 - Re-rendering follows property assignment, tracked through getters and methods too: `this.items = [...this.items, x]` updates every binding that read `items`; `this.items.push(x)` shows up by itself only inside a template event handler. Anywhere else (timer, subscription, service callback) call `markForCheck(this)` after mutating in place. State outside the component (a service) is not tracked either. Only owned properties are watched: initialise every property the template reads (`note: string | undefined = undefined`, not `note?: string`).
-- Streams: hold an Observable as a property (`user$ = EMPTY`, then `this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`) and read `{{ user$ }}` in the template. flux subscribes while the element is connected, unsubscribes when it is removed and swaps the subscription when another Observable is assigned: never `subscribe` by hand to copy values into a property, and never unsubscribe such properties in `fxOnDestroy`. In event handlers `user$` is the Observable itself.
+- Streams: hold an Observable as a property (`user$ = EMPTY`, then `this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`) and read `{{ user$ }}` in the template. flux subscribes while the element is connected, unsubscribes when it is removed and swaps the subscription when another Observable is assigned: never `subscribe` by hand to copy values into a property, and never unsubscribe such properties in `fxOnDestroy`. In event handlers `user$` is the Observable itself (so `typed$.next(v)` works): pass the value with `(click)="open(user$ | async)"` or with `fx-let="user = user$"` on an enclosing element, never `firstValueFrom(this.user$)` in a method.
 - Events are `@Output() name = new EventEmitter<T>()`, emitted with `this.name.emit(value)`; never dispatch `CustomEvent`s on the host by hand, or flux-check cannot type them. A parent listens with `(name)="handler($event.detail)"`.
 - Inputs are `@Input()` properties; react to them in `fxOnChanges(changes)`, which receives `{ [input]: { name, oldValue, newValue } }`. Lifecycle: `fxOnInit`, `fxOnViewInit`, `fxOnChanges`, `fxOnDestroy`.
 - Styles in the template are scoped by the shadow DOM; use `registerGlobalStyles(...urls)` for shared CSS.
@@ -572,8 +572,22 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 | `#name` | assigns the element to `this.name` (and to any `@ViewChild('name')` property) |
 | `fx-for="user of users; track user.id"` | repeats the element; `user` and `index` are locals |
 | `fx-if="expr"` / `fx-else` | renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise |
+| `fx-let="user = user$; count = user?.tags.length"` | names values for the element and its content, each name seeing the ones before; applied after `fx-for` and before `fx-if` (`fx-let="user = user$" fx-if="user"`), and shadows a property of the same name |
+| `{{ user$ \| async }}` | built-in pipe: an Observable property's latest value (`undefined` until it emits) |
 
 Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding an Observable (a `Subject`, a store's `select(...)`, any stream) reads as its latest value, so `{{ users$ }}` renders the users: flux subscribes while the element is in the document and unsubscribes when it is removed, so no `subscribe` in `fxOnInit` and no cleanup in `fxOnDestroy`. It can come from the initializer or be assigned later (`this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`); assigning another Observable swaps the subscription. Initialise the property (`user$: Observable<User> = EMPTY`): only owned properties are watched.
+
+Event handlers are the exception: there `user$` is the Observable itself, so a handler can call `typed$.next(value)`. To pass the value, read it with `| async`, which gives what the bindings show at the moment the event fires (`(click)="browse((details$ | async)?.images)"`), or name it with `fx-let` on an enclosing element:
+
+```html
+<section fx-let="album = album$" fx-if="album">
+  <h1>{{ album.title }}</h1>
+  <button (click)="play(album)">Play</button>
+</section>
+<p fx-else>loading</p>
+```
+
+`async` only knows the Observables the component holds in its own properties; for any other stream it gives `undefined`.
 
 ```html
 <ul>
@@ -1228,6 +1242,14 @@ Fix: let the redirect target through, e.g. leave `canActivate` off the login rou
 `__flux.inspect()`, `element()` and `highlight()` take a component's id (its `fxId`), its selector, a CSS selector matched inside shadow roots, or an element; none of them matched a connected flux component.
 
 Fix: list what is there with `__flux.tree()` or `__flux.find(selector)` and pass an `id` from it; ids change when an element is recreated (e.g. an `fx-for` row whose key changed, a route change).
+
+#### FLUX031
+
+**An `fx-let` attribute is not valid.**
+
+The syntax is `fx-let="name = expression"`, several separated by `;`; each name is a plain identifier and each expression is a template expression (pipes included).
+
+Fix: e.g. `fx-let="user = user$; count = items.length"`.
 
 ### @microphi/di
 

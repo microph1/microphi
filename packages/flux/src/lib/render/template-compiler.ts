@@ -18,6 +18,9 @@ import { CompiledExpression, compileExpression } from '../expression/expression'
  *   and `index` as locals; `fx-if="expr"` toggles it, and an `fx-else`
  *   element right after it renders otherwise. On one element `fx-for` is
  *   applied first, so `fx-if` filters rows.
+ * - `fx-let="user = user$; count = items.length"` names values for the
+ *   element and its content; applied after `fx-for` and before `fx-if`, so
+ *   `fx-let="user = user$" fx-if="user"` works and event handlers get the value.
  */
 
 export type Part = string | CompiledExpression;
@@ -33,7 +36,13 @@ export type BindingPlan =
   | { kind: 'event'; path: Path; name: string; expression: CompiledExpression }
   | { kind: 'ref'; path: Path; name: string }
   | { kind: 'for'; path: Path; item: string; items: CompiledExpression; track?: CompiledExpression; row: TemplatePlan }
-  | { kind: 'if'; path: Path; condition: CompiledExpression; then: TemplatePlan; else?: TemplatePlan };
+  | { kind: 'if'; path: Path; condition: CompiledExpression; then: TemplatePlan; else?: TemplatePlan }
+  | { kind: 'let'; path: Path; names: readonly LetName[]; body: TemplatePlan };
+
+export interface LetName {
+  readonly name: string;
+  readonly expression: CompiledExpression;
+}
 
 export interface TemplatePlan {
   /** the template with every binding attribute and interpolation removed */
@@ -140,6 +149,23 @@ function compileElement(element: Element, path: Path, bindings: BindingPlan[]): 
     return anchor;
   }
 
+  if (element.hasAttribute('fx-let')) {
+    const names = parseLet(element.getAttribute('fx-let')!);
+    element.removeAttribute('fx-let');
+
+    // an fx-else belongs to the fx-if on this element: it moves into the body with it
+    const otherwise = element.hasAttribute('fx-if') ? findElse(element) : null;
+    const anchor = replaceWithAnchor(element, 'fx-let');
+    const body = element.ownerDocument.createDocumentFragment();
+    body.append(element);
+    if (otherwise) {
+      body.append(otherwise);
+    }
+
+    bindings.push({ kind: 'let', path, names, body: compileFragment(body) });
+    return anchor;
+  }
+
   if (element.hasAttribute('fx-if')) {
     const condition = compileExpression(element.getAttribute('fx-if')!);
     element.removeAttribute('fx-if');
@@ -213,6 +239,50 @@ function compileAttributes(element: Element, path: Path, bindings: BindingPlan[]
       remove();
     }
   }
+}
+
+const LET_ITEM = /^\s*([A-Za-z_$][\w$]*)\s*=(?!=)([\s\S]+)$/;
+
+/** `user = user$; count = items.length`: `;` inside strings and brackets does not split */
+function parseLet(source: string): LetName[] {
+  const items: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quote) {
+      if (char === '\\') {
+        i++;
+      } else if (char === quote) {
+        quote = '';
+      }
+    } else if (char === '\'' || char === '"' || char === '`') {
+      quote = char;
+    } else if ('([{'.includes(char)) {
+      depth++;
+    } else if (')]}'.includes(char)) {
+      depth--;
+    } else if (char === ';' && depth === 0) {
+      items.push(source.slice(start, i));
+      start = i + 1;
+    }
+  }
+  items.push(source.slice(start));
+
+  const names = items.filter((item) => item.trim()).map((item) => {
+    const match = item.match(LET_ITEM);
+    if (!match || !match[2].trim()) {
+      throw new FluxError('FLUX031', `fx-let="${source}" is not valid; write fx-let="name = expression", several separated by ";" (fx-let="user = user$; count = items.length").`);
+    }
+    return { name: match[1], expression: compileExpression(match[2].trim()) };
+  });
+
+  if (names.length === 0) {
+    throw new FluxError('FLUX031', `fx-let="${source}" names nothing; write fx-let="name = expression", several separated by ";".`);
+  }
+  return names;
 }
 
 function splitPrefix(target: string): [string, string] {

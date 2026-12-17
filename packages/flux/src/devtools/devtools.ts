@@ -27,13 +27,13 @@ export interface BindingInfo {
   kind: BindingPlan['kind'];
   /** the element it writes to */
   element: string;
-  /** for bindings inside `fx-for` rows and `fx-if` branches: the blocks around it, outermost first */
+  /** for bindings inside `fx-for` rows, `fx-if` branches and `fx-let` bodies: the blocks around it, outermost first */
   scope?: string;
   /** the component properties whose assignment re-evaluates it, as of its last evaluation */
   dependsOn: string[];
   /** the `fx-for` locals it reads (`task`, `index`) */
   locals?: string[];
-  /** the value it last wrote to the DOM */
+  /** the value it last wrote to the DOM; for `fx-let`, the names and their values */
   value?: Json;
   /** for `fx-for`: the rows rendered */
   rows?: number;
@@ -174,6 +174,8 @@ interface Live {
   // ForBlock
   order?: { view: LiveView; item: unknown }[];
   items?: () => unknown;
+  // LetBlock (and view)
+  values?: unknown[];
   // IfBlock
   branch?: 'then' | 'else' | null;
   view?: LiveView | null;
@@ -619,6 +621,13 @@ function collectBindings(view: LiveView, scope: string[], add: (binding: Binding
       if (live.view) {
         collectBindings(live.view, [...scope, `${describeBinding(plan)} (${info.branch})`], add);
       }
+    } else if (plan.kind === 'let') {
+      const values = live.values ?? [];
+      info.value = summarise(Object.fromEntries(plan.names.map(({ name }, i) => [name, values[i]])), SHALLOW_LIMITS);
+      add(info);
+      if (live.view) {
+        collectBindings(live.view, [...scope, describeBinding(plan)], add);
+      }
     } else {
       const unset = typeof live.last === 'symbol' && live.last.description === 'unset';
       if (!unset) {
@@ -668,6 +677,8 @@ function collectEvents(plan: TemplatePlan, scope: string[], events: EventInfo[])
       if (binding.else) {
         collectEvents(binding.else, [...scope, `${describeBinding(binding)} (else)`], events);
       }
+    } else if (binding.kind === 'let') {
+      collectEvents(binding.body, [...scope, describeBinding(binding)], events);
     }
   }
 }
@@ -680,9 +691,9 @@ function nodeAt(root: Node, path: readonly number[]): Node | null {
   return node;
 }
 
-/** the element an fx-for row or fx-if branch renders */
+/** the element an fx-for row, fx-if branch or fx-let body renders */
 function blockElement(plan: BindingPlan): Node | null {
-  const template = plan.kind === 'for' ? plan.row : plan.kind === 'if' ? plan.then : null;
+  const template = plan.kind === 'for' ? plan.row : plan.kind === 'if' ? plan.then : plan.kind === 'let' ? plan.body : null;
   return template?.fragment.firstElementChild ?? null;
 }
 
@@ -713,6 +724,7 @@ export function describeBinding(plan: BindingPlan): string {
     case 'ref': text = `#${plan.name}`; break;
     case 'for': text = `fx-for="${plan.item} of ${plan.items.source}${plan.track ? `; track ${plan.track.source}` : ''}"`; break;
     case 'if': text = `fx-if="${plan.condition.source}"`; break;
+    case 'let': text = `fx-let="${plan.names.map(({ name, expression }) => `${name} = ${expression.source}`).join('; ')}"`; break;
   }
   text = text.replace(/\s+/g, ' ').trim();
   return text.length > 160 ? `${text.slice(0, 159)}…` : text;

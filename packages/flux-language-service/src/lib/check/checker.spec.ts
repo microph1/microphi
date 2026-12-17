@@ -11,7 +11,9 @@ export declare function Input(): PropertyDecorator;
 export declare function Output(event?: string): PropertyDecorator;
 export declare class EventEmitter<T = void> { emit(detail: T): boolean; }
 export declare function html(strings: TemplateStringsArray, ...values: unknown[]): string;
-export interface FluxPipes {}
+export interface FluxPipes {
+  async: <T>(value: T) => T extends { subscribe(...args: any[]): unknown; forEach(next: (value: infer U) => void, ...rest: any[]): unknown } ? U : T;
+}
 `;
 
 const SUBJECT_STUB = `
@@ -176,6 +178,38 @@ describe('flux-check', () => {
     });
   });
 
+  describe('fx-let', () => {
+
+    it('types each name, later names seeing earlier ones, for bindings and handlers', () => {
+      const extra = 'import { BehaviorSubject } from \'rx\';';
+      const errors = check(component(
+        '<section fx-let="user = user$; size = user.tags.length"><b (click)="greet(user.name)">{{ size.toFixed() }} {{ user.age }}</b></section>',
+        'user$ = new BehaviorSubject({ name: "n", tags: ["t"] }); greet(name: string) { return name; }',
+        extra,
+      ));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('Property \'age\' does not exist');
+    });
+
+    it('applies before fx-if, which narrows it, and its fx-else sees it', () => {
+      expect(check(component(
+        '<p fx-let="u = user" fx-if="u">{{ u.name }}</p>\n<p fx-else>{{ u ?? "none" }}</p>',
+        'user: { name: string } | null = null;',
+      ))).toEqual([]);
+    });
+
+    it('sees fx-for locals', () => {
+      expect(check(component(
+        '<li fx-for="user of users" fx-let="label = user.name.toUpperCase()">{{ label.toLowerCase() }}</li>',
+        'users = [{ name: "a" }];',
+      ))).toEqual([]);
+    });
+
+    it('reports invalid syntax', () => {
+      expect(check(component('<p fx-let="user">x</p>', ''))[0]).toContain(`app.component.ts:${TEMPLATE_LINE}:4`);
+    });
+  });
+
   describe('fx-if / fx-else', () => {
 
     it('narrows like an if statement', () => {
@@ -312,6 +346,17 @@ export class UserCard {
       ))).toEqual([
         `app.component.ts:${TEMPLATE_LINE}:65 Property 'next' does not exist on type 'string'.`,
       ]);
+    });
+
+    it('types | async as the latest value, in event handlers too', () => {
+      const extra = 'import { BehaviorSubject } from \'rx\';';
+      const errors = check(component(
+        '<p (click)="open((details$ | async).images); open((details$ | async).missing)">{{ (details$ | async).title }}</p>',
+        'details$ = new BehaviorSubject({ title: "t", images: ["a"] }); open(images: string[]) { return images; }',
+        extra,
+      ));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('Property \'missing\' does not exist');
     });
 
     it('reads any Observable as its value, as a store select is', () => {

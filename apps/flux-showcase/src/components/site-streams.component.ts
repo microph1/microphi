@@ -318,8 +318,9 @@ export class StreamProbe {
       </div>
 
       <p class="caveat">
-        In an event handler a property is still the Observable: <code>(click)="save(user$)"</code> passes the
-        stream, not the user. Read state for a click in a method, from the store.
+        In an event handler a property is still the Observable, so <code>(input)="query$.next(...)"</code> works.
+        To pass the value, read it with <code>(click)="save(user$ | async)"</code>, or name it on an enclosing
+        element with <code>fx-let="user = user$"</code> and write <code>(click)="save(user)"</code>.
       </p>
     </aside>
   `,

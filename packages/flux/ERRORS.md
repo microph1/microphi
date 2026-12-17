@@ -222,3 +222,11 @@ Fix: let the redirect target through, e.g. leave `canActivate` off the login rou
 `__flux.inspect()`, `element()` and `highlight()` take a component's id (its `fxId`), its selector, a CSS selector matched inside shadow roots, or an element; none of them matched a connected flux component.
 
 Fix: list what is there with `__flux.tree()` or `__flux.find(selector)` and pass an `id` from it; ids change when an element is recreated (e.g. an `fx-for` row whose key changed, a route change).
+
+## FLUX031
+
+**An `fx-let` attribute is not valid.**
+
+The syntax is `fx-let="name = expression"`, several separated by `;`; each name is a plain identifier and each expression is a template expression (pipes included).
+
+Fix: e.g. `fx-let="user = user$; count = items.length"`.

@@ -101,7 +101,7 @@ Playbook for automated contributors working inside the Microphi monorepo. Follow
 - Keep branches rebased on the default branch; avoid force pushes unless the user explicitly instructs otherwise.
 
 ## Pre-flight Checklist Before Opening PRs
-Walk every item for every PR; a change that skips one is not ready. Search for the old behaviour (`grep` the old wording or API name across `packages/`, `apps/` and `plugins/`) so no page keeps describing it.
+Walk every item for every PR; a change that skips one is not ready. CI enforces part of it: `pr_docs.yml` fails a PR that changes a published package's `src/` without its README.md or AGENTS.md (the `docs-not-needed` label skips it, for internal changes), and `pr_site.yml` builds the flux site, runs flux-check on it and its e2e suite when flux, its tooling or the site change. Search for the old behaviour (`grep` the old wording or API name across `packages/`, `apps/` and `plugins/`) so no page keeps describing it.
 - ✅ Clean `git status` (no unstaged files, no generated artifacts).
 - ✅ Lint + tests green locally (`npm run lint:ci && npm run test:ci`), with specs for the new behaviour, not only the old ones passing.
 - ✅ Package docs: `packages/<name>/README.md` and `packages/<name>/AGENTS.md` for every public package whose API or behaviour changed; the root `README.md` package table for a new package.

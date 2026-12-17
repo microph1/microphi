@@ -1,0 +1,52 @@
+name: PR site
+
+# what deploy_flux_site.yml checks after a merge, before it: the flux site
+# builds, its templates type-check against the libraries (flux-check), and
+# the prerendered pages pass the e2e suite.
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'apps/flux-showcase/**'
+      - 'packages/flux/**'
+      - 'packages/flux-language-service/**'
+      - 'packages/di/**'
+      - 'packages/store/**'
+      - '.github/workflows/pr_site.yml'
+
+concurrency:
+  group: pr-site-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - name: Install
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build the libraries
+        run: |
+          npm run build -w @microphi/di
+          npm run build -w @microphi/store
+          npm run build -w @microphi/flux
+          npm run build -w @microphi/flux-language-service
+
+      - name: Type-check the templates
+        run: npm run check --prefix apps/flux-showcase
+
+      - name: Prerender and test
+        run: npm run e2e:ssg --prefix apps/flux-showcase

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.6.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.5.0...%40microphi%2Fflux%403.6.0) (2026-12-18)
+
+### Features
+
+* **flux:** end subscriptions with the component's life ([0b7dd03](https://github.com/microph1/microphi/commit/0b7dd03c244599c49c3bc4ccf2a5f9befde2c967))
+
 # [3.5.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.4.0...%40microphi%2Fflux%403.5.0) (2026-12-17)
 
 ### Features

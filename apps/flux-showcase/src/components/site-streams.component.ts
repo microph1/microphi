@@ -321,6 +321,8 @@ export class StreamProbe {
         In an event handler a property is still the Observable, so <code>(input)="query$.next(...)"</code> works.
         To pass the value, read it with <code>(click)="save(user$ | async)"</code>, or name it on an enclosing
         element with <code>fx-let="user = user$"</code> and write <code>(click)="save(user)"</code>.
+        A subscription you make yourself, for a side effect, ends with the component:
+        <code>.pipe(takeUntilDestroyed(this))</code>, no <code>fxOnDestroy</code>.
       </p>
     </aside>
   `,

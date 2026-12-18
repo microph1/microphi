@@ -235,6 +235,14 @@ The syntax is `fx-let="name = expression"`, several separated by `;`; each name 
 
 Fix: e.g. `fx-let="user = user$; count = items.length"`.
 
+### FLUX032
+
+**`destroyed()` or `takeUntilDestroyed()` was given something that is not a flux component.**
+
+They end with the life of a `@Component` instance, so they need that instance; called with another object (a service, a plain class, `undefined`) there is no life to end and the subscription would never complete.
+
+Fix: pass the component itself, usually `takeUntilDestroyed(this)` inside a `@Component` class; a service should complete its streams itself.
+
 ## @microphi/di
 
 Every error the container throws is a `DiError`: `error.code` is one of the codes below, and the message starts with the code and ends with a link here.

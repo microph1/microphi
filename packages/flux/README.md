@@ -188,10 +188,28 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 
 | Hook | Called |
 |---|---|
-| `fxOnInit()` | once the component is connected |
+| `fxOnInit()` | when the component's life starts: the element is connected |
 | `fxOnViewInit()` | after the template is rendered |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
-| `fxOnDestroy()` | when the element is removed |
+| `fxOnDestroy()` | when its life ends: the element was removed and not put back in the same task |
+
+Moving an element (a reordered `fx-for` row, `insertBefore` of a connected node) disconnects and reconnects it at once, so its life goes on: no `fxOnDestroy`, no second `fxOnInit`. A removed element connected again later starts a new life and `fxOnInit` runs again. Template Observables need none of this (they are subscribed while connected); a subscription you make yourself, for a side effect, ends with the life through `takeUntilDestroyed(this)`, with no `Subscription` field and no `fxOnDestroy`:
+
+```typescript
+import { injector } from '@microphi/di';
+import { Component, OnInit, takeUntilDestroyed } from '@microphi/flux';
+
+@Component({ selector: 'app-player', template: '...' })
+export class Player implements OnInit {
+  fxOnInit() {
+    injector(PlayerStore).track$
+      .pipe(takeUntilDestroyed(this))
+      .subscribe((track) => navigator.mediaSession.metadata = new MediaMetadata(track));
+  }
+}
+```
+
+`destroyed(this)` is the Observable behind it: it emits and completes when the current life ends. Both take the component itself (`FLUX032` otherwise) and work in field initializers too; call them where the subscription is made, since each life has its own.
 
 ### Prerendering
 

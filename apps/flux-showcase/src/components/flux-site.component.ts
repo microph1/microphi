@@ -1,6 +1,5 @@
 import { injector } from '@microphi/di';
-import { Component, OnDestroy, OnViewInit, Router, css, html } from '@microphi/flux';
-import { Subscription } from 'rxjs';
+import { Component, OnViewInit, Router, css, html, takeUntilDestroyed } from '@microphi/flux';
 
 /**
  * The shell: the nav, the routed page and the footer. Links, in-page ones
@@ -113,19 +112,13 @@ import { Subscription } from 'rxjs';
     </footer>
   `,
 })
-export class FluxSite implements OnViewInit, OnDestroy {
+export class FluxSite implements OnViewInit {
   /** the path shown, for the active nav link */
   path = '/';
-
-  private subscription?: Subscription;
 
   // after the first render, not in the constructor: <flux-site> upgrades as soon as
   // its module defines it, before bootstrap() has provided the Router
   fxOnViewInit() {
-    this.subscription = injector(Router).route$.subscribe((route) => this.path = route.path);
-  }
-
-  fxOnDestroy() {
-    this.subscription?.unsubscribe();
+    injector(Router).route$.pipe(takeUntilDestroyed(this)).subscribe((route) => this.path = route.path);
   }
 }

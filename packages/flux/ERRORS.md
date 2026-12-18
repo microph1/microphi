@@ -230,3 +230,11 @@ Fix: list what is there with `__flux.tree()` or `__flux.find(selector)` and pass
 The syntax is `fx-let="name = expression"`, several separated by `;`; each name is a plain identifier and each expression is a template expression (pipes included).
 
 Fix: e.g. `fx-let="user = user$; count = items.length"`.
+
+## FLUX032
+
+**`destroyed()` or `takeUntilDestroyed()` was given something that is not a flux component.**
+
+They end with the life of a `@Component` instance, so they need that instance; called with another object (a service, a plain class, `undefined`) there is no life to end and the subscription would never complete.
+
+Fix: pass the component itself, usually `takeUntilDestroyed(this)` inside a `@Component` class; a service should complete its streams itself.

@@ -10,6 +10,7 @@ import { getViewChildMetadata } from './decorators/view-child.decorator';
 import { getHydrateFromMetadata, readFromStorage, writeToStorage } from './hydrate-from/hydrate-from.decorator';
 import { FluxError } from './errors';
 import { MarkForCheckSymbol } from './mark-for-check';
+import { LifecycleSymbol, endLife } from './lifecycle';
 import { devtools, reportError } from './devtools-hook';
 import { TemplatePlan, compileTemplate } from './render/template-compiler';
 import { Claim, hydration } from './render/hydration';
@@ -195,6 +196,8 @@ export function Component(options: ComponentOptions): ClassDecorator {
     for (const { property } of hydrated) {
       Object.defineProperty(klass.prototype, property, { value: undefined, writable: true, configurable: true });
     }
+    // on the prototype, so destroyed(this) also works in field initializers
+    Object.defineProperty(klass.prototype, LifecycleSymbol, { value: true });
 
     class FluxElement extends HTMLElement {
       static observedAttributes = [...attributeToInput.keys()];
@@ -208,6 +211,8 @@ export function Component(options: ComponentOptions): ClassDecorator {
 
       private view?: View;
       private initialised = false;
+      /** connected, or removed in this task and maybe about to come back */
+      private alive = false;
       private pending: Set<string> | 'all' | null = null;
       private inputChanges: Record<string, PropertyChange<string>> = {};
       private flushScheduled = false;
@@ -289,24 +294,40 @@ export function Component(options: ComponentOptions): ClassDecorator {
         // Observable properties are live while the element is in the document
         connectStreams(this.controller as unknown as FxComponent);
 
+        // a move (disconnected and connected again in the same task) keeps the life
+        if (this.alive) {
+          return;
+        }
+        this.alive = true;
+
+        // before the template is attached; again when a removed element comes back
+        if (hasOnInit(this.controller)) {
+          this.controller.fxOnInit();
+        }
+
         if (this.initialised) {
           return;
         }
         this.initialised = true;
-
-        // before the template is attached
-        if (hasOnInit(this.controller)) {
-          this.controller.fxOnInit();
-        }
 
         templateLoaded.then((template) => whenStarted(() => this.mount(template)));
       }
 
       disconnectedCallback() {
         disconnectStreams(this.controller as unknown as FxComponent);
-        if (hasOnDestroy(this.controller)) {
-          this.controller.fxOnDestroy();
-        }
+
+        // the life ends only if the element is not put back in the same task:
+        // moving a node disconnects and reconnects it at once
+        queueMicrotask(() => {
+          if (this.isConnected || !this.alive) {
+            return;
+          }
+          this.alive = false;
+          if (hasOnDestroy(this.controller)) {
+            this.controller.fxOnDestroy();
+          }
+          endLife(this.controller);
+        });
       }
 
       attributeChangedCallback(attribute: string, oldValue: string | null, newValue: string | null) {

@@ -233,6 +233,14 @@
       "cause": "The syntax is `fx-let=\"name = expression\"`, several separated by `;`; each name is a plain identifier and each expression is a template expression (pipes included).",
       "fix": "E.g. `fx-let=\"user = user$; count = items.length\"`.",
       "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux031"
+    },
+    {
+      "code": "FLUX032",
+      "title": "`destroyed()` or `takeUntilDestroyed()` was given something that is not a flux component.",
+      "status": "thrown",
+      "cause": "They end with the life of a `@Component` instance, so they need that instance; called with another object (a service, a plain class, `undefined`) there is no life to end and the subscription would never complete.",
+      "fix": "Pass the component itself, usually `takeUntilDestroyed(this)` inside a `@Component` class; a service should complete its streams itself.",
+      "docs": "https://github.com/microph1/microphi/blob/master/packages/flux/ERRORS.md#flux032"
     }
   ]
 }

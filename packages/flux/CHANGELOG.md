@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.6.1](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.0...%40microphi%2Fflux%403.6.1) (2026-12-18)
+
+### Bug Fixes
+
+* **flux:** run fxOnViewInit again when a removed element comes back ([91731b3](https://github.com/microph1/microphi/commit/91731b3fe95ccd0272909dc4c6c5a0cb40e00bd7))
+
 # [3.6.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.5.0...%40microphi%2Fflux%403.6.0) (2026-12-18)
 
 ### Features

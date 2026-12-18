@@ -1,7 +1,7 @@
 import { bootstrap } from '@microphi/di';
 import { Observable, Subject } from 'rxjs';
 import { App } from './app.decorator';
-import { Component, OnDestroy, OnInit } from './component.decorator';
+import { Component, OnDestroy, OnInit, OnViewInit } from './component.decorator';
 import { FluxError } from './errors';
 import { destroyed, takeUntilDestroyed } from './lifecycle';
 
@@ -13,17 +13,24 @@ const source = new Subject<number>();
   selector: 'life-cycle',
   template: '<span>{{ last }}</span>',
 })
-class LifeCycle implements OnInit, OnDestroy {
+class LifeCycle implements OnInit, OnViewInit, OnDestroy {
   /** made in a field initializer: the first life's notifier */
   readonly firstLife$: Observable<void> = destroyed(this);
   received: number[] = [];
   inits = 0;
+  viewInits = 0;
+  viewReceived: number[] = [];
   destroys = 0;
   last = 0;
 
   fxOnInit() {
     this.inits++;
     source.pipe(takeUntilDestroyed(this)).subscribe((value) => this.received.push(value));
+  }
+
+  fxOnViewInit() {
+    this.viewInits++;
+    source.pipe(takeUntilDestroyed(this)).subscribe((value) => this.viewReceived.push(value));
   }
 
   fxOnDestroy() {
@@ -81,8 +88,10 @@ describe('lifecycle', () => {
     source.next(1);
 
     expect(controller.inits).toBe(1);
+    expect(controller.viewInits).toBe(1);
     expect(controller.destroys).toBe(0);
     expect(controller.received).toEqual([1]);
+    expect(controller.viewReceived).toEqual([1]);
   });
 
   it('putting a removed element back starts a new life', async () => {
@@ -97,6 +106,8 @@ describe('lifecycle', () => {
     source.next(2);
 
     expect(controller.inits).toBe(2);
+    expect(controller.viewInits).toBe(2);
+    expect(controller.viewReceived).toEqual([2]);
     expect(controller.received).toEqual([2]);
 
     element.remove();

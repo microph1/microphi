@@ -189,11 +189,11 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 | Hook | Called |
 |---|---|
 | `fxOnInit()` | when the component's life starts: the element is connected |
-| `fxOnViewInit()` | after the template is rendered |
+| `fxOnViewInit()` | after the template is rendered; again, after `fxOnInit`, when a removed element comes back |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when its life ends: the element was removed and not put back in the same task |
 
-Moving an element (a reordered `fx-for` row, `insertBefore` of a connected node) disconnects and reconnects it at once, so its life goes on: no `fxOnDestroy`, no second `fxOnInit`. A removed element connected again later starts a new life and `fxOnInit` runs again. Template Observables need none of this (they are subscribed while connected); a subscription you make yourself, for a side effect, ends with the life through `takeUntilDestroyed(this)`, with no `Subscription` field and no `fxOnDestroy`:
+Moving an element (a reordered `fx-for` row, `insertBefore` of a connected node) disconnects and reconnects it at once, so its life goes on: no `fxOnDestroy`, no second `fxOnInit`. A removed element connected again later starts a new life: `fxOnInit` runs again, then `fxOnViewInit` (the view is kept, so its bindings and `@ViewChild` refs are still valid). Template Observables need none of this (they are subscribed while connected); a subscription you make yourself, for a side effect, ends with the life through `takeUntilDestroyed(this)`, with no `Subscription` field and no `fxOnDestroy`:
 
 ```typescript
 import { injector } from '@microphi/di';

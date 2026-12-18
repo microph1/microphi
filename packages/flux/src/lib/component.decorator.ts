@@ -306,6 +306,11 @@ export function Component(options: ComponentOptions): ClassDecorator {
         }
 
         if (this.initialised) {
+          // a new life of an element whose view is built: its bindings and
+          // @ViewChild refs are still valid, so the view hooks run again too
+          if (this.view && hasOnViewInit(this.controller)) {
+            this.controller.fxOnViewInit();
+          }
           return;
         }
         this.initialised = true;

@@ -415,7 +415,7 @@ The rules the test follows:
 - Re-rendering follows property assignment, tracked through getters and methods too: `this.items = [...this.items, x]` updates every binding that read `items`; `this.items.push(x)` shows up by itself only inside a template event handler. Anywhere else (timer, subscription, service callback) call `markForCheck(this)` after mutating in place. State outside the component (a service) is not tracked either. Only owned properties are watched: initialise every property the template reads (`note: string | undefined = undefined`, not `note?: string`).
 - Streams: hold an Observable as a property (`user$ = EMPTY`, then `this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`) and read `{{ user$ }}` in the template. flux subscribes while the element is connected, unsubscribes when it is removed and swaps the subscription when another Observable is assigned: never `subscribe` by hand to copy values into a property, and never unsubscribe such properties in `fxOnDestroy`. In event handlers `user$` is the Observable itself (so `typed$.next(v)` works): pass the value with `(click)="open(user$ | async)"` or with `fx-let="user = user$"` on an enclosing element, never `firstValueFrom(this.user$)` in a method.
 - Events are `@Output() name = new EventEmitter<T>()`, emitted with `this.name.emit(value)`; never dispatch `CustomEvent`s on the host by hand, or flux-check cannot type them. A parent listens with `(name)="handler($event.detail)"`.
-- Inputs are `@Input()` properties; react to them in `fxOnChanges(changes)`, which receives `{ [input]: { name, oldValue, newValue } }`. Lifecycle: `fxOnInit`, `fxOnViewInit`, `fxOnChanges`, `fxOnDestroy`; a move in the DOM keeps the component alive, a removal ends its life and a later reconnect runs `fxOnInit` again.
+- Inputs are `@Input()` properties; react to them in `fxOnChanges(changes)`, which receives `{ [input]: { name, oldValue, newValue } }`. Lifecycle: `fxOnInit`, `fxOnViewInit`, `fxOnChanges`, `fxOnDestroy`; a move in the DOM keeps the component alive, a removal ends its life and a later reconnect runs `fxOnInit` and `fxOnViewInit` again.
 - A subscription made by hand (a side effect, not a value for the template) ends with `.pipe(takeUntilDestroyed(this))`, written where it subscribes (usually `fxOnInit`): never keep a `Subscription` field to unsubscribe in `fxOnDestroy`, and never a `destroy$` Subject of your own.
 - Styles in the template are scoped by the shadow DOM; use `registerGlobalStyles(...urls)` for shared CSS.
 - `@HostListener` is typed for `'click'` only and hears events from the template (it listens on the shadow root); bind other events in the template. `@ViewChild` / `#ref` are set from `fxOnViewInit` on.
@@ -659,11 +659,11 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 | Hook | Called |
 |---|---|
 | `fxOnInit()` | when the component's life starts: the element is connected |
-| `fxOnViewInit()` | after the template is rendered |
+| `fxOnViewInit()` | after the template is rendered; again, after `fxOnInit`, when a removed element comes back |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when its life ends: the element was removed and not put back in the same task |
 
-Moving an element (a reordered `fx-for` row, `insertBefore` of a connected node) disconnects and reconnects it at once, so its life goes on: no `fxOnDestroy`, no second `fxOnInit`. A removed element connected again later starts a new life and `fxOnInit` runs again. Template Observables need none of this (they are subscribed while connected); a subscription you make yourself, for a side effect, ends with the life through `takeUntilDestroyed(this)`, with no `Subscription` field and no `fxOnDestroy`:
+Moving an element (a reordered `fx-for` row, `insertBefore` of a connected node) disconnects and reconnects it at once, so its life goes on: no `fxOnDestroy`, no second `fxOnInit`. A removed element connected again later starts a new life: `fxOnInit` runs again, then `fxOnViewInit` (the view is kept, so its bindings and `@ViewChild` refs are still valid). Template Observables need none of this (they are subscribed while connected); a subscription you make yourself, for a side effect, ends with the life through `takeUntilDestroyed(this)`, with no `Subscription` field and no `fxOnDestroy`:
 
 ```typescript
 import { injector } from '@microphi/di';

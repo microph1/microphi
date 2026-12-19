@@ -10,7 +10,7 @@ Pure RxJS state manager. Full docs: [README.md](README.md); every error code: [E
 - An effect returns an `Observable`; return `of(payload)` when there is no side effect.
 - A reducer is pure and synchronous: `(state, effectValue) => newState`, never mutate `state`.
 - The initial state must be JSON-serializable: each instance deep-copies it with `JSON.parse(JSON.stringify())` (no `Map`, `Date`, class instances).
-- Pick the strategy explicitly for concurrent dispatches: `@Effect('switchMap')` (default, cancels), `'mergeMap'` (parallel), `'concatMap'` (queued).
+- Pick the strategy explicitly for concurrent dispatches: `@Effect('switchMap')` (default, cancels), `'mergeMap'` (parallel), `'concatMap'` (queued), `'exhaustMap'` (drops dispatches while one runs: no effect, no reducer, no loading event; for work that must not run twice at once, with callers reading the result from state).
 - Effect errors do not throw: they are logged and emitted on `loading$` with `status: false`; read them with `getLoadingFor(action)` or `loading$`.
 - Read state with `store.select((state) => state.x)` (distinct values) or `state$`; don't keep a copy of the state elsewhere.
 - `@Cache`, `@DebounceTime(ms)`, `@DelayTime(ms)` go between `@Effect()` and the method. `@Cache` caches the Observable, not its values: add `shareReplay(1)` to cold Observables.

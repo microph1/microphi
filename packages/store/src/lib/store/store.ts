@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BehaviorSubject, EMPTY, Observable, of, SchedulerLike, Subject } from 'rxjs';
-import { catchError, concatMap, distinctUntilChanged, filter, map, mergeMap, switchMap, tap, withLatestFrom } from 'rxjs/operators';
+import { BehaviorSubject, defer, EMPTY, Observable, of, SchedulerLike, Subject } from 'rxjs';
+import { catchError, concatMap, distinctUntilChanged, exhaustMap, filter, map, mergeMap, switchMap, tap, withLatestFrom } from 'rxjs/operators';
 import { Effect, EffectStrategy, getEffects } from '../effect/effect';
 import { CacheClockSymbol, CacheMap, CacheSymbol } from '../operators/cache';
 import { debounceOrNothing, getDebounce } from '../operators/debounce';
@@ -79,22 +79,35 @@ export abstract class Store<State, A> {
         const debounced = getDebounce(this, key) || 0;
         const delayTime = getDelay(this, key) || 0;
 
+        // a dispatch exhaustMap drops must not report loading: it starts only
+        // when its effect actually runs. The other strategies run (or queue)
+        // every dispatch, so it starts on dispatch.
+        const startsWhenRun = effect.strategy === 'exhaustMap';
+        const start = (payload: unknown) => this._loading$.next({
+          payload,
+          status: true,
+          code: key as keyof A,
+        } as LoadingState<A>);
+
         action.pipe(
           withLatestFrom(this._store$),
           debounceOrNothing(debounced, this.scheduler),
 
           tap(([{payload}]) => {
-            this._loading$.next({
-              payload: payload,
-              status: true,
-              code: key as keyof A,
-            });
+            if (!startsWhenRun) {
+              start(payload);
+            }
           }),
 
           operator(([{name, payload}]) => {
             const method = name as keyof this;
 
-            return (this[method] as Fn)(...payload).pipe(
+            return defer(() => {
+              if (startsWhenRun) {
+                start(payload);
+              }
+              return (this[method] as Fn)(...payload) as Observable<unknown>;
+            }).pipe(
               delayOrNothing(delayTime, this.scheduler),
               tap((response) => {
                 this._loading$.next({
@@ -173,6 +186,8 @@ export abstract class Store<State, A> {
       return mergeMap;
     } else if (strategyFn === 'concatMap') {
       return concatMap;
+    } else if (strategyFn === 'exhaustMap') {
+      return exhaustMap;
     } else {
       return switchMap;
     }

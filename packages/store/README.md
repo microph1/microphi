@@ -120,6 +120,7 @@ When an action is dispatched again while its previous effect is still running, t
 | `switchMap` (default) | the pending effect is cancelled, only the latest one reduces |
 | `mergeMap` | effects run in parallel, each reduces as it completes |
 | `concatMap` | effects run one after the other, in dispatch order |
+| `exhaustMap` | a dispatch made while the effect runs is dropped: no effect, no reducer call and no `loading$` event, so `getLoadingFor` is true exactly while the one effect runs. For work that must not run twice at once (a token refresh that rotates the refresh token) when callers read the result from the state |
 
 ```typescript
 @Effect('mergeMap')

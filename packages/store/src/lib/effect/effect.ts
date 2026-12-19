@@ -1,7 +1,7 @@
 import { scanInstance } from '../utilities/scan-instance';
 import 'reflect-metadata';
 
-export type EffectStrategy = 'switchMap' | 'mergeMap' | 'concatMap';
+export type EffectStrategy = 'switchMap' | 'mergeMap' | 'concatMap' | 'exhaustMap';
 
 export interface Effect {
   action: string;
@@ -17,6 +17,7 @@ export const EffectSymbol = Symbol.for('@Effect');
  * - `mergeMap`
  * - `concatMap`
  * - `switchMap`
+ * - `exhaustMap`
  *
  * As an example consider the following:
  * suppose there's an effect that takes 10 ms to return and then a reducer is called.<br>
@@ -58,6 +59,15 @@ export const EffectSymbol = Symbol.for('@Effect');
  * in the case above we'll have whatever the timings are on the effects
  *
  * `D(a) -> D(b) -> E(a) ->  R(a) -> E(b) -> -> R(b)`
+ *
+ * If `exhaustMap` is used, a dispatch made while the effect is running is dropped:
+ *
+ * `D(a) -> E(a) -> D(b) -> R(a)`
+ *
+ * `D(b)` runs no effect, calls no reducer and reports no loading: `getLoadingFor`
+ * is true exactly while `E(a)` runs. Use it when a second run would do harm
+ * (a token refresh that rotates the refresh token) and callers read the result
+ * from the state.
  *
  * @param strategy
  * @constructor

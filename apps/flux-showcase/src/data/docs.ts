@@ -256,6 +256,7 @@ store.dispatch('findOne', 'alice');`,
           ['`switchMap` (default)', 'the pending effect is cancelled; only the latest one reduces'],
           ['`mergeMap`', 'effects run in parallel; each reduces as it completes'],
           ['`concatMap`', 'effects run one after another, in dispatch order'],
+          ['`exhaustMap`', 'a dispatch made while the effect runs is dropped (no effect, no reducer, no loading event): for work that must not run twice at once, like a token refresh'],
         ],
       },
       {

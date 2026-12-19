@@ -1,6 +1,6 @@
 {
   "name": "@microphi/store",
-  "version": "2.13.1",
+  "version": "2.14.0",
   "description": "Pure RxJS state manager driven by @Effect / @Reduce decorators",
   "main": "lib/cjs/index.js",
   "typings": "lib/esm/index.d.ts",

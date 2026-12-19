@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.14.0](https://github.com/microph1/microphi/compare/%40microphi%2Fstore%402.13.1...%40microphi%2Fstore%402.14.0) (2026-12-19)
+
+### Features
+
+* **store:** add the exhaustMap effect strategy ([6f75f2c](https://github.com/microph1/microphi/commit/6f75f2c19c7c602ec4cb210bfc69c911dde532d7))
+
 ## [2.13.1](https://github.com/microph1/microphi/compare/%40microphi%2Fstore%402.13.0...%40microphi%2Fstore%402.13.1) (2026-11-23)
 
 **Note:** Version bump only for package @microphi/store

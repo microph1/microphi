@@ -51,6 +51,33 @@
   --glow-cyan: 0 0 6px rgba(0, 229, 255, 0.9), 0 0 20px rgba(0, 229, 255, 0.45);
 
   color-scheme: dark;
+
+  /* a thin neon rail: both properties inherit, so every scrolling box inside
+     a component's shadow root (code blocks, the playground) gets it too */
+  scrollbar-width: thin;
+  scrollbar-color: var(--magenta-dim) var(--ink-900);
+}
+
+/* Safari has no scrollbar-color: style the page's own scrollbar */
+@supports not (scrollbar-color: red blue) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--ink-900);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--magenta-dim), var(--cyan-dim));
+    border: 2px solid var(--ink-900);
+    border-radius: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, var(--magenta), var(--cyan));
+  }
 }
 
 * {

@@ -405,6 +405,9 @@ class Generator {
     if (child.fileName === this.component.fileName) {
       return child.name;
     }
+    if (child.module) {
+      return `import(${JSON.stringify(child.module)}).${child.name}`;
+    }
     if (child.exported) {
       return `import(${JSON.stringify(stripExtension(child.fileName))}).${child.name}`;
     }

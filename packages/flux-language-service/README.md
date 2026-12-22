@@ -48,6 +48,22 @@ declare module '@microphi/flux' {
 
 The checker generates a TypeScript "type-check block" per component (what the renderer does, as code), appends it to the component's file inside the compiler, and maps diagnostics back to the template. It is also available as a library: `checkProject(tsconfigPath)` / `checkProgram(rootNames, options, host)` from `@microphi/flux-language-service/check`.
 
+### Components from libraries
+
+A published package ships only `.d.ts` files, where the `@Component` decorators (selector, inputs, outputs) are gone. A component library therefore ships a manifest of its exported components, and `flux-check` reads the manifests of the packages a project uses, so their elements are checked like the project's own: inputs typed, `$event.detail` typed from the `@Output`, and an output preferred over a DOM event of the same name (`(toggle)` on `<fx-switch>` is the switch's, not the popover `ToggleEvent`).
+
+In the library, write the manifest after the build and point `package.json` at it:
+
+```json
+{
+  "fluxComponents": "flux-components.json",
+  "files": ["lib", "flux-components.json"],
+  "scripts": { "build": "tsc -p tsconfig.build.json && flux-check -p tsconfig.build.json --manifest flux-components.json" }
+}
+```
+
+The manifest lists each exported component with a selector: `{ selector, name, inputs, outputs }`, imported from the package name. A project's own component wins over a library's with the same selector. [`@microphi/flux-ui`](../flux-ui) ships one.
+
 ## Editor plugin (early experiment)
 
 `src/index.ts` is a tsserver plugin loaded through [typescript-template-language-service-decorator](https://github.com/microsoft/typescript-template-language-service-decorator); it does not report anything yet. The plan is to serve the same diagnostics in the editor.

@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as ts from 'typescript';
 import { ComponentInfo, findComponents } from './components';
+import { libraryComponents } from './manifest';
 import { Emitter } from './emitter';
 import { emitTypeCheckBlock } from './type-check-block';
 
@@ -76,7 +77,8 @@ export function checkProgram(rootNames: readonly string[], options: ts.CompilerO
     }
   }
 
-  const registry = new Map(components.filter((component) => component.selector).map((component) => [component.selector, component]));
+  // a library's components first: the project's own win for the same selector
+  const registry = new Map([...libraryComponents(plain, host), ...components].filter((component) => component.selector).map((component) => [component.selector, component]));
 
   const diagnostics: ts.Diagnostic[] = [];
   const projectDirectory = host.getCurrentDirectory();

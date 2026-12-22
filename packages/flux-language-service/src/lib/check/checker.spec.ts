@@ -107,6 +107,49 @@ ${members}
 
 const TEMPLATE_LINE = 4;
 
+/** a published component library: declarations only, plus its manifest */
+const LIBRARY = {
+  'node_modules/ui-lib/package.json': JSON.stringify({ name: 'ui-lib', types: 'index.d.ts', fluxComponents: 'flux-components.json' }),
+  'node_modules/ui-lib/index.d.ts': `import { EventEmitter } from '@microphi/flux';
+export declare class Switch {
+  checked: boolean;
+  label: string;
+  toggle: EventEmitter<boolean>;
+}
+`,
+  'node_modules/ui-lib/flux-components.json': JSON.stringify({
+    version: 1,
+    module: 'ui-lib',
+    components: [{ selector: 'ui-switch', name: 'Switch', inputs: ['checked', 'label'], outputs: { toggle: 'toggle' } }],
+  }),
+};
+
+describe('library components', () => {
+
+  const app = (template: string, members: string) => ({
+    ...LIBRARY,
+    ...component(template, members, 'import { Switch } from \'ui-lib\';\nexport const used = Switch;'),
+  });
+
+  it('types the inputs and outputs of a component from its package manifest', () => {
+    expect(check(app(
+      '<ui-switch [checked]="on" [label]="name" (toggle)="set($event.detail)"></ui-switch>',
+      'on = true; name = "x"; set(value: boolean) { return value; }',
+    ))).toEqual([]);
+  });
+
+  it('reports a wrongly typed input on a library component', () => {
+    const errors = check(app('<ui-switch [checked]="name"></ui-switch>', 'name = "x";'));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('\'string\' is not assignable to type \'boolean\'');
+  });
+
+  it('prefers the component\'s own output over a DOM event with the same name', () => {
+    // `toggle` is also a DOM event (ToggleEvent, which has no detail)
+    expect(check(app('<ui-switch (toggle)="set($event.detail)"></ui-switch>', 'set(value: boolean) { return value; }'))).toEqual([]);
+  });
+});
+
 describe('flux-check', () => {
 
   it('accepts a correct template', () => {

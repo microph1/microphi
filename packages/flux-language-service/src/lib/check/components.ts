@@ -23,6 +23,8 @@ export interface ComponentInfo {
   template?: TemplateSource;
   /** `templateUrl` as written, with the position of its string in the component's file */
   templateUrl?: { url: string; start: number; length: number };
+  /** a library component (from a manifest): the specifier its class is imported from */
+  module?: string;
   /** where to report problems that have no better place */
   decoratorStart: number;
 }

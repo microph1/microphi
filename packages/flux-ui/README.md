@@ -201,6 +201,10 @@ Map your design system onto them once:
 
 Animations stop under `prefers-reduced-motion: reduce`.
 
+## Type-checking templates
+
+The package ships `flux-components.json`, a manifest of its elements, so [`flux-check`](../flux-language-service) checks `<fx-switch [checked]>`, `<fx-pager (turn)>` and the rest like your own components: inputs typed, `$event.detail` typed from the output.
+
 ## Errors
 
 `applyMove` throws a `FluxUiError` with code `FXUI001`; see [ERRORS.md](ERRORS.md).

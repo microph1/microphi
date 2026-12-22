@@ -17,6 +17,7 @@ UI components for `@microphi/flux`. Full docs: [README.md](README.md); error cod
 ## Testing
 
 - Under jest + jsdom, mount the elements with `document.createElement('fx-switch')` after `bootstrap()` of an `@App` that declares them, then wait a macrotask (`await new Promise((r) => setTimeout(r))`) before reading `element.shadowRoot`.
+- Press shortcuts with `pressShortcut('mod+k')` (a field as second argument to press inside it), never hand-built KeyboardEvents.
 - Test a dialog by answering it: `dialog$.value?.resolve(true)` (or `'text'` for a prompt, `null` to dismiss).
 - jsdom has no popover API: stub `showPopover`/`hidePopover` on the menu element.
 - Remove mounted elements (`element.remove()` then a macrotask) before a test file ends, so `fxOnDestroy` runs while jsdom is still up.

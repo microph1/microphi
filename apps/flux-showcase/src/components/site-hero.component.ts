@@ -368,6 +368,7 @@ function skyline(): string {
         <li>No virtual DOM</li>
         <li>Typed templates</li>
         <li>CSP-safe</li>
+        <li>No dependencies</li>
       </ul>
       <p class="lede">
         Every component is a <b>native custom element</b>: a real <code>&lt;your-tag&gt;</code> the browser knows, with its own shadow DOM,

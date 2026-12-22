@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "inlineSources": false,
+    "sourceMap": false,
+    "composite": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/test-app.ts", "node_modules"],
+  "references": [
+    { "path": "../../packages/flux/tsconfig.build.json" }
+  ]
+}

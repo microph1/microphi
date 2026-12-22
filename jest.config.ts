@@ -4,6 +4,7 @@ const jestConfig: Config = {
   testEnvironment: 'node',
   projects: [
     'packages/flux',
+    'packages/flux-ui',
     'packages/ngx-shortcuts',
   ],
   transform: {

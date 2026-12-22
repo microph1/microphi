@@ -1,7 +1,7 @@
 /* eslint-disable */
 import { BehaviorSubject, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { filter, map, withLatestFrom } from 'rxjs/operators';
-import { $Keys } from 'utility-types';
+import { $Keys } from '../utilities/types';
 import { getPayloadFromActionType } from './types';
 
 describe.skip('experiment 2', () => {

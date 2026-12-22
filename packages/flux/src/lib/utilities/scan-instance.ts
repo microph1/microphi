@@ -1,5 +1,5 @@
 
-import { Class } from 'utility-types';
+import { Class } from './class';
 
 const builtInMethods = Object.keys(Object.getOwnPropertyDescriptors(Object.getPrototypeOf({})));
 

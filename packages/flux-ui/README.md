@@ -2,6 +2,8 @@
 
 UI components for [`@microphi/flux`](../flux): what `@angular/material` is to `@angular/core`. flux stays a framework; this is the component library on top of it. Every component is a native custom element with its own shadow DOM, themed through CSS custom properties, with no icon font and no global stylesheet to load.
 
+**No runtime dependencies** (peers: `@microphi/flux`, `rxjs`).
+
 | | |
 |---|---|
 | `confirm()`, `prompt()` + `<fx-dialog-host>` | promise-based modal dialogs |

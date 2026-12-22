@@ -38,9 +38,6 @@
     "lint": "eslint ./src",
     "check:templates": "flux-check -p tsconfig.json"
   },
-  "dependencies": {
-    "tslib": "^2.6.2"
-  },
   "devDependencies": {
     "@microphi/flux": "^3.6.3",
     "jest-environment-jsdom": "^29.6.4",

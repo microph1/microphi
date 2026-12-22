@@ -1,6 +1,6 @@
 
 import 'reflect-metadata';
-import { Class } from 'utility-types';
+import { Class } from '../utilities/class';
 import { scanInstance } from '../utilities/scan-instance';
 
 export const HostListenerSymbol = Symbol('@HostListener');

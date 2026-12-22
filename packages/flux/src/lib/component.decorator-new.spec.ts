@@ -1,5 +1,5 @@
 import { bootstrap } from '@microphi/di';
-import { Class } from 'utility-types';
+import { Class } from './utilities/class';
 import { App } from './app.decorator';
 import { Component, getComponentMetadata } from './component.decorator';
 

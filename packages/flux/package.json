@@ -35,10 +35,6 @@
     "lint": "eslint ./src",
     "check:examples": "flux-check -p examples/tsconfig.json"
   },
-  "dependencies": {
-    "tslib": "^2.6.2",
-    "utility-types": "^3.10.0"
-  },
   "devDependencies": {
     "@microphi/di": "^2.16.0",
     "jest-environment-jsdom": "^29.6.4",

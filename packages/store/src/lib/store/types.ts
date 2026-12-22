@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { Brand, Primitive } from 'utility-types';
+import { Brand, Primitive } from '../utilities/types';
 
 export type Key = string | symbol;
 

@@ -44,10 +44,6 @@
     "test:ci": "vitest run --coverage",
     "lint": "eslint ./src"
   },
-  "dependencies": {
-    "tslib": "^2.5.0",
-    "utility-types": "^3.10.0"
-  },
   "devDependencies": {
     "@microphi/di": "^2.16.0"
   },

@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    // helpers inlined, not imported: no runtime dependency on tslib
+    "importHelpers": false,
     "outDir": "lib",
     "rootDir": "src",
     "types": ["node", "vitest/globals"],

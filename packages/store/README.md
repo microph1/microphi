@@ -2,6 +2,8 @@
 
 > Pure RxJS state manager driven by `@Effect` / `@Reduce` decorators
 
+**No runtime dependencies** (peers: `@microphi/di`, `reflect-metadata`, `rxjs`).
+
 ## Install
 
 ```sh

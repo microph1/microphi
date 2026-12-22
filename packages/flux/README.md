@@ -2,6 +2,8 @@
 
 > Web-component framework: `@Component`, template bindings, `fx-for` / `fx-if`
 
+**No runtime dependencies** (peers: `@microphi/di`, `reflect-metadata`, `rxjs`).
+
 Experimental: every component is a native custom element with its own shadow DOM, wired with decorators, with services from [`@microphi/di`](../di).
 
 **RxJS is built in.** A property holding any Observable renders as its latest value: no async pipe, no `subscribe`, no `takeUntil`. flux subscribes while the element is in the document and unsubscribes when it is removed, so a [`@microphi/store`](../store) selection goes straight into the template:

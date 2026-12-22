@@ -44,8 +44,5 @@
   },
   "bugs": {
     "url": "https://github.com/microph1/microphi/issues"
-  },
-  "dependencies": {
-    "utility-types": "^3.10.0"
   }
 }

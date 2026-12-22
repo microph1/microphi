@@ -42,9 +42,6 @@
     "url": "git+https://github.com/microph1/microphi.git",
     "directory": "packages/debug"
   },
-  "dependencies": {
-    "tslib": "^2.5.0"
-  },
   "scripts": {
     "build": "tsc -b tsconfig.build.json && tsc -b tsconfig.cjs.json",
     "build:ci": "npm run build",

@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    // helpers inlined, not imported: no runtime dependency on tslib
+    "importHelpers": false,
     "rootDir": "src",
     "declarationMap": true,
     "target": "es2020",

@@ -269,8 +269,12 @@ function createLive(plan: BindingPlan, node: Node, view: View, content?: Node[])
     case 'attr': {
       const element = node as Element;
       const { reads, compute, single } = partsComputer(plan.parts, view);
+      // an ARIA state needs the literal "true"/"false": an absent aria-pressed means "not a toggle"
+      const aria = plan.name.toLowerCase().startsWith('aria-');
       return new ValueBinding(view, plan, node, reads, compute, (value) => {
-        if (single && (value == null || value === false)) {
+        if (aria && typeof value === 'boolean') {
+          element.setAttribute(plan.name, String(value));
+        } else if (single && (value == null || value === false)) {
           element.removeAttribute(plan.name);
         } else {
           element.setAttribute(plan.name, value === true ? '' : String(value));

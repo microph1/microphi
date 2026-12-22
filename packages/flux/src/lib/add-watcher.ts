@@ -77,37 +77,58 @@ export function addWatchers(instance: FxComponent): void {
   Object.defineProperty(instance, StreamsSymbol, { value: { connected: false, bound: new Map() } satisfies Streams });
 
   for (const property of allProperties) {
-
-    // methods and @Output emitters are not state
-    if (property === 'propertyChange' || typeof instance[property] === 'function' || instance[property] instanceof EventEmitter) {
-      continue;
-    }
-
-    const shadowProp = `__${property}__`;
-
-    Object.defineProperty(instance, shadowProp, {
-      enumerable: false,
-      writable: true,
-      value: instance[property],
-    });
-    bindStream(instance, property, instance[property]);
-
-    Object.defineProperty(instance, property, {
-      enumerable: true,
-      get: function() {
-        recordRead(this, property);
-        return this[shadowProp];
-      },
-      set: function(value) {
-        const previous = this[shadowProp];
-        this[shadowProp] = value;
-        if (value !== previous && (isObservable(value) || isObservable(previous))) {
-          bindStream(instance, property, value);
-        }
-        notifyChange(instance, property, value);
-      },
-    });
+    watch(instance, property);
   }
+}
+
+/**
+ * Watches the properties a template reads that addWatchers did not see. With
+ * `useDefineForClassFields: false` a field declared without an initializer
+ * (`project?: Project;`) is not on the instance when the constructor runs,
+ * and one first assigned before the view is built (in fxOnInit) is a plain
+ * property: either way, assigning it later would not re-render. Called once
+ * the template is known; methods and getters (on the prototype) are left
+ * alone, and so are properties already watched.
+ */
+export function watchReads(instance: FxComponent, names: Iterable<string>): void {
+  for (const name of names) {
+    const own = Object.getOwnPropertyDescriptor(instance, name);
+    if (own ? 'value' in own : !(name in instance)) {
+      watch(instance, name);
+    }
+  }
+}
+
+function watch(instance: FxComponent, property: string): void {
+  // methods and @Output emitters are not state
+  if (property === 'propertyChange' || typeof instance[property] === 'function' || instance[property] instanceof EventEmitter) {
+    return;
+  }
+
+  const shadowProp = `__${property}__`;
+
+  Object.defineProperty(instance, shadowProp, {
+    enumerable: false,
+    writable: true,
+    value: instance[property],
+  });
+  bindStream(instance, property, instance[property]);
+
+  Object.defineProperty(instance, property, {
+    enumerable: true,
+    get: function() {
+      recordRead(this, property);
+      return this[shadowProp];
+    },
+    set: function(value) {
+      const previous = this[shadowProp];
+      this[shadowProp] = value;
+      if (value !== previous && (isObservable(value) || isObservable(previous))) {
+        bindStream(instance, property, value);
+      }
+      notifyChange(instance, property, value);
+    },
+  });
 }
 
 /**

@@ -10,9 +10,9 @@
     "os": "Linux 7.3.6-arch1-2",
     "node": "v26.11.1",
     "loadAverage": [
-      9.76,
-      9.05,
-      6.61
+      6.84,
+      5.37,
+      4.76
     ]
   },
   "frameworks": [
@@ -94,13 +94,13 @@
     },
     {
       "name": "flux",
-      "version": "3.6.1",
+      "version": "3.6.3",
       "package": "@microphi/flux",
       "note": "includes @microphi/di, rxjs and reflect-metadata",
       "js": {
-        "raw": 59820,
-        "gzip": 19375,
-        "brotli": 17257
+        "raw": 61301,
+        "gzip": 19870,
+        "brotli": 17704
       },
       "css": {
         "raw": 1401,

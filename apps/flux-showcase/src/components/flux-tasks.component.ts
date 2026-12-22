@@ -57,7 +57,7 @@ import { controls } from './shared.styles';
 
     @media (max-width: 820px) {
       main {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 

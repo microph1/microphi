@@ -41,7 +41,13 @@
   --accent-ink: #1a0016;
   --done: var(--cyan);
   --danger: var(--amber-deep);
-  --radius: 4px;
+  --radius: 6px;
+  /* code comments: dim, but readable (WCAG AA on the code background) */
+  --code-comment: #8f80bd;
+
+  /* layout */
+  --page-width: 1200px;
+  --nav-height: 64px;
 
   --display: 'Michroma', 'Chakra Petch', sans-serif;
   --font: 'Chakra Petch', sans-serif;
@@ -86,14 +92,16 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 80px;
+  scroll-padding-top: calc(var(--nav-height) + 24px);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   color: var(--text);
-  font: 16px/1.6 var(--font);
+  font: 16px/1.65 var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   background:
     /* sodium haze low on the left, a magenta sign glow high on the right */
     radial-gradient(900px 520px at 12% 85%, rgba(255, 122, 60, 0.14), transparent 70%),
@@ -114,7 +122,7 @@ body::after {
   background-image: repeating-linear-gradient(
     100deg,
     transparent 0 46px,
-    rgba(173, 200, 255, 0.06) 46px 47px,
+    rgba(173, 200, 255, 0.045) 46px 47px,
     transparent 47px 140px
   );
   animation: rain 0.7s linear infinite;
@@ -124,7 +132,7 @@ body::after {
   background-image: repeating-linear-gradient(
     104deg,
     transparent 0 90px,
-    rgba(173, 200, 255, 0.04) 90px 91px,
+    rgba(173, 200, 255, 0.03) 90px 91px,
     transparent 91px 220px
   );
   animation-duration: 1.15s;
@@ -141,7 +149,7 @@ body::after {
   inset: 0;
   z-index: 50;
   pointer-events: none;
-  opacity: 0.07;
+  opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 

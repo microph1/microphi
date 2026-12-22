@@ -227,8 +227,23 @@ class RenderTracking {
   }
 }
 
+@Component({
+  selector: 'render-unset',
+  template: '<p id="project">{{ project?.name ?? "none" }}</p><p id="early">{{ early }}</p>',
+})
+class RenderUnset {
+  // declared, never initialised: not on the instance when the constructor runs
+  project?: { name: string };
+  early?: string;
+
+  fxOnInit() {
+    // a plain property before the view exists
+    this.early = 'set in fxOnInit';
+  }
+}
+
 @App({
-  declarations: [RenderChild, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderStream, RenderLateStream, RenderLet, RenderTracking],
+  declarations: [RenderChild, RenderUnset, RenderText, RenderAttrs, RenderEvents, RenderFor, RenderObservable, RenderStream, RenderLateStream, RenderLet, RenderTracking],
 })
 class RenderApp {}
 
@@ -301,6 +316,30 @@ describe('compiled renderer', () => {
       expect(errors).toHaveBeenCalledWith(expect.objectContaining({ code: 'FLUX005' }));
       expect(text(root, '#broken')).toEqual('');
       expect(text(root, '#after-broken')).toEqual('b');
+    });
+  });
+
+  describe('properties declared without an initializer', () => {
+
+    it('re-renders when a declared but unset field is assigned later', async () => {
+      const { root, controller } = await mount<RenderUnset>('render-unset');
+      expect(text(root, '#project')).toEqual('none');
+
+      await Promise.resolve();
+      controller.project = { name: 'cabinet' };
+      await settle();
+
+      expect(text(root, '#project')).toEqual('cabinet');
+    });
+
+    it('keeps watching a field first assigned in fxOnInit', async () => {
+      const { root, controller } = await mount<RenderUnset>('render-unset');
+      expect(text(root, '#early')).toEqual('set in fxOnInit');
+
+      controller.early = 'changed';
+      await settle();
+
+      expect(text(root, '#early')).toEqual('changed');
     });
   });
 

@@ -353,3 +353,57 @@ export function parseInterpolation(text: string): Part[] | null {
   }
   return parts;
 }
+
+/**
+ * The root names a template's expressions read, minus the locals it declares
+ * (`fx-for` items, `fx-let` names, `index`, `$event`): the component
+ * properties it depends on. Event handlers count, since they read the
+ * component too.
+ */
+export function templateReads(plan: TemplatePlan): Set<string> {
+  const reads = new Set<string>();
+  const locals = new Set(['index', '$event']);
+  const add = (expression: CompiledExpression | undefined) => expression?.reads.forEach((name) => reads.add(name));
+  const parts = (list: Part[]) => list.forEach((part) => typeof part !== 'string' && add(part));
+
+  const walk = (current: TemplatePlan) => {
+    for (const binding of current.bindings) {
+      switch (binding.kind) {
+        case 'text':
+        case 'attr':
+          parts(binding.parts);
+          break;
+        case 'prop':
+        case 'class':
+        case 'style':
+        case 'event':
+          add(binding.expression);
+          break;
+        case 'for':
+          locals.add(binding.item);
+          add(binding.items);
+          add(binding.track);
+          walk(binding.row);
+          break;
+        case 'if':
+          add(binding.condition);
+          walk(binding.then);
+          if (binding.else) {
+            walk(binding.else);
+          }
+          break;
+        case 'let':
+          binding.names.forEach(({ name, expression }) => {
+            locals.add(name);
+            add(expression);
+          });
+          walk(binding.body);
+          break;
+      }
+    }
+  };
+  walk(plan);
+
+  locals.forEach((name) => reads.delete(name));
+  return reads;
+}

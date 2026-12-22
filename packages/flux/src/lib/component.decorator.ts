@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable } from '@microphi/di';
 import { Subject } from 'rxjs';
-import { FxComponent, addWatchers, connectStreams, disconnectStreams } from './add-watcher';
+import { FxComponent, addWatchers, connectStreams, disconnectStreams, watchReads } from './add-watcher';
 import { start$ } from './app.decorator';
 import { getInputMetadata } from './input.decorator';
 import { EventEmitter, getOutputMetadata } from './output.decorator';
@@ -12,7 +12,7 @@ import { FluxError } from './errors';
 import { MarkForCheckSymbol } from './mark-for-check';
 import { LifecycleSymbol, endLife } from './lifecycle';
 import { devtools, reportError } from './devtools-hook';
-import { TemplatePlan, compileTemplate } from './render/template-compiler';
+import { TemplatePlan, compileTemplate, templateReads } from './render/template-compiler';
 import { Claim, hydration } from './render/hydration';
 import { View, ViewHost } from './render/view';
 
@@ -135,6 +135,8 @@ export function Component(options: ComponentOptions): ClassDecorator {
 
   const templateLoaded = loadTemplate(options);
   let plan: TemplatePlan | undefined;
+  /** the component properties the template reads, from the plan */
+  let reads: Set<string> | undefined;
 
   return (target: any) => {
 
@@ -368,6 +370,9 @@ export function Component(options: ComponentOptions): ClassDecorator {
         }
 
         plan ??= compileTemplate(template);
+        reads ??= templateReads(plan);
+        // fields declared without an initializer, or first assigned in fxOnInit, re-render too
+        watchReads(this.controller as unknown as FxComponent, reads);
 
         this.deliverInputChanges();
 

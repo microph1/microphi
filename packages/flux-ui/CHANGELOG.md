@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.2.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.1.0...%40microphi%2Fflux-ui%400.2.0) (2026-12-22)
+
+### Features
+
+* **flux-ui:** add <fx-command-palette> ([8a34c8d](https://github.com/microph1/microphi/commit/8a34c8dcb7d10f46b98de0be097b2f6319087d50))
+
 # 0.1.0 (2026-12-22)
 
 ### Features

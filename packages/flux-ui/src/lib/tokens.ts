@@ -1,3 +1,5 @@
+import { css, html } from '@microphi/flux';
+
 /**
  * The theme contract. Every component reads these custom properties and falls
  * back to the default here, so it renders without any app stylesheet; set
@@ -51,7 +53,7 @@ export const tokens = {
 const t = tokens;
 
 /** the scrim and panel every modal (dialog, sheet, shortcuts help) shares */
-export const modalStyles = `
+export const modalStyles = css`
   .scrim {
     position: fixed;
     inset: 0;
@@ -100,7 +102,7 @@ export const modalStyles = `
 `;
 
 /** a round button holding an icon */
-export const iconButtonStyles = `
+export const iconButtonStyles = css`
   .icon-button {
     display: inline-grid;
     place-items: center;
@@ -120,10 +122,10 @@ export const iconButtonStyles = `
   .icon-button svg { width: 20px; height: 20px; }
 `;
 
-/** inline icons, so the library needs no icon font */
+/** inline icons, so the library needs no icon font; tagged, like the styles above, so a build that minifies `html`/`css` templates minifies these too */
 export const icons = {
-  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  previous: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
-  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
-  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>',
+  close: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  previous: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`,
+  next: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
+  refresh: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>`,
 } as const;

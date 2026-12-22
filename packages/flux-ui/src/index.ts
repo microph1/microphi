@@ -10,7 +10,7 @@ export { showBeside, popoverOpen } from './lib/popover/popover';
 export { menuStyles } from './lib/popover/menu.styles';
 export { sheetStyles, mountOnce } from './lib/sheet/sheet';
 
-export { registerShortcuts, keyParts, shortcuts$, helpOpen$ } from './lib/shortcuts/shortcuts';
+export { registerShortcuts, keyParts, pressShortcut, shortcuts$, helpOpen$ } from './lib/shortcuts/shortcuts';
 export type { Shortcut } from './lib/shortcuts/shortcuts';
 export { ShortcutsHelp } from './lib/shortcuts/shortcuts-help.component';
 

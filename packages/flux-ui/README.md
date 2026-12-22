@@ -89,7 +89,9 @@ const unregister = registerShortcuts([
 ]);
 ```
 
-`keys` is a chord (`mod+k`, `shift+n`, `?`, `space`, `escape`, `arrowright`) or a two-key sequence (`g a`, within one second); `mod` is ⌘ on a Mac and Ctrl elsewhere. The newest registration wins for the same keys, so a page's bindings override the app's while it is open and the app's come back when it calls `unregister()`. `when` returning false lets the key through untouched. Keys typed in a field (through shadow roots) are ignored unless `allowInInputs`. A matched key's default is prevented. Same shape as [`@microphi/ngx-shortcuts`](../ngx-shortcuts) for Angular.
+`keys` is a chord (`mod+k`, `shift+n`, `ctrl+y`, `?`, `space`, `escape`, `arrowright`) or a two-key sequence (`g a`, within one second); `mod` is ⌘ on a Mac and Ctrl elsewhere, while `ctrl` and `meta` are those keys on every platform (`ctrl+y` is Ctrl+Y on a Mac too). The newest registration wins for the same keys, so a page's bindings override the app's while it is open and the app's come back when it calls `unregister()`. `when` returning false lets the key through untouched. Keys typed in a field (through shadow roots) are ignored unless `allowInInputs`. A matched key's default is prevented. Same shape as [`@microphi/ngx-shortcuts`](../ngx-shortcuts) for Angular.
+
+In tests, `pressShortcut(keys, target?)` presses a binding written the same way (`pressShortcut('mod+k')`, `pressShortcut('g a')`, `pressShortcut('mod+s', field)`) by dispatching keydown events, and returns the last one: `defaultPrevented` says whether a shortcut took it.
 
 `<fx-shortcuts-help>` is the overlay listing every shortcut registered right now, grouped; open it with `helpOpen$.next(true)`, Escape or the backdrop closes it. Inputs: `heading` (default `Keyboard shortcuts`) and `order`, group names shown first (`order="General, Playback"`); other groups follow in registration order.
 

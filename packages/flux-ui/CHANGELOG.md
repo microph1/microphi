@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.3.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.2.2...%40microphi%2Fflux-ui%400.3.0) (2026-12-22)
+
+### Features
+
+* **flux-ui:** literal ctrl and meta shortcut keys, and pressShortcut for tests ([042e990](https://github.com/microph1/microphi/commit/042e99092f39e0ae2b9944c8db627074ce9840eb))
+
 ## [0.2.2](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.2.1...%40microphi%2Fflux-ui%400.2.2) (2026-12-22)
 
 **Note:** Version bump only for package @microphi/flux-ui

@@ -30,7 +30,7 @@ interface LiveBinding {
 
 interface Block extends LiveBinding {
   /** the nodes the block currently renders, in DOM order, before its anchor */
-  nodes(): Node[];
+  nodes(): readonly Node[];
 }
 
 /**
@@ -78,7 +78,11 @@ export class View {
   }
 
   /** current top-level nodes, including what top-level blocks have rendered */
-  nodes(): Node[] {
+  nodes(): readonly Node[] {
+    // no top-level block: the nodes never change, so no copy (callers only read it)
+    if (this.blocks.size === 0) {
+      return this.topLevel;
+    }
     const nodes: Node[] = [];
     for (const node of this.topLevel) {
       const block = this.blocks.get(node);
@@ -241,10 +245,15 @@ function partsComputer(parts: Part[], view: View): { reads: Set<string>; compute
     single,
     compute: single
       ? evaluators[0]
-      : () => evaluators.map((evaluate) => {
-        const value = evaluate();
-        return value == null ? '' : String(value);
-      }).join(''),
+      : () => {
+        // concatenated in a loop: this runs for every interpolated attribute and text on every update
+        let text = '';
+        for (const evaluate of evaluators) {
+          const value = evaluate();
+          text += value == null ? '' : String(value);
+        }
+        return text;
+      },
   };
 }
 
@@ -374,7 +383,7 @@ class LetBlock implements Block {
     return this.view?.locals;
   }
 
-  nodes(): Node[] {
+  nodes(): readonly Node[] {
     return this.view ? this.view.nodes() : [];
   }
 
@@ -437,13 +446,14 @@ class LetBlock implements Block {
 
 interface Row {
   view: View;
+  key: unknown;
   item: unknown;
   index: number;
   /** server side only: the `fx-r:<key>` comment the client finds the row by */
   marker?: Comment;
 }
 
-function rowNodes(row: Row): Node[] {
+function rowNodes(row: Row): readonly Node[] {
   const nodes = row.view.nodes();
   return row.marker ? [row.marker, ...nodes] : nodes;
 }
@@ -468,7 +478,7 @@ class ForBlock implements Block {
     this.items = evaluator(plan.items, owner);
   }
 
-  nodes(): Node[] {
+  nodes(): readonly Node[] {
     return this.order.flatMap(rowNodes);
   }
 
@@ -492,10 +502,63 @@ class ForBlock implements Block {
       return;
     }
 
-    this.reconcile(value == null ? [] : Array.from(value as Iterable<unknown>), changed, localsChanged);
+    const items = value == null ? [] : Array.isArray(value) ? value : Array.from(value as Iterable<unknown>);
+    if (!this.updateInPlace(items, changed, localsChanged)) {
+      this.reconcile(items, changed, localsChanged);
+    }
   }
 
-  private reconcile(items: unknown[], changed: Changed, localsChanged: boolean): void {
+  /**
+   * The common update: the same keys in the same order (a row's data changed,
+   * or nothing did). Updates each row where it is, without rebuilding the key
+   * map or checking every row's position in the DOM. False when the rows
+   * were added, removed or moved, for reconcile to handle.
+   */
+  private updateInPlace(items: readonly unknown[], changed: Changed, localsChanged: boolean): boolean {
+    const { plan, owner, order } = this;
+    if (!this.reconciled || this.content || hydration.markers || items.length !== order.length) {
+      return false;
+    }
+
+    if (plan.track) {
+      // one scratch scope to evaluate the keys in: no object per row
+      const scope: Locals = { ...owner.locals };
+      for (let i = 0; i < items.length; i++) {
+        scope[plan.item] = items[i];
+        scope['index'] = i;
+        if (plan.track.evaluate(owner.host.controller, scope) !== order[i].key) {
+          return false;
+        }
+      }
+    } else {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i] !== order[i].key) {
+          return false;
+        }
+      }
+    }
+
+    const parentLocals = owner.locals;
+    for (let i = 0; i < items.length; i++) {
+      this.refresh(order[i], items[i], i, parentLocals, changed, localsChanged);
+    }
+    this.parentLocals = parentLocals;
+    return true;
+  }
+
+  /** updates a kept row: a new item, index or parent scope re-evaluates it all */
+  private refresh(row: Row, item: unknown, index: number, parentLocals: Locals | undefined, changed: Changed, localsChanged: boolean): void {
+    if (localsChanged || row.item !== item || row.index !== index) {
+      row.item = item;
+      row.index = index;
+      row.view.locals = { ...parentLocals, [this.plan.item]: item, index };
+      row.view.update(undefined);
+    } else {
+      row.view.update(changed);
+    }
+  }
+
+  private reconcile(items: readonly unknown[], changed: Changed, localsChanged: boolean): void {
     const { plan, owner } = this;
     const parentLocals = owner.locals;
     const next = new Map<unknown, Row>();
@@ -503,10 +566,13 @@ class ForBlock implements Block {
     const { hydrator, markers } = hydration;
     const server = this.content && hydrator ? hydrator.rows(this.content) : null;
     this.content = undefined;
+    // the scope keys are evaluated in; a row's own locals are made only when it needs new ones
+    const scope: Locals = { ...parentLocals };
 
     items.forEach((item, index) => {
-      const locals: Locals = { ...parentLocals, [plan.item]: item, index };
-      const key = plan.track ? plan.track.evaluate(owner.host.controller, locals) : item;
+      scope[plan.item] = item;
+      scope['index'] = index;
+      const key = plan.track ? plan.track.evaluate(owner.host.controller, scope) : item;
 
       if (next.has(key)) {
         // reported, not thrown: this runs inside a render, and the other rows should still show
@@ -517,20 +583,13 @@ class ForBlock implements Block {
       let row = this.rows.get(key);
       if (row) {
         this.rows.delete(key);
-        if (localsChanged || row.item !== item || row.index !== index) {
-          row.item = item;
-          row.index = index;
-          row.view.locals = locals;
-          row.view.update(undefined);
-        } else {
-          row.view.update(changed);
-        }
+        this.refresh(row, item, index, parentLocals, changed, localsChanged);
       } else {
         // the server's row for this key, when its markup matches the row's plan
         const claim = server && hydrator!.row(server, plan.row, key, index);
-        const view = new View(plan.row, owner.host, locals, claim || undefined);
+        const view = new View(plan.row, owner.host, { ...parentLocals, [plan.item]: item, index }, claim || undefined);
         view.update(undefined);
-        row = { view, item, index };
+        row = { view, key, item, index };
       }
 
       if (markers) {
@@ -607,7 +666,7 @@ class IfBlock implements Block {
     this.dependencies = new Dependencies(plan.condition.reads, owner.host.controller);
   }
 
-  nodes(): Node[] {
+  nodes(): readonly Node[] {
     const nodes = this.view ? this.view.nodes() : [];
     return this.marker ? [this.marker, ...nodes] : nodes;
   }

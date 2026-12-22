@@ -9,18 +9,22 @@
 
 interface Collector {
   owner: object;
-  reads: Set<string>;
+  /** made on the first read: most row bindings read only locals */
+  reads: Set<string> | null;
 }
 
 let active: Collector | null = null;
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** runs `fn`, collecting the names of `owner`'s properties it reads */
-export function collectReads<T>(owner: object, fn: () => T): { value: T; reads: Set<string> } {
+export function collectReads<T>(owner: object, fn: () => T): { value: T; reads: ReadonlySet<string> } {
   const previous = active;
-  const collector: Collector = { owner, reads: new Set() };
+  const collector: Collector = { owner, reads: null };
   active = collector;
   try {
-    return { value: fn(), reads: collector.reads };
+    const value = fn();
+    return { value, reads: collector.reads ?? NONE };
   } finally {
     active = previous;
   }
@@ -29,6 +33,6 @@ export function collectReads<T>(owner: object, fn: () => T): { value: T; reads: 
 /** called by a watched property's getter */
 export function recordRead(owner: object, property: string): void {
   if (active && active.owner === owner) {
-    active.reads.add(property);
+    (active.reads ??= new Set()).add(property);
   }
 }

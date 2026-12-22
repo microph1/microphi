@@ -39,6 +39,7 @@ export const PAGES = [
     ['ssr', 'Prerendering and hydration', 'Render flux components to Declarative Shadow DOM so pages paint and index before any script, then hydrate: the client adopts the markup, keeping animations, focus and scroll.'],
     ['template-syntax', 'Template syntax', 'Every binding a flux template can hold: interpolation, pipes, property, attribute, class and style bindings, events, refs, fx-for, fx-if and fx-let.'],
     ['decorators', 'Decorators and lifecycle', 'The flux decorators (@Component, @Input, @Output, @ViewChild, @HostListener, @HydrateFrom), the lifecycle hooks and the functions around them.'],
+    ['performance', 'Performance', 'flux measured against Angular, React, Vue and five more frameworks: JavaScript shipped, and main-thread CPU per update on a counter and a 1000-row list, with the method and the scripts.'],
     ['this-site', 'How this site is built', 'www.microphi.io is a flux app: lazy routes, prerendered pages hydrated on the client, S3 and CloudFront, end-to-end tests against the production edge function, and light OpenTelemetry.'],
   ].map(([slug, title, description]) => ({
     path: `/docs/${slug}`,

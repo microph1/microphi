@@ -1,6 +1,7 @@
 import { Component, OnDestroy, css, html } from '@microphi/flux';
 import { LAYERS } from '../data/stack';
 import { footprintOf, kilobytes } from '../data/footprints';
+import { SCRIPTS, UPDATES, updateViews } from '../data/benchmarks';
 import { codeStyles, highlight } from '../highlight';
 import { bands } from './shared.styles';
 
@@ -104,6 +105,89 @@ bootstrap(Counter);`;
 
     .more {
       margin: 32px 0 0;
+    }
+
+    /* the numbers: one block per axis, each headed by its index */
+    .axis + .axis {
+      margin-top: 72px;
+      padding-top: 40px;
+      border-top: 1px solid var(--line);
+    }
+
+    .axis {
+      scroll-margin-top: var(--nav-height);
+    }
+
+    .axis-head {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 16px;
+      align-items: baseline;
+      margin-bottom: 26px;
+    }
+
+    .axis-index {
+      grid-row: span 2;
+      font: 600 13px / 1 var(--mono);
+      color: var(--magenta-hot);
+    }
+
+    .axis-head h3 {
+      margin: 0;
+      font: 400 22px / 1.3 var(--display);
+      color: var(--text);
+    }
+
+    .axis-head p {
+      margin: 6px 0 0;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--ink-200);
+    }
+
+    .why {
+      margin-top: 36px;
+      padding: 24px 28px;
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--magenta);
+      border-radius: var(--radius);
+      background: rgba(13, 2, 33, 0.7);
+    }
+
+    .why h4 {
+      margin: 0 0 10px;
+      font: 600 16px / 1.4 var(--font);
+      color: var(--text);
+    }
+
+    .why p {
+      margin: 0 0 12px;
+      max-width: 78ch;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink-200);
+    }
+
+    .why p:last-child {
+      margin-bottom: 0;
+    }
+
+    .why a,
+    .method a {
+      color: var(--cyan);
+    }
+
+    .method {
+      margin: 48px 0 0;
+      max-width: 88ch;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .method a {
+      display: inline-block;
+      margin-right: 16px;
     }
 
     /* ecosystem: the packages by where they run */
@@ -333,12 +417,54 @@ bootstrap(Counter);`;
 
     <section class="band" id="size">
       <div class="kicker">The numbers</div>
-      <h2>The same app, nine frameworks</h2>
+      <h2>Weighed and clicked: nine frameworks</h2>
       <p class="intro">
-        One counter app, built for production with each framework's default setup, then weighed.
-        flux carries a full toolkit and still ships a fraction of the big three.
+        The same small apps, built for production with each framework's default setup, then weighed and driven
+        with real clicks in Chromium. Every figure comes from a script in the repository, and the charts say so
+        where flux does not win.
       </p>
-      <size-chart></size-chart>
+
+      <div class="axis">
+        <div class="axis-head">
+          <span class="axis-index">01</span>
+          <h3>Size</h3>
+          <p>flux carries DI and RxJS, and still ships a fraction of the big three.</p>
+        </div>
+        <size-chart></size-chart>
+      </div>
+
+      <div class="axis" id="updates">
+        <div class="axis-head">
+          <span class="axis-index">02</span>
+          <h3>Updates</h3>
+          <p>What one change costs the main thread, from the event to the painted frame.</p>
+        </div>
+        <bench-panel label="Scenario" [views]="updateViews"></bench-panel>
+        <div class="why">
+          <h4>Why updates are cheap, and when they are not</h4>
+          <p>
+            A flux template is compiled once into a list of bindings, and each binding remembers the properties it
+            read. Assigning a property re-evaluates only those bindings, batched into one update per task, and writes
+            the DOM only where a value differs: no virtual DOM to rebuild and diff, no zone patching every timer to run
+            change detection over the whole tree. That is the timer case, where flux stays close to plain DOM code and
+            uses about half the CPU of Vue and React.
+          </p>
+          <p>
+            After a template event handler, flux re-evaluates every binding of that component instead, so a handler
+            can mutate an array in place. On a component with a thousand rows that walk is what the click case pays,
+            and there Angular is faster. <a href="/docs/templates">What re-renders, and when →</a>
+          </p>
+        </div>
+      </div>
+
+      <p class="method">
+        Measured {{ measuredAt }} on {{ machine }}, in {{ browser }}. Bars are medians of {{ runs }} runs interleaved
+        across frameworks; the light band behind each spans its fastest and slowest run. CPU is the renderer's
+        main-thread time from the Chrome DevTools Protocol, divided by the number of updates. A counter and a
+        1000-row list are micro-benchmarks: they isolate the update path, not a whole app.
+        <a href="/docs/performance">Every number, as tables →</a>
+        <a [href]="scripts">The scripts and the 1000-row samples →</a>
+      </p>
     </section>
 
     <section class="band" id="demo">
@@ -407,6 +533,13 @@ export class SiteHome implements OnDestroy {
   readonly install = INSTALL;
   readonly firstComponent = highlight(FIRST_COMPONENT);
   copied = false;
+
+  readonly updateViews = updateViews();
+  readonly measuredAt = UPDATES.measuredAt;
+  readonly machine = `${UPDATES.machine.cpu.replace(/\((R|TM)\)/g, '')}, ${UPDATES.machine.logicalCores} threads, Node ${UPDATES.machine.node.replace('v', '')}`;
+  readonly browser = UPDATES.browser;
+  readonly runs = UPDATES.runs;
+  readonly scripts = SCRIPTS;
 
   readonly pillars: Pillar[] = [
     {

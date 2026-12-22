@@ -4,6 +4,8 @@
  * `code` and [links](/path); the head of
  * each page (title, description) is in scripts/pages.mjs, for the prerender.
  */
+import { PERFORMANCE_DOC } from './performance-doc';
+
 export interface DocSection {
   heading: string;
   /** paragraphs, before the list, the table and the code */
@@ -1172,6 +1174,7 @@ export class FxPlayerComponent {
     ],
     ...FLUX,
   },
+  PERFORMANCE_DOC,
   {
     slug: 'this-site',
     kicker: 'Resources',

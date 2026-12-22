@@ -114,7 +114,8 @@ test('paints the whole site with JavaScript disabled', async ({ browser }) => {
 
   // CSS locators pierce the declarative shadow roots like any open root
   await expect(page.locator('site-hero h1')).toContainText('lighter');
-  await expect(page.locator('size-chart li')).toHaveCount(9);
+  await expect(page.locator('size-chart li')).toHaveCount(10);
+  await expect(page.locator('bench-panel li.flux')).toHaveCount(1);
   await expect(page.locator('task-item')).toHaveCount(4);
   await expect(page.locator('dependency-demo h2')).toHaveText('Dependency tracking');
   // no script ran: the client never assigned an fx-id

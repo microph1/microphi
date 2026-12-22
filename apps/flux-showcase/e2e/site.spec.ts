@@ -14,6 +14,9 @@ interface Footprint { name: string; js: Sizes }
 const footprints: { frameworks: Footprint[] } = JSON.parse(
   readFileSync(new URL('../src/data/footprints.json', import.meta.url), 'utf8'),
 );
+const updates: { scenarios: Record<string, { frameworks: { name: string; taskMicrosPerUpdate: { median: number } }[] }> } = JSON.parse(
+  readFileSync(new URL('../src/data/updates.json', import.meta.url), 'utf8'),
+);
 const kb = (bytes: number) => (bytes / 1024).toFixed(1);
 const size = (name: string, metric: keyof Sizes) => footprints.frameworks.find((framework) => framework.name === name)!.js[metric];
 const sortedBy = (metric: keyof Sizes) => [...footprints.frameworks].sort((a, b) => a.js[metric] - b.js[metric]).map((framework) => framework.name);
@@ -50,6 +53,28 @@ test('switching the compression re-sorts the chart and updates the sizes', async
   const order = await page.locator('size-chart li').evaluateAll((rows) => rows.map((row) => row.querySelector('.name')!.firstChild!.textContent!.trim()));
   expect(order).toEqual(sortedBy('raw'));
   await expect(page.locator('size-chart .verdict b').first()).toHaveText(`${(size('Angular', 'raw') / size('flux', 'raw')).toFixed(1)}×`);
+});
+
+test('the updates chart shows the measured CPU per scenario, sorted, with honest verdicts', async ({ page }) => {
+  const panel = page.locator('site-home #updates bench-panel');
+  const cpu = (scenario: string, name: string) => updates.scenarios[scenario].frameworks.find((framework) => framework.name === name)!.taskMicrosPerUpdate.median;
+  const shown = (micros: number) => (micros >= 1000 ? `${(micros / 1000).toFixed(2)} ms` : `${Math.round(micros)} µs`);
+  const names = () => panel.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.querySelector('.name')!.firstChild!.textContent!.trim()));
+  const sorted = (scenario: string) => [...updates.scenarios[scenario].frameworks].sort((a, b) => a.taskMicrosPerUpdate.median - b.taskMicrosPerUpdate.median).map((framework) => framework.name);
+
+  await expect(panel.locator('li.flux .value')).toContainText(shown(cpu('counter', 'flux')));
+  expect(await names()).toEqual(sorted('counter'));
+
+  await panel.locator('.views button', { hasText: '1000 rows, click' }).click();
+  await expect(panel.locator('.views button.active')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('li.flux .value')).toContainText(shown(cpu('rows', 'flux')));
+  expect(await names()).toEqual(sorted('rows'));
+  // Angular is faster on this one, and the verdict says so
+  const angular = panel.locator('.verdict li', { hasText: 'Angular' });
+  await expect(angular).toContainText(cpu('rows', 'Angular') < cpu('rows', 'flux') ? 'more CPU than Angular' : 'Angular');
+
+  await panel.locator('.views button', { hasText: '1000 rows, timer' }).click();
+  await expect(panel.locator('.verdict li', { hasText: 'React' }).locator('b')).toHaveText(`${(cpu('ticks', 'React') / cpu('ticks', 'flux')).toFixed(1)}×`);
 });
 
 test('the readout finds the custom elements on the page and reveals them', async ({ page }) => {

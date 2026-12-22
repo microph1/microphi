@@ -59,6 +59,7 @@ export const DOCS_NAV: NavGroup[] = [
     title: 'Resources',
     links: [
       { label: 'Playground', href: '/playground' },
+      { label: 'Performance', href: '/docs/performance' },
       { label: 'For AI agents', href: '/agents' },
       { label: 'How this site is built', href: '/docs/this-site' },
     ],

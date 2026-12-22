@@ -15,6 +15,7 @@ import { SiteFeatures } from './components/site-features.component';
 import { SiteStreams, StreamProbe } from './components/site-streams.component';
 import { SiteNotFound } from './components/site-not-found.component';
 import { SizeChart } from './components/size-chart.component';
+import { BenchPanel } from './components/bench-panel.component';
 import { FocusTimer } from './components/focus-timer.component';
 import { TaskComposer } from './components/task-composer.component';
 import { TaskItem } from './components/task-item.component';
@@ -45,7 +46,7 @@ const moved = (to: (route: ActivatedRoute) => string): Route['canActivate'] => [
 ];
 
 @App({
-  declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteStreams, StreamProbe, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
+  declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteStreams, StreamProbe, SiteFeatures, SizeChart, BenchPanel, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
   providers: [provideRouter([
     { path: '', component: SiteHome },
     { path: 'docs', loadComponent: docPage },

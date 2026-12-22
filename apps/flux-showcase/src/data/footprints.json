@@ -1,7 +1,20 @@
 {
-  "measuredAt": "2026-12-10",
-  "app": "The Vite starter counter app (the default `ng new` app for Angular), production build",
+  "measuredAt": "2026-12-22",
+  "app": "The Vite starter counter app (the default `ng new` app with a counter button for Angular), production build",
   "compression": "gzip level 9, brotli quality 11",
+  "script": "apps/flux-showcase/scripts/measure-footprints.mjs",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i7-14700",
+    "logicalCores": 28,
+    "memoryGB": 94,
+    "os": "Linux 7.3.6-arch1-2",
+    "node": "v26.11.1",
+    "loadAverage": [
+      9.76,
+      9.05,
+      6.61
+    ]
+  },
   "frameworks": [
     {
       "name": "Vanilla TS",
@@ -81,13 +94,13 @@
     },
     {
       "name": "flux",
-      "version": "2.14.3",
+      "version": "3.6.1",
       "package": "@microphi/flux",
       "note": "includes @microphi/di, rxjs and reflect-metadata",
       "js": {
-        "raw": 54700,
-        "gzip": 18022,
-        "brotli": 16008
+        "raw": 59820,
+        "gzip": 19375,
+        "brotli": 17257
       },
       "css": {
         "raw": 1401,
@@ -126,14 +139,30 @@
       }
     },
     {
+      "name": "Angular zoneless",
+      "version": "22.3.3",
+      "package": "@angular/core",
+      "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
+      "js": {
+        "raw": 220934,
+        "gzip": 68457,
+        "brotli": 60702
+      },
+      "css": {
+        "raw": 0,
+        "gzip": 20,
+        "brotli": 1
+      }
+    },
+    {
       "name": "Angular",
       "version": "22.3.3",
       "package": "@angular/core",
-      "note": "the default `ng new` app, with zone.js",
+      "note": "the `ng new` app with zone.js, as the sample ships it",
       "js": {
-        "raw": 258334,
-        "gzip": 81248,
-        "brotli": 72357
+        "raw": 260455,
+        "gzip": 82096,
+        "brotli": 73100
       },
       "css": {
         "raw": 0,

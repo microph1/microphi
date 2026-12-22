@@ -8,6 +8,7 @@ UI components for [`@microphi/flux`](../flux): what `@angular/material` is to `@
 | `showBeside()` + `menuStyles` | an anchored popover menu, closed by a press outside, Escape or a scroll |
 | `sheetStyles` + `mountOnce()` | a modal panel, docked to the bottom on phones |
 | `registerShortcuts()` + `<fx-shortcuts-help>` | keyboard shortcuts with guards and sequences, and the `?` overlay listing them |
+| `registerCommands()` + `<fx-command-palette>` | a ⌘K command palette: fuzzy filter, async sources, keyboard first |
 | `<fx-switch>` | an on/off switch |
 | `<fx-pager>` | "26–50 of 238" with previous and next |
 | `<fx-shelf>` | a titled horizontal scroller of cards, with loading and empty states |
@@ -91,6 +92,32 @@ const unregister = registerShortcuts([
 `keys` is a chord (`mod+k`, `shift+n`, `?`, `space`, `escape`, `arrowright`) or a two-key sequence (`g a`, within one second); `mod` is ⌘ on a Mac and Ctrl elsewhere. The newest registration wins for the same keys, so a page's bindings override the app's while it is open and the app's come back when it calls `unregister()`. `when` returning false lets the key through untouched. Keys typed in a field (through shadow roots) are ignored unless `allowInInputs`. A matched key's default is prevented. Same shape as [`@microphi/ngx-shortcuts`](../ngx-shortcuts) for Angular.
 
 `<fx-shortcuts-help>` is the overlay listing every shortcut registered right now, grouped; open it with `helpOpen$.next(true)`, Escape or the backdrop closes it. Inputs: `heading` (default `Keyboard shortcuts`) and `order`, group names shown first (`order="General, Playback"`); other groups follow in registration order.
+
+## Command palette
+
+Put one `<fx-command-palette groups="Go to, Projects, Actions"></fx-command-palette>` in your shell. It opens on `mod+k` (input `keys`, empty for none) and on `openPalette()`; `paletteOpen$` holds its state, `closePalette()` and `togglePalette()` drive it. It is a native modal `<dialog>`: focus stays in it and goes back where it was on close.
+
+```typescript
+import { registerCommandSource, registerCommands } from '@microphi/flux-ui';
+
+// in fxOnInit; call the returned functions in fxOnDestroy
+registerCommands([
+  { id: 'go:home', label: 'Home', group: 'Go to', keys: ['g h'], run: () => router.navigate('/') },
+]);
+// a function is read each time the palette opens, so hints can follow the state
+registerCommands(() => [
+  { id: 'theme:dark', label: 'Theme: dark', group: 'Actions', hint: theme === 'dark' ? 'current' : undefined, run: () => setTheme('dark') },
+]);
+// looked up as you type; also called with '' on open (recent items, or [])
+registerCommandSource({
+  limit: 5,
+  search: (query) => api.projects(query).pipe(map((projects) => projects.map((p) => ({
+    id: `project:${p.id}`, label: p.name, group: 'Projects', run: () => router.navigate(`/projects/${p.id}`),
+  })))),
+});
+```
+
+A command is `{ id, label, group, hint?, keys?, run }`. Registered commands are filtered with `fuzzyScore` (exported: every letter in order, a prefix beats a word start beats a substring beats scattered letters) and listed best first; sources are asked once typing pauses (`debounce`, default 200 ms), each limited to `limit` results (default 8), a newer query cancelling the lookup in flight, and a source that fails or throws lists nothing; a promise or an Observable both work. Groups follow `groups`, then the order they appear. Up and down move (wrapping), Ctrl/⌘+Home and End jump, Enter runs the highlighted command after closing, Escape and the backdrop close, the mouse highlights what it is over. `keys` show as key caps. When a `?` shortcut is registered it lists "Keyboard shortcuts", which opens `<fx-shortcuts-help>` (input `helpGroup`, default `Actions`, empty to leave it out). Other inputs: `label`, `placeholder`, `emptyText`, `loadingText`.
 
 ## Components
 

@@ -1,0 +1,65 @@
+{
+  "name": "@microphi/flux-ui",
+  "version": "0.0.0",
+  "description": "UI components for @microphi/flux: dialogs, popover menus, sheets, keyboard shortcuts, switch, pager, shelf, drag reordering",
+  "main": "lib/index.js",
+  "typings": "lib/index.d.ts",
+  "module": "lib/index.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "files": [
+    "lib",
+    "AGENTS.md",
+    "ERRORS.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microph1/microphi.git",
+    "directory": "packages/flux-ui"
+  },
+  "author": {
+    "name": "Davide Cavaliere",
+    "email": "cavaliere.davide@gmail.com",
+    "url": "https://github.com/microph1"
+  },
+  "license": "MIT",
+  "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "build:ci": "npm run build",
+    "test:ci": "jest --coverage --ci",
+    "prepack": "npm run build",
+    "lint": "eslint ./src",
+    "check:templates": "flux-check -p tsconfig.json"
+  },
+  "dependencies": {
+    "tslib": "^2.6.2"
+  },
+  "devDependencies": {
+    "@microphi/flux": "^3.6.1",
+    "jest-environment-jsdom": "^29.6.4",
+    "typescript": "^5.4.2"
+  },
+  "peerDependencies": {
+    "@microphi/flux": "^3.6.1",
+    "rxjs": "^7.8.1"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/microph1/microphi/tree/master/packages/flux-ui#readme",
+  "bugs": {
+    "url": "https://github.com/microph1/microphi/issues"
+  },
+  "keywords": [
+    "web components",
+    "custom elements",
+    "flux",
+    "ui",
+    "components",
+    "dialog",
+    "keyboard shortcuts"
+  ]
+}

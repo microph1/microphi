@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.6.2](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.1...%40microphi%2Fflux%403.6.2) (2026-12-22)
+
+### Bug Fixes
+
+* **flux:** write ARIA states bound to booleans as "true"/"false" ([428f548](https://github.com/microph1/microphi/commit/428f548c23cffbd18a754caa645d9b07d37b3733))
+
 ## [3.6.1](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.0...%40microphi%2Fflux%403.6.1) (2026-12-18)
 
 ### Bug Fixes

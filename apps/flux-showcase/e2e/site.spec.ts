@@ -105,8 +105,8 @@ test.describe('in-page links (the sections live in a shadow root)', () => {
       return top >= 0 && top < window.innerHeight / 2;
     });
 
-  test('a nav link scrolls to its section and updates the hash', async ({ page }) => {
-    await page.locator('flux-site nav a', { hasText: 'Size' }).click();
+  test('a link scrolls to its section and updates the hash', async ({ page }) => {
+    await page.locator('site-home .pillars a', { hasText: 'Compare nine frameworks' }).click();
     await expect.poll(() => inView(page, 'size')).toBe(true);
     expect(new URL(page.url()).hash).toBe('#size');
   });
@@ -120,5 +120,39 @@ test.describe('in-page links (the sections live in a shadow root)', () => {
   test('opening the page with a hash lands on the section', async ({ page }) => {
     await page.goto('/#features');
     await expect.poll(() => inView(page, 'features')).toBe(true);
+  });
+});
+
+test.describe('navigation', () => {
+
+  test('the top bar names the areas of the site, with Docs leading to the docs', async ({ page }) => {
+    const links = page.locator('flux-site nav.top .links a');
+    await expect(links).toHaveText(['Docs', 'Ecosystem', 'Playground', 'Agents', 'GitHub']);
+
+    await page.locator('flux-site nav.top a', { hasText: 'Docs' }).click();
+    await expect(page.locator('site-doc h1')).toHaveText('Introduction');
+    await expect(page.locator('flux-site nav.top a.active')).toHaveText('Docs');
+    await expect(page.locator('docs-shell a.active')).toHaveText('Introduction');
+  });
+
+  test('on a phone the top bar folds into a menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const docs = page.locator('flux-site nav.top .links a', { hasText: 'Docs' });
+    await expect(docs).toBeHidden();
+
+    await page.locator('flux-site nav.top button.menu').click();
+    await expect(page.locator('flux-site nav.top button.menu')).toHaveAttribute('aria-expanded', 'true');
+    await docs.click();
+    await expect(page.locator('site-doc h1')).toHaveText('Introduction');
+    // the menu closes once the route changed
+    await expect(docs).toBeHidden();
+  });
+
+  test('the docs pager follows the sidebar', async ({ page }) => {
+    await page.goto('/docs/quick-start');
+    await expect(page.locator('site-doc .pager .previous')).toContainText('Introduction');
+    await page.locator('site-doc .pager .next').click();
+    await expect(page.locator('site-doc h1')).toHaveText('Components');
+    expect(new URL(page.url()).pathname).toBe('/docs/components');
   });
 });

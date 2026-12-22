@@ -300,6 +300,43 @@ export class TodosStore extends Store<TodosState, TodosActions> {
     return { ...state, todos: state.todos.map((t) => t.id === todo.id ? todo : t) };
   }
 }`,
+        after: [
+          'A whole test of it, store and mocked API included, is a few lines: build it with `TestBed`, call the method, check the result. No dispatch, no waiting on the store, no timers:',
+        ],
+      },
+      {
+        heading: 'A first test',
+        code: `import { Mocked, TestBed } from '@microphi/di';
+import { of } from 'rxjs';
+
+describe('TodosStore', () => {
+  const a = { id: '1', title: 'write the tests', done: false };
+  let store: TodosStore;
+  let api: TodosApi;
+
+  beforeEach(() => {
+    TestBed.configure({
+      providers: [TodosStore, { provide: TodosApi, useClass: Mocked(TodosApi) }],
+    });
+    store = TestBed.inject(TodosStore);
+    api = TestBed.inject(TodosApi);
+  });
+
+  it('puts the todos it found in the state', () => {
+    expect(store.onSearch({ todos: [], query: 'write' }, [a]))
+      .toEqual({ todos: [a], query: 'write' });
+  });
+
+  it('asks the API to toggle', () => {
+    vi.mocked(api.toggle).mockReturnValue(of({ ...a, done: true }));
+
+    let toggled: Todo | undefined;
+    store.toggle('1').subscribe((todo) => toggled = todo);
+
+    expect(api.toggle).toHaveBeenCalledWith('1');
+    expect(toggled?.done).toBe(true);
+  });
+});`,
       },
       {
         heading: 'Reducers: any state in, state out',
@@ -351,7 +388,7 @@ it('ignores a todo it does not have', () => {
         rows: [
           ['Loading state', '`getLoadingFor(action)` goes `true` on dispatch and `false` when the effect answers; `loading$` carries the payload and the response'],
           ['Errors', 'a failed effect is logged and reported on `loading$` with its `error`; the state is left as it was and the action can be dispatched again'],
-          ['Concurrency', '`switchMap`, `mergeMap` or `concatMap` per action: cancellation and ordering are not code you write'],
+          ['Concurrency', '`switchMap`, `mergeMap`, `concatMap` or `exhaustMap` per action: cancelling, ordering and dropping are not code you write'],
           ['Timing', '`@DebounceTime`, `@DelayTime` and the ttl of `@Cache`, on the store\'s scheduler'],
           ['Wiring', 'a missing effect or reducer throws when the store is built; a wrong action name or argument does not compile'],
         ],

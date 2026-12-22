@@ -76,9 +76,10 @@ test('/errors.json is the flux error catalog', async ({ request }) => {
 
 test('the agents page links the files and reads the catalog', async ({ page }) => {
   await page.goto('/');
-  await page.locator('flux-site nav a', { hasText: 'Agents' }).click();
-  await expect(page.locator('site-agents h2')).toHaveText('Docs your coding agent can read');
-  await expect(page.locator('flux-site nav a.active')).toHaveText('Agents');
+  await page.locator('flux-site nav.top a', { hasText: 'Agents' }).click();
+  await expect(page.locator('site-agents h1')).toHaveText('For AI agents');
+  await expect(page.locator('site-agents .tagline')).toHaveText('Docs your coding agent can read');
+  await expect(page.locator('flux-site nav.top a.active')).toHaveText('Agents');
 
   const count = (status: string) => String(catalog.errors.filter((entry) => entry.status === status).length);
   await expect(page.locator('site-agents dd.total')).toHaveText(String(catalog.errors.length));

@@ -14,6 +14,9 @@ interface Footprint { name: string; js: Sizes }
 const footprints: { frameworks: Footprint[] } = JSON.parse(
   readFileSync(new URL('../src/data/footprints.json', import.meta.url), 'utf8'),
 );
+const updates: { scenarios: Record<string, { frameworks: { name: string; taskMicrosPerUpdate: { median: number } }[] }> } = JSON.parse(
+  readFileSync(new URL('../src/data/updates.json', import.meta.url), 'utf8'),
+);
 const kb = (bytes: number) => (bytes / 1024).toFixed(1);
 const size = (name: string, metric: keyof Sizes) => footprints.frameworks.find((framework) => framework.name === name)!.js[metric];
 const sortedBy = (metric: keyof Sizes) => [...footprints.frameworks].sort((a, b) => a.js[metric] - b.js[metric]).map((framework) => framework.name);
@@ -50,6 +53,28 @@ test('switching the compression re-sorts the chart and updates the sizes', async
   const order = await page.locator('size-chart li').evaluateAll((rows) => rows.map((row) => row.querySelector('.name')!.firstChild!.textContent!.trim()));
   expect(order).toEqual(sortedBy('raw'));
   await expect(page.locator('size-chart .verdict b').first()).toHaveText(`${(size('Angular', 'raw') / size('flux', 'raw')).toFixed(1)}×`);
+});
+
+test('the updates chart shows the measured CPU per scenario, sorted, with honest verdicts', async ({ page }) => {
+  const panel = page.locator('site-home #updates bench-panel');
+  const cpu = (scenario: string, name: string) => updates.scenarios[scenario].frameworks.find((framework) => framework.name === name)!.taskMicrosPerUpdate.median;
+  const shown = (micros: number) => (micros >= 1000 ? `${(micros / 1000).toFixed(2)} ms` : `${Math.round(micros)} µs`);
+  const names = () => panel.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.querySelector('.name')!.firstChild!.textContent!.trim()));
+  const sorted = (scenario: string) => [...updates.scenarios[scenario].frameworks].sort((a, b) => a.taskMicrosPerUpdate.median - b.taskMicrosPerUpdate.median).map((framework) => framework.name);
+
+  await expect(panel.locator('li.flux .value')).toContainText(shown(cpu('counter', 'flux')));
+  expect(await names()).toEqual(sorted('counter'));
+
+  await panel.locator('.views button', { hasText: '1000 rows, click' }).click();
+  await expect(panel.locator('.views button.active')).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.locator('li.flux .value')).toContainText(shown(cpu('rows', 'flux')));
+  expect(await names()).toEqual(sorted('rows'));
+  // Angular is faster on this one, and the verdict says so
+  const angular = panel.locator('.verdict li', { hasText: 'Angular' });
+  await expect(angular).toContainText(cpu('rows', 'Angular') < cpu('rows', 'flux') ? 'more CPU than Angular' : 'Angular');
+
+  await panel.locator('.views button', { hasText: '1000 rows, timer' }).click();
+  await expect(panel.locator('.verdict li', { hasText: 'React' }).locator('b')).toHaveText(`${(cpu('ticks', 'React') / cpu('ticks', 'flux')).toFixed(1)}×`);
 });
 
 test('the readout finds the custom elements on the page and reveals them', async ({ page }) => {
@@ -105,8 +130,8 @@ test.describe('in-page links (the sections live in a shadow root)', () => {
       return top >= 0 && top < window.innerHeight / 2;
     });
 
-  test('a nav link scrolls to its section and updates the hash', async ({ page }) => {
-    await page.locator('flux-site nav a', { hasText: 'Size' }).click();
+  test('a link scrolls to its section and updates the hash', async ({ page }) => {
+    await page.locator('site-home .pillars a', { hasText: 'Compare nine frameworks' }).click();
     await expect.poll(() => inView(page, 'size')).toBe(true);
     expect(new URL(page.url()).hash).toBe('#size');
   });
@@ -120,5 +145,39 @@ test.describe('in-page links (the sections live in a shadow root)', () => {
   test('opening the page with a hash lands on the section', async ({ page }) => {
     await page.goto('/#features');
     await expect.poll(() => inView(page, 'features')).toBe(true);
+  });
+});
+
+test.describe('navigation', () => {
+
+  test('the top bar names the areas of the site, with Docs leading to the docs', async ({ page }) => {
+    const links = page.locator('flux-site nav.top .links a');
+    await expect(links).toHaveText(['Docs', 'Ecosystem', 'Playground', 'Agents', 'GitHub']);
+
+    await page.locator('flux-site nav.top a', { hasText: 'Docs' }).click();
+    await expect(page.locator('site-doc h1')).toHaveText('Introduction');
+    await expect(page.locator('flux-site nav.top a.active')).toHaveText('Docs');
+    await expect(page.locator('docs-shell a.active')).toHaveText('Introduction');
+  });
+
+  test('on a phone the top bar folds into a menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const docs = page.locator('flux-site nav.top .links a', { hasText: 'Docs' });
+    await expect(docs).toBeHidden();
+
+    await page.locator('flux-site nav.top button.menu').click();
+    await expect(page.locator('flux-site nav.top button.menu')).toHaveAttribute('aria-expanded', 'true');
+    await docs.click();
+    await expect(page.locator('site-doc h1')).toHaveText('Introduction');
+    // the menu closes once the route changed
+    await expect(docs).toBeHidden();
+  });
+
+  test('the docs pager follows the sidebar', async ({ page }) => {
+    await page.goto('/docs/quick-start');
+    await expect(page.locator('site-doc .pager .previous')).toContainText('Introduction');
+    await page.locator('site-doc .pager .next').click();
+    await expect(page.locator('site-doc h1')).toHaveText('Components');
+    expect(new URL(page.url()).pathname).toBe('/docs/components');
   });
 });

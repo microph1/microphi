@@ -1,5 +1,5 @@
 import { Page, Route, expect, test } from '@playwright/test';
-import { PAGES } from '../scripts/pages.mjs';
+import { MOVED, PAGES } from '../scripts/pages.mjs';
 
 /**
  * The prerendered production build (npm run build:ssg, served by vite
@@ -114,7 +114,8 @@ test('paints the whole site with JavaScript disabled', async ({ browser }) => {
 
   // CSS locators pierce the declarative shadow roots like any open root
   await expect(page.locator('site-hero h1')).toContainText('lighter');
-  await expect(page.locator('size-chart li')).toHaveCount(9);
+  await expect(page.locator('size-chart li')).toHaveCount(10);
+  await expect(page.locator('bench-panel li.flux')).toHaveCount(1);
   await expect(page.locator('task-item')).toHaveCount(4);
   await expect(page.locator('dependency-demo h2')).toHaveText('Dependency tracking');
   // no script ran: the client never assigned an fx-id
@@ -230,3 +231,22 @@ test('an unknown path answers the prerendered 404 page with a 404 status', async
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('site-not-found h2')).toHaveText('Nothing routes here');
 });
+
+// pages that moved still answer at their old address, and send visitors and crawlers on
+for (const { from, to } of MOVED) {
+  test(`${from} moved to ${to}`, async ({ browser, page }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    const response = await plain.request.get(from);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(`<meta http-equiv="refresh" content="0; url=${to}">`);
+    expect(html).toContain(`<link rel="canonical" href="https://www.microphi.io${to}">`);
+    await context.close();
+
+    await page.goto(from);
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+    await hydrated(page);
+    await expect(page.locator('router-outlet > *')).toHaveCount(1);
+  });
+}

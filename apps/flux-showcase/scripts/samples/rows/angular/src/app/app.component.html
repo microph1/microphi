@@ -1,0 +1,7 @@
+<button id="increment" type="button" (click)="increment()">count is {{ count() }}</button>
+<button id="ticks" type="button" (click)="ticks()">{{ total }} timer updates</button>
+<ul>
+  @for (row of rows; track row.id) {
+    <li>row {{ row.id }}: {{ row.value }}</li>
+  }
+</ul>

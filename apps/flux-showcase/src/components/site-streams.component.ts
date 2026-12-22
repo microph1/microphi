@@ -102,7 +102,7 @@ export class StreamProbe {
 
     @media (max-width: 960px) {
       :host {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 

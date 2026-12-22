@@ -45,7 +45,7 @@ function skyline(): string {
     :host {
       display: block;
       position: relative;
-      min-height: 100vh;
+      min-height: min(100vh, 940px);
       overflow: hidden;
       isolation: isolate;
     }
@@ -140,9 +140,9 @@ function skyline(): string {
     .content {
       position: relative;
       z-index: 1;
-      max-width: 1180px;
+      max-width: var(--page-width);
       margin: 0 auto;
-      padding: 18vh 32px 30vh;
+      padding: calc(var(--nav-height) + 11vh) 32px 28vh;
     }
 
     .eyebrow {
@@ -150,23 +150,21 @@ function skyline(): string {
       letter-spacing: 0.28em;
       text-transform: uppercase;
       color: var(--cyan);
-      text-shadow: var(--glow-cyan);
       animation: rise 0.9s 0.1s both;
     }
 
     /* the neon sign */
     .sign {
       margin: 18px 0 8px;
-      font: 400 clamp(72px, 14vw, 184px) / 0.9 var(--display);
+      font: 400 clamp(64px, 12vw, 164px) / 0.9 var(--display);
       letter-spacing: 0.06em;
       color: #ffe3fa;
       text-shadow:
         0 0 2px #fff,
         0 0 8px var(--magenta-hot),
         0 0 18px var(--magenta),
-        0 0 42px var(--magenta),
-        0 0 90px rgba(255, 43, 214, 0.55),
-        0 0 160px rgba(255, 43, 214, 0.3);
+        0 0 36px rgba(255, 43, 214, 0.8),
+        0 0 80px rgba(255, 43, 214, 0.35);
       animation: rise 0.9s 0.2s both, flicker 7s 1.4s infinite;
     }
 
@@ -199,7 +197,7 @@ function skyline(): string {
     h1 em {
       font-style: normal;
       color: var(--amber);
-      text-shadow: 0 0 24px rgba(255, 179, 71, 0.45);
+
     }
 
     .lede {
@@ -246,7 +244,6 @@ function skyline(): string {
       color: var(--accent-ink);
       background: var(--cyan);
       border-color: var(--cyan);
-      box-shadow: var(--glow-cyan), 0 0 40px -6px rgba(0, 229, 255, 0.6);
     }
 
     .actions {
@@ -261,52 +258,80 @@ function skyline(): string {
       display: inline-flex;
       align-items: center;
       gap: 14px;
-      padding: 12px 14px 12px 18px;
+      max-width: 100%;
+      padding: 8px 8px 8px 16px;
       font: 14px var(--mono);
       color: var(--ink-100);
       background: rgba(7, 2, 15, 0.8);
-      border: 1px solid var(--magenta-dim);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
-      box-shadow: 0 0 0 1px rgba(255, 43, 214, 0.15), 0 0 30px -8px rgba(255, 43, 214, 0.6);
+    }
+
+    .install > span {
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
     }
 
     .install .prompt {
-      color: var(--magenta);
+      color: var(--magenta-hot);
     }
 
     button,
-    a.ghost {
-      font: 600 13px var(--font);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+    a.button {
+      font: 600 15px var(--font);
       border-radius: var(--radius);
       cursor: pointer;
       text-decoration: none;
-      transition: color 150ms, background 150ms, box-shadow 150ms;
+      white-space: nowrap;
+      transition: color 150ms, background 150ms, border-color 150ms;
     }
 
     .install button {
+      flex: none;
       padding: 6px 12px;
-      color: var(--accent-ink);
-      background: var(--magenta);
-      border: 0;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-100);
+      background: transparent;
+      border: 1px solid var(--line);
     }
 
     .install button:hover,
     .install button.copied {
-      background: var(--cyan);
-      box-shadow: var(--glow-cyan);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    a.button {
+      padding: 13px 22px;
+    }
+
+    a.primary {
+      color: var(--accent-ink);
+      background: var(--magenta);
+    }
+
+    a.primary:hover {
+      background: var(--magenta-hot);
     }
 
     a.ghost {
-      padding: 13px 18px;
-      color: var(--cyan);
-      border: 1px solid rgba(0, 229, 255, 0.4);
+      color: var(--text);
+      background: rgba(7, 2, 15, 0.55);
+      border: 1px solid var(--line);
     }
 
     a.ghost:hover {
-      background: rgba(0, 229, 255, 0.08);
-      box-shadow: var(--glow-cyan);
+      border-color: var(--cyan);
+    }
+
+    .content > .install {
+      display: flex;
+      width: fit-content;
+      margin-top: 18px;
+      animation: rise 0.9s 0.75s both;
     }
 
     button:focus-visible,
@@ -350,12 +375,12 @@ function skyline(): string {
         and a whole app ships in <b>{{ fluxSize }} KB</b> gzipped, against <b>{{ angularSize }} KB</b> for Angular and <b>{{ reactSize }} KB</b> for React.
       </p>
       <div class="actions">
-        <div class="install">
-          <span><span class="prompt">$</span> {{ install }}</span>
-          <button [class.copied]="copied" (click)="copy()">{{ copied ? 'Copied' : 'Copy' }}</button>
-        </div>
-        <a class="ghost" href="#size">The numbers</a>
-        <a class="ghost" href="#demo">Live demo</a>
+        <a class="button primary" href="/docs/quick-start">Get started</a>
+        <a class="button ghost" href="#demo">Live demo</a>
+      </div>
+      <div class="install">
+        <span><span class="prompt">$</span> {{ install }}</span>
+        <button [class.copied]="copied" (click)="copy()">{{ copied ? 'Copied' : 'Copy' }}</button>
       </div>
     </div>
   `,

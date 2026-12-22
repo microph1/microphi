@@ -62,46 +62,13 @@ export const controls = css`
   }
 `;
 
-/** a page section: kicker, heading, intro; and the window frame around a demo */
-export const bands = css`
-    section.band,
-    site-hero {
-      scroll-margin-top: 64px;
-    }
-
-    section.band {
-      position: relative;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 110px 32px;
-    }
-
-    .kicker {
-      font: 500 12px var(--mono);
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      color: var(--amber);
-    }
-
-    h2 {
-      margin: 10px 0 14px;
-      font: 400 clamp(26px, 3.4vw, 40px) / 1.15 var(--display);
-      letter-spacing: 0.02em;
-    }
-
-    .intro {
-      max-width: 62ch;
-      margin: 0 0 44px;
-      color: var(--ink-200);
-      font-size: 17px;
-    }
-
-    /* the demo sits in a window frame, like a screen in a rainy street */
+/** the window frame around a live demo, like a screen in a rainy street */
+export const screen = css`
     .screen {
       border: 1px solid var(--line);
-      border-radius: 6px;
-      background: rgba(13, 2, 33, 0.55);
-      box-shadow: 0 0 0 1px rgba(255, 43, 214, 0.08), 0 30px 80px -30px rgba(255, 43, 214, 0.35);
+      border-radius: var(--radius);
+      background: rgba(13, 2, 33, 0.6);
+      box-shadow: 0 30px 80px -40px rgba(255, 43, 214, 0.35);
       overflow: hidden;
     }
 
@@ -125,6 +92,92 @@ export const bands = css`
 
     .screen .bar i:first-child {
       background: var(--magenta);
-      box-shadow: var(--glow-magenta);
+    }
+`;
+
+/**
+ * A page section: kicker, heading, intro, in that order and with the same
+ * rhythm on every page; the window frame around a demo; links and focus.
+ */
+export const bands = screen + css`
+    section.band,
+    site-hero {
+      scroll-margin-top: var(--nav-height);
+    }
+
+    section.band {
+      position: relative;
+      max-width: var(--page-width);
+      margin: 0 auto;
+      padding: clamp(72px, 9vw, 112px) 32px;
+    }
+
+    /* a hairline between consecutive sections */
+    section.band + section.band::before {
+      content: '';
+      position: absolute;
+      inset: 0 32px auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent);
+    }
+
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font: 600 12px / 1.2 var(--mono);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .kicker::before {
+      content: '';
+      width: 24px;
+      height: 1px;
+      background: currentColor;
+    }
+
+    h2 {
+      margin: 14px 0 16px;
+      font: 400 clamp(26px, 3.2vw, 38px) / 1.18 var(--display);
+      letter-spacing: 0.01em;
+      text-wrap: balance;
+    }
+
+    .intro {
+      max-width: 64ch;
+      margin: 0 0 48px;
+      color: var(--ink-200);
+      font-size: 17.5px;
+      line-height: 1.65;
+    }
+
+    .intro code {
+      font: 0.9em var(--mono);
+      color: var(--cyan);
+    }
+
+    .intro a {
+      color: var(--cyan);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    @media (max-width: 600px) {
+      section.band {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      section.band + section.band::before {
+        inset: 0 20px auto;
+      }
     }
 `;

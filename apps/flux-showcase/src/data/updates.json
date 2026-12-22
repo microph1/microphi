@@ -1,0 +1,1440 @@
+{
+  "measuredAt": "2026-12-22",
+  "method": "7 runs per framework and scenario, interleaved, each in a fresh headless Chromium context. counter and rows: 100 warm-up clicks, then 500 real mouse clicks 25 ms apart; ticks: one warm-up round, then one click starting 1000 timer updates. Main-thread CPU from CDP Performance.getMetrics (thread ticks) from before the first click to the second frame after the last update, divided by the number of updates; then 3 s idle. Medians, min and max across runs",
+  "script": "apps/flux-showcase/scripts/measure-updates.mjs",
+  "clicks": 500,
+  "runs": 7,
+  "browser": "Chromium 159.0.8154.6 (Playwright, headless)",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i7-14700",
+    "logicalCores": 28,
+    "memoryGB": 94,
+    "os": "Linux 7.3.6-arch1-2",
+    "node": "v26.11.1",
+    "loadAverage": [
+      3.98,
+      3.93,
+      3.69
+    ],
+    "loadAverageAfter": [
+      9.73,
+      8.91,
+      6.41
+    ]
+  },
+  "scenarios": {
+    "counter": {
+      "app": "The Vite starter counter app (the default `ng new` app with a counter button for Angular); each click increments the count",
+      "frameworks": [
+        {
+          "name": "Vanilla TS",
+          "version": "8.4.2",
+          "note": "no framework, the baseline",
+          "taskMicrosPerUpdate": {
+            "median": 959.4,
+            "min": 946.3,
+            "max": 1037.5
+          },
+          "wallMsPerUpdate": {
+            "median": 26.601,
+            "min": 26.563,
+            "max": 26.821
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.34,
+            "min": 0.22,
+            "max": 0.4
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 518.748,
+              "wallMs": 13410.363,
+              "idleTaskMs": 0.269
+            },
+            {
+              "updates": 500,
+              "taskMs": 479.124,
+              "wallMs": 13354.434,
+              "idleTaskMs": 0.353
+            },
+            {
+              "updates": 500,
+              "taskMs": 474.872,
+              "wallMs": 13300.61,
+              "idleTaskMs": 0.336
+            },
+            {
+              "updates": 500,
+              "taskMs": 473.168,
+              "wallMs": 13286.277,
+              "idleTaskMs": 0.239
+            },
+            {
+              "updates": 500,
+              "taskMs": 481.852,
+              "wallMs": 13310.155,
+              "idleTaskMs": 0.222
+            },
+            {
+              "updates": 500,
+              "taskMs": 498.815,
+              "wallMs": 13300.46,
+              "idleTaskMs": 0.402
+            },
+            {
+              "updates": 500,
+              "taskMs": 479.679,
+              "wallMs": 13281.27,
+              "idleTaskMs": 0.354
+            }
+          ]
+        },
+        {
+          "name": "Solid",
+          "version": "2.0.5",
+          "taskMicrosPerUpdate": {
+            "median": 1071.3,
+            "min": 1041.5,
+            "max": 1122.5
+          },
+          "wallMsPerUpdate": {
+            "median": 26.717,
+            "min": 26.674,
+            "max": 26.853
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.3,
+            "min": 0.24,
+            "max": 0.35
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 536.896,
+              "wallMs": 13411.58,
+              "idleTaskMs": 0.349
+            },
+            {
+              "updates": 500,
+              "taskMs": 550.412,
+              "wallMs": 13426.259,
+              "idleTaskMs": 0.337
+            },
+            {
+              "updates": 500,
+              "taskMs": 520.726,
+              "wallMs": 13358.298,
+              "idleTaskMs": 0.298
+            },
+            {
+              "updates": 500,
+              "taskMs": 524.311,
+              "wallMs": 13337.179,
+              "idleTaskMs": 0.265
+            },
+            {
+              "updates": 500,
+              "taskMs": 525.66,
+              "wallMs": 13358.265,
+              "idleTaskMs": 0.236
+            },
+            {
+              "updates": 500,
+              "taskMs": 561.249,
+              "wallMs": 13403.691,
+              "idleTaskMs": 0.303
+            },
+            {
+              "updates": 500,
+              "taskMs": 535.64,
+              "wallMs": 13351.9,
+              "idleTaskMs": 0.288
+            }
+          ]
+        },
+        {
+          "name": "Preact",
+          "version": "11.3.0",
+          "taskMicrosPerUpdate": {
+            "median": 1098.3,
+            "min": 1004.5,
+            "max": 1153.9
+          },
+          "wallMsPerUpdate": {
+            "median": 26.797,
+            "min": 26.669,
+            "max": 26.915
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.31,
+            "min": 0.25,
+            "max": 0.43
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 549.131,
+              "wallMs": 13407.485,
+              "idleTaskMs": 0.301
+            },
+            {
+              "updates": 500,
+              "taskMs": 576.943,
+              "wallMs": 13457.412,
+              "idleTaskMs": 0.29
+            },
+            {
+              "updates": 500,
+              "taskMs": 502.265,
+              "wallMs": 13341.687,
+              "idleTaskMs": 0.332
+            },
+            {
+              "updates": 500,
+              "taskMs": 558.487,
+              "wallMs": 13398.651,
+              "idleTaskMs": 0.428
+            },
+            {
+              "updates": 500,
+              "taskMs": 505.125,
+              "wallMs": 13334.431,
+              "idleTaskMs": 0.342
+            },
+            {
+              "updates": 500,
+              "taskMs": 573.867,
+              "wallMs": 13422.371,
+              "idleTaskMs": 0.307
+            },
+            {
+              "updates": 500,
+              "taskMs": 507.577,
+              "wallMs": 13344.333,
+              "idleTaskMs": 0.251
+            }
+          ]
+        },
+        {
+          "name": "Lit",
+          "version": "3.3.3",
+          "taskMicrosPerUpdate": {
+            "median": 994.9,
+            "min": 973,
+            "max": 1255
+          },
+          "wallMsPerUpdate": {
+            "median": 26.684,
+            "min": 26.594,
+            "max": 27.005
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.28,
+            "min": 0.24,
+            "max": 0.42
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 540.952,
+              "wallMs": 13387.549,
+              "idleTaskMs": 0.419
+            },
+            {
+              "updates": 500,
+              "taskMs": 496.749,
+              "wallMs": 13344.073,
+              "idleTaskMs": 0.274
+            },
+            {
+              "updates": 500,
+              "taskMs": 489.917,
+              "wallMs": 13341.973,
+              "idleTaskMs": 0.347
+            },
+            {
+              "updates": 500,
+              "taskMs": 499.983,
+              "wallMs": 13318.526,
+              "idleTaskMs": 0.278
+            },
+            {
+              "updates": 500,
+              "taskMs": 497.434,
+              "wallMs": 13296.943,
+              "idleTaskMs": 0.243
+            },
+            {
+              "updates": 500,
+              "taskMs": 627.491,
+              "wallMs": 13502.492,
+              "idleTaskMs": 0.354
+            },
+            {
+              "updates": 500,
+              "taskMs": 486.498,
+              "wallMs": 13310.281,
+              "idleTaskMs": 0.273
+            }
+          ]
+        },
+        {
+          "name": "Svelte",
+          "version": "5.60.2",
+          "taskMicrosPerUpdate": {
+            "median": 1048.3,
+            "min": 1018.7,
+            "max": 1235.6
+          },
+          "wallMsPerUpdate": {
+            "median": 26.709,
+            "min": 26.692,
+            "max": 26.944
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.29,
+            "min": 0.24,
+            "max": 0.5
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 576.675,
+              "wallMs": 13436.769,
+              "idleTaskMs": 0.356
+            },
+            {
+              "updates": 500,
+              "taskMs": 512.479,
+              "wallMs": 13347.447,
+              "idleTaskMs": 0.275
+            },
+            {
+              "updates": 500,
+              "taskMs": 537.063,
+              "wallMs": 13348.03,
+              "idleTaskMs": 0.294
+            },
+            {
+              "updates": 500,
+              "taskMs": 524.16,
+              "wallMs": 13357.606,
+              "idleTaskMs": 0.307
+            },
+            {
+              "updates": 500,
+              "taskMs": 513.223,
+              "wallMs": 13354.581,
+              "idleTaskMs": 0.24
+            },
+            {
+              "updates": 500,
+              "taskMs": 617.821,
+              "wallMs": 13472.114,
+              "idleTaskMs": 0.495
+            },
+            {
+              "updates": 500,
+              "taskMs": 509.373,
+              "wallMs": 13346.129,
+              "idleTaskMs": 0.237
+            }
+          ]
+        },
+        {
+          "name": "flux",
+          "version": "3.6.1",
+          "note": "includes @microphi/di, rxjs and reflect-metadata",
+          "taskMicrosPerUpdate": {
+            "median": 1053.2,
+            "min": 968.9,
+            "max": 1148.9
+          },
+          "wallMsPerUpdate": {
+            "median": 26.749,
+            "min": 26.609,
+            "max": 26.863
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.29,
+            "min": 0.24,
+            "max": 0.43
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 574.433,
+              "wallMs": 13431.636,
+              "idleTaskMs": 0.434
+            },
+            {
+              "updates": 500,
+              "taskMs": 528.099,
+              "wallMs": 13395.249,
+              "idleTaskMs": 0.276
+            },
+            {
+              "updates": 500,
+              "taskMs": 513.458,
+              "wallMs": 13374.624,
+              "idleTaskMs": 0.24
+            },
+            {
+              "updates": 500,
+              "taskMs": 526.589,
+              "wallMs": 13348.829,
+              "idleTaskMs": 0.365
+            },
+            {
+              "updates": 500,
+              "taskMs": 508.32,
+              "wallMs": 13304.61,
+              "idleTaskMs": 0.254
+            },
+            {
+              "updates": 500,
+              "taskMs": 556.378,
+              "wallMs": 13375.7,
+              "idleTaskMs": 0.353
+            },
+            {
+              "updates": 500,
+              "taskMs": 484.429,
+              "wallMs": 13310.52,
+              "idleTaskMs": 0.29
+            }
+          ]
+        },
+        {
+          "name": "Vue",
+          "version": "3.5.47",
+          "taskMicrosPerUpdate": {
+            "median": 1058.8,
+            "min": 1024.1,
+            "max": 1167.4
+          },
+          "wallMsPerUpdate": {
+            "median": 26.695,
+            "min": 26.649,
+            "max": 26.949
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.27,
+            "min": 0.23,
+            "max": 0.39
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 583.716,
+              "wallMs": 13474.526,
+              "idleTaskMs": 0.272
+            },
+            {
+              "updates": 500,
+              "taskMs": 520.129,
+              "wallMs": 13379.491,
+              "idleTaskMs": 0.234
+            },
+            {
+              "updates": 500,
+              "taskMs": 529.377,
+              "wallMs": 13347.477,
+              "idleTaskMs": 0.393
+            },
+            {
+              "updates": 500,
+              "taskMs": 564.713,
+              "wallMs": 13408.716,
+              "idleTaskMs": 0.274
+            },
+            {
+              "updates": 500,
+              "taskMs": 521.553,
+              "wallMs": 13341.502,
+              "idleTaskMs": 0.272
+            },
+            {
+              "updates": 500,
+              "taskMs": 533.284,
+              "wallMs": 13343.1,
+              "idleTaskMs": 0.246
+            },
+            {
+              "updates": 500,
+              "taskMs": 512.049,
+              "wallMs": 13324.639,
+              "idleTaskMs": 0.303
+            }
+          ]
+        },
+        {
+          "name": "React",
+          "version": "19.3.1",
+          "taskMicrosPerUpdate": {
+            "median": 1365.3,
+            "min": 1321.7,
+            "max": 1610.4
+          },
+          "wallMsPerUpdate": {
+            "median": 26.9,
+            "min": 26.812,
+            "max": 27.156
+          },
+          "idleTaskMsPer3s": {
+            "median": 3.28,
+            "min": 2.59,
+            "max": 4.85
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 740.739,
+              "wallMs": 13509.553,
+              "idleTaskMs": 4.848
+            },
+            {
+              "updates": 500,
+              "taskMs": 676.608,
+              "wallMs": 13457.703,
+              "idleTaskMs": 3.28
+            },
+            {
+              "updates": 500,
+              "taskMs": 682.632,
+              "wallMs": 13422.1,
+              "idleTaskMs": 2.593
+            },
+            {
+              "updates": 500,
+              "taskMs": 708.4,
+              "wallMs": 13449.836,
+              "idleTaskMs": 3.861
+            },
+            {
+              "updates": 500,
+              "taskMs": 670.28,
+              "wallMs": 13422.565,
+              "idleTaskMs": 2.628
+            },
+            {
+              "updates": 500,
+              "taskMs": 805.223,
+              "wallMs": 13577.93,
+              "idleTaskMs": 4.332
+            },
+            {
+              "updates": 500,
+              "taskMs": 660.853,
+              "wallMs": 13405.822,
+              "idleTaskMs": 2.793
+            }
+          ]
+        },
+        {
+          "name": "Angular zoneless",
+          "version": "22.3.3",
+          "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
+          "taskMicrosPerUpdate": {
+            "median": 1173,
+            "min": 1110.1,
+            "max": 1261
+          },
+          "wallMsPerUpdate": {
+            "median": 26.431,
+            "min": 26.415,
+            "max": 26.583
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.31,
+            "min": 0.23,
+            "max": 0.37
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 630.517,
+              "wallMs": 13291.259,
+              "idleTaskMs": 0.36
+            },
+            {
+              "updates": 500,
+              "taskMs": 555.029,
+              "wallMs": 13240.752,
+              "idleTaskMs": 0.278
+            },
+            {
+              "updates": 500,
+              "taskMs": 586.524,
+              "wallMs": 13207.587,
+              "idleTaskMs": 0.351
+            },
+            {
+              "updates": 500,
+              "taskMs": 605.287,
+              "wallMs": 13213.853,
+              "idleTaskMs": 0.311
+            },
+            {
+              "updates": 500,
+              "taskMs": 590.419,
+              "wallMs": 13215.532,
+              "idleTaskMs": 0.238
+            },
+            {
+              "updates": 500,
+              "taskMs": 582.403,
+              "wallMs": 13215.416,
+              "idleTaskMs": 0.371
+            },
+            {
+              "updates": 500,
+              "taskMs": 556.285,
+              "wallMs": 13217.106,
+              "idleTaskMs": 0.23
+            }
+          ]
+        },
+        {
+          "name": "Angular",
+          "version": "22.3.3",
+          "note": "the `ng new` app with zone.js, as the sample ships it",
+          "taskMicrosPerUpdate": {
+            "median": 1215,
+            "min": 1160.7,
+            "max": 1313.3
+          },
+          "wallMsPerUpdate": {
+            "median": 26.495,
+            "min": 26.46,
+            "max": 26.569
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.3,
+            "min": 0.23,
+            "max": 0.38
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 656.642,
+              "wallMs": 13284.394,
+              "idleTaskMs": 0.302
+            },
+            {
+              "updates": 500,
+              "taskMs": 610.329,
+              "wallMs": 13267.93,
+              "idleTaskMs": 0.359
+            },
+            {
+              "updates": 500,
+              "taskMs": 607.509,
+              "wallMs": 13261.244,
+              "idleTaskMs": 0.353
+            },
+            {
+              "updates": 500,
+              "taskMs": 590.54,
+              "wallMs": 13230.067,
+              "idleTaskMs": 0.295
+            },
+            {
+              "updates": 500,
+              "taskMs": 616.704,
+              "wallMs": 13247.674,
+              "idleTaskMs": 0.271
+            },
+            {
+              "updates": 500,
+              "taskMs": 602.023,
+              "wallMs": 13229.828,
+              "idleTaskMs": 0.38
+            },
+            {
+              "updates": 500,
+              "taskMs": 580.362,
+              "wallMs": 13234.401,
+              "idleTaskMs": 0.234
+            }
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "app": "A count and a list of 1000 rows in one component (scripts/samples/rows); each click increments the count and one row",
+      "frameworks": [
+        {
+          "name": "Vanilla TS",
+          "version": "8.4.2",
+          "note": "no framework, the baseline",
+          "taskMicrosPerUpdate": {
+            "median": 2189.5,
+            "min": 2148.5,
+            "max": 2224
+          },
+          "wallMsPerUpdate": {
+            "median": 27.238,
+            "min": 27.202,
+            "max": 27.329
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.23,
+            "min": 0.22,
+            "max": 0.24
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 1078.784,
+              "wallMs": 13600.797,
+              "idleTaskMs": 0.228
+            },
+            {
+              "updates": 500,
+              "taskMs": 1086.073,
+              "wallMs": 13631.827,
+              "idleTaskMs": 0.241
+            },
+            {
+              "updates": 500,
+              "taskMs": 1112.022,
+              "wallMs": 13664.518,
+              "idleTaskMs": 0.236
+            },
+            {
+              "updates": 500,
+              "taskMs": 1094.744,
+              "wallMs": 13616.618,
+              "idleTaskMs": 0.223
+            },
+            {
+              "updates": 500,
+              "taskMs": 1097.882,
+              "wallMs": 13642.876,
+              "idleTaskMs": 0.235
+            },
+            {
+              "updates": 500,
+              "taskMs": 1074.227,
+              "wallMs": 13615.857,
+              "idleTaskMs": 0.24
+            },
+            {
+              "updates": 500,
+              "taskMs": 1098.948,
+              "wallMs": 13618.916,
+              "idleTaskMs": 0.224
+            }
+          ]
+        },
+        {
+          "name": "flux",
+          "version": "3.6.1",
+          "note": "includes @microphi/di, rxjs and reflect-metadata",
+          "taskMicrosPerUpdate": {
+            "median": 2552.3,
+            "min": 2474.5,
+            "max": 2629.7
+          },
+          "wallMsPerUpdate": {
+            "median": 27.802,
+            "min": 27.716,
+            "max": 27.853
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.25,
+            "min": 0.21,
+            "max": 0.31
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 1301.026,
+              "wallMs": 13926.439,
+              "idleTaskMs": 0.207
+            },
+            {
+              "updates": 500,
+              "taskMs": 1314.834,
+              "wallMs": 13926.278,
+              "idleTaskMs": 0.311
+            },
+            {
+              "updates": 500,
+              "taskMs": 1272.327,
+              "wallMs": 13886.627,
+              "idleTaskMs": 0.251
+            },
+            {
+              "updates": 500,
+              "taskMs": 1276.154,
+              "wallMs": 13900.859,
+              "idleTaskMs": 0.226
+            },
+            {
+              "updates": 500,
+              "taskMs": 1251.62,
+              "wallMs": 13870.631,
+              "idleTaskMs": 0.253
+            },
+            {
+              "updates": 500,
+              "taskMs": 1296.428,
+              "wallMs": 13920.658,
+              "idleTaskMs": 0.256
+            },
+            {
+              "updates": 500,
+              "taskMs": 1237.251,
+              "wallMs": 13858.072,
+              "idleTaskMs": 0.241
+            }
+          ]
+        },
+        {
+          "name": "Vue",
+          "version": "3.5.47",
+          "taskMicrosPerUpdate": {
+            "median": 2628.9,
+            "min": 2577.4,
+            "max": 2738.3
+          },
+          "wallMsPerUpdate": {
+            "median": 27.757,
+            "min": 27.72,
+            "max": 27.872
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.24,
+            "min": 0.23,
+            "max": 0.26
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 1335.31,
+              "wallMs": 13880.611,
+              "idleTaskMs": 0.249
+            },
+            {
+              "updates": 500,
+              "taskMs": 1325.621,
+              "wallMs": 13885.166,
+              "idleTaskMs": 0.241
+            },
+            {
+              "updates": 500,
+              "taskMs": 1299.883,
+              "wallMs": 13870.938,
+              "idleTaskMs": 0.241
+            },
+            {
+              "updates": 500,
+              "taskMs": 1288.702,
+              "wallMs": 13860.154,
+              "idleTaskMs": 0.232
+            },
+            {
+              "updates": 500,
+              "taskMs": 1307.74,
+              "wallMs": 13878.375,
+              "idleTaskMs": 0.244
+            },
+            {
+              "updates": 500,
+              "taskMs": 1369.156,
+              "wallMs": 13936.022,
+              "idleTaskMs": 0.256
+            },
+            {
+              "updates": 500,
+              "taskMs": 1314.428,
+              "wallMs": 13866.947,
+              "idleTaskMs": 0.246
+            }
+          ]
+        },
+        {
+          "name": "React",
+          "version": "19.3.1",
+          "taskMicrosPerUpdate": {
+            "median": 2941.4,
+            "min": 2906.9,
+            "max": 3006.5
+          },
+          "wallMsPerUpdate": {
+            "median": 27.963,
+            "min": 27.929,
+            "max": 28.066
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.25,
+            "min": 0.2,
+            "max": 0.29
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 1455.457,
+              "wallMs": 13969.133,
+              "idleTaskMs": 0.272
+            },
+            {
+              "updates": 500,
+              "taskMs": 1470.251,
+              "wallMs": 13979.313,
+              "idleTaskMs": 0.253
+            },
+            {
+              "updates": 500,
+              "taskMs": 1477.392,
+              "wallMs": 13998.168,
+              "idleTaskMs": 0.274
+            },
+            {
+              "updates": 500,
+              "taskMs": 1476.975,
+              "wallMs": 13998.776,
+              "idleTaskMs": 0.294
+            },
+            {
+              "updates": 500,
+              "taskMs": 1503.262,
+              "wallMs": 14032.809,
+              "idleTaskMs": 0.203
+            },
+            {
+              "updates": 500,
+              "taskMs": 1470.681,
+              "wallMs": 13981.526,
+              "idleTaskMs": 0.22
+            },
+            {
+              "updates": 500,
+              "taskMs": 1453.44,
+              "wallMs": 13964.63,
+              "idleTaskMs": 0.251
+            }
+          ]
+        },
+        {
+          "name": "Angular zoneless",
+          "version": "22.3.3",
+          "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
+          "taskMicrosPerUpdate": {
+            "median": 2063.8,
+            "min": 2034.9,
+            "max": 2116.4
+          },
+          "wallMsPerUpdate": {
+            "median": 26.394,
+            "min": 26.309,
+            "max": 26.416
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.26,
+            "min": 0.23,
+            "max": 0.35
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 1058.203,
+              "wallMs": 13199.096,
+              "idleTaskMs": 0.323
+            },
+            {
+              "updates": 500,
+              "taskMs": 1040.96,
+              "wallMs": 13157.87,
+              "idleTaskMs": 0.234
+            },
+            {
+              "updates": 500,
+              "taskMs": 1031.879,
+              "wallMs": 13197.066,
+              "idleTaskMs": 0.349
+            },
+            {
+              "updates": 500,
+              "taskMs": 1044.647,
+              "wallMs": 13154.705,
+              "idleTaskMs": 0.242
+            },
+            {
+              "updates": 500,
+              "taskMs": 1024.234,
+              "wallMs": 13199.836,
+              "idleTaskMs": 0.271
+            },
+            {
+              "updates": 500,
+              "taskMs": 1017.455,
+              "wallMs": 13207.999,
+              "idleTaskMs": 0.259
+            },
+            {
+              "updates": 500,
+              "taskMs": 1027.763,
+              "wallMs": 13178.649,
+              "idleTaskMs": 0.232
+            }
+          ]
+        },
+        {
+          "name": "Angular",
+          "version": "22.3.3",
+          "note": "the `ng new` app with zone.js, as the sample ships it",
+          "taskMicrosPerUpdate": {
+            "median": 2144.6,
+            "min": 2120,
+            "max": 2179.8
+          },
+          "wallMsPerUpdate": {
+            "median": 26.449,
+            "min": 26.398,
+            "max": 26.499
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.27,
+            "min": 0.23,
+            "max": 0.38
+          },
+          "samples": [
+            {
+              "updates": 500,
+              "taskMs": 1060.019,
+              "wallMs": 13198.892,
+              "idleTaskMs": 0.351
+            },
+            {
+              "updates": 500,
+              "taskMs": 1067.05,
+              "wallMs": 13224.16,
+              "idleTaskMs": 0.272
+            },
+            {
+              "updates": 500,
+              "taskMs": 1069.447,
+              "wallMs": 13234.801,
+              "idleTaskMs": 0.377
+            },
+            {
+              "updates": 500,
+              "taskMs": 1087.217,
+              "wallMs": 13249.581,
+              "idleTaskMs": 0.235
+            },
+            {
+              "updates": 500,
+              "taskMs": 1072.294,
+              "wallMs": 13245.441,
+              "idleTaskMs": 0.261
+            },
+            {
+              "updates": 500,
+              "taskMs": 1089.899,
+              "wallMs": 13216.04,
+              "idleTaskMs": 0.329
+            },
+            {
+              "updates": 500,
+              "taskMs": 1083.234,
+              "wallMs": 13224.442,
+              "idleTaskMs": 0.258
+            }
+          ]
+        }
+      ]
+    },
+    "ticks": {
+      "app": "The same count and 1000 rows; one click starts 1000 setTimeout callbacks, each incrementing only the count",
+      "frameworks": [
+        {
+          "name": "Vanilla TS",
+          "version": "8.4.2",
+          "note": "no framework, the baseline",
+          "taskMicrosPerUpdate": {
+            "median": 362.2,
+            "min": 338,
+            "max": 380.4
+          },
+          "wallMsPerUpdate": {
+            "median": 4.299,
+            "min": 4.293,
+            "max": 4.311
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.29,
+            "min": 0.27,
+            "max": 0.34
+          },
+          "samples": [
+            {
+              "updates": 1000,
+              "taskMs": 376.081,
+              "wallMs": 4310.67,
+              "idleTaskMs": 0.275
+            },
+            {
+              "updates": 1000,
+              "taskMs": 341.932,
+              "wallMs": 4304.615,
+              "idleTaskMs": 0.276
+            },
+            {
+              "updates": 1000,
+              "taskMs": 362.248,
+              "wallMs": 4295.761,
+              "idleTaskMs": 0.273
+            },
+            {
+              "updates": 1000,
+              "taskMs": 338.002,
+              "wallMs": 4293.429,
+              "idleTaskMs": 0.294
+            },
+            {
+              "updates": 1000,
+              "taskMs": 373.36,
+              "wallMs": 4299.351,
+              "idleTaskMs": 0.34
+            },
+            {
+              "updates": 1000,
+              "taskMs": 352.091,
+              "wallMs": 4297.781,
+              "idleTaskMs": 0.287
+            },
+            {
+              "updates": 1000,
+              "taskMs": 380.446,
+              "wallMs": 4304.002,
+              "idleTaskMs": 0.288
+            }
+          ]
+        },
+        {
+          "name": "flux",
+          "version": "3.6.1",
+          "note": "includes @microphi/di, rxjs and reflect-metadata",
+          "taskMicrosPerUpdate": {
+            "median": 412.4,
+            "min": 371.1,
+            "max": 690.5
+          },
+          "wallMsPerUpdate": {
+            "median": 4.301,
+            "min": 4.294,
+            "max": 4.304
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.35,
+            "min": 0.32,
+            "max": 0.49
+          },
+          "samples": [
+            {
+              "updates": 1000,
+              "taskMs": 487.562,
+              "wallMs": 4293.532,
+              "idleTaskMs": 0.351
+            },
+            {
+              "updates": 1000,
+              "taskMs": 690.488,
+              "wallMs": 4299.361,
+              "idleTaskMs": 0.351
+            },
+            {
+              "updates": 1000,
+              "taskMs": 380.83,
+              "wallMs": 4295.823,
+              "idleTaskMs": 0.318
+            },
+            {
+              "updates": 1000,
+              "taskMs": 412.366,
+              "wallMs": 4300.592,
+              "idleTaskMs": 0.493
+            },
+            {
+              "updates": 1000,
+              "taskMs": 371.116,
+              "wallMs": 4304.468,
+              "idleTaskMs": 0.323
+            },
+            {
+              "updates": 1000,
+              "taskMs": 380.524,
+              "wallMs": 4302.333,
+              "idleTaskMs": 0.407
+            },
+            {
+              "updates": 1000,
+              "taskMs": 590.701,
+              "wallMs": 4300.966,
+              "idleTaskMs": 0.336
+            }
+          ]
+        },
+        {
+          "name": "Vue",
+          "version": "3.5.47",
+          "taskMicrosPerUpdate": {
+            "median": 811.5,
+            "min": 711.2,
+            "max": 1432.4
+          },
+          "wallMsPerUpdate": {
+            "median": 4.301,
+            "min": 4.288,
+            "max": 5.336
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.36,
+            "min": 0.26,
+            "max": 0.68
+          },
+          "samples": [
+            {
+              "updates": 1000,
+              "taskMs": 855.619,
+              "wallMs": 4303,
+              "idleTaskMs": 0.356
+            },
+            {
+              "updates": 1000,
+              "taskMs": 811.531,
+              "wallMs": 4287.788,
+              "idleTaskMs": 0.255
+            },
+            {
+              "updates": 1000,
+              "taskMs": 1432.361,
+              "wallMs": 5336.432,
+              "idleTaskMs": 0.269
+            },
+            {
+              "updates": 1000,
+              "taskMs": 723.773,
+              "wallMs": 4300.834,
+              "idleTaskMs": 0.399
+            },
+            {
+              "updates": 1000,
+              "taskMs": 711.158,
+              "wallMs": 4303.49,
+              "idleTaskMs": 0.612
+            },
+            {
+              "updates": 1000,
+              "taskMs": 715.246,
+              "wallMs": 4295.593,
+              "idleTaskMs": 0.339
+            },
+            {
+              "updates": 1000,
+              "taskMs": 933.883,
+              "wallMs": 4297.426,
+              "idleTaskMs": 0.677
+            }
+          ]
+        },
+        {
+          "name": "React",
+          "version": "19.3.1",
+          "taskMicrosPerUpdate": {
+            "median": 946.8,
+            "min": 797.5,
+            "max": 1349.1
+          },
+          "wallMsPerUpdate": {
+            "median": 4.302,
+            "min": 4.291,
+            "max": 4.307
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.44,
+            "min": 0.23,
+            "max": 0.64
+          },
+          "samples": [
+            {
+              "updates": 1000,
+              "taskMs": 1032.755,
+              "wallMs": 4301.614,
+              "idleTaskMs": 0.45
+            },
+            {
+              "updates": 1000,
+              "taskMs": 821.755,
+              "wallMs": 4302.136,
+              "idleTaskMs": 0.437
+            },
+            {
+              "updates": 1000,
+              "taskMs": 797.539,
+              "wallMs": 4291.391,
+              "idleTaskMs": 0.459
+            },
+            {
+              "updates": 1000,
+              "taskMs": 809.161,
+              "wallMs": 4291.528,
+              "idleTaskMs": 0.422
+            },
+            {
+              "updates": 1000,
+              "taskMs": 1179.455,
+              "wallMs": 4302.383,
+              "idleTaskMs": 0.229
+            },
+            {
+              "updates": 1000,
+              "taskMs": 946.834,
+              "wallMs": 4296.867,
+              "idleTaskMs": 0.36
+            },
+            {
+              "updates": 1000,
+              "taskMs": 1349.054,
+              "wallMs": 4306.92,
+              "idleTaskMs": 0.642
+            }
+          ]
+        },
+        {
+          "name": "Angular zoneless",
+          "version": "22.3.3",
+          "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
+          "taskMicrosPerUpdate": {
+            "median": 477.2,
+            "min": 423.5,
+            "max": 508.1
+          },
+          "wallMsPerUpdate": {
+            "median": 4.301,
+            "min": 4.299,
+            "max": 4.309
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.34,
+            "min": 0.32,
+            "max": 0.6
+          },
+          "samples": [
+            {
+              "updates": 1000,
+              "taskMs": 508.104,
+              "wallMs": 4309.204,
+              "idleTaskMs": 0.448
+            },
+            {
+              "updates": 1000,
+              "taskMs": 423.523,
+              "wallMs": 4301.362,
+              "idleTaskMs": 0.319
+            },
+            {
+              "updates": 1000,
+              "taskMs": 467.711,
+              "wallMs": 4299.702,
+              "idleTaskMs": 0.456
+            },
+            {
+              "updates": 1000,
+              "taskMs": 477.201,
+              "wallMs": 4302.751,
+              "idleTaskMs": 0.329
+            },
+            {
+              "updates": 1000,
+              "taskMs": 497.772,
+              "wallMs": 4301.918,
+              "idleTaskMs": 0.329
+            },
+            {
+              "updates": 1000,
+              "taskMs": 458.092,
+              "wallMs": 4298.901,
+              "idleTaskMs": 0.598
+            },
+            {
+              "updates": 1000,
+              "taskMs": 481.32,
+              "wallMs": 4298.991,
+              "idleTaskMs": 0.337
+            }
+          ]
+        },
+        {
+          "name": "Angular",
+          "version": "22.3.3",
+          "note": "the `ng new` app with zone.js, as the sample ships it",
+          "taskMicrosPerUpdate": {
+            "median": 418.3,
+            "min": 397,
+            "max": 523.5
+          },
+          "wallMsPerUpdate": {
+            "median": 4.292,
+            "min": 4.289,
+            "max": 4.308
+          },
+          "idleTaskMsPer3s": {
+            "median": 0.42,
+            "min": 0.32,
+            "max": 0.51
+          },
+          "samples": [
+            {
+              "updates": 1000,
+              "taskMs": 411.26,
+              "wallMs": 4292.195,
+              "idleTaskMs": 0.32
+            },
+            {
+              "updates": 1000,
+              "taskMs": 397.009,
+              "wallMs": 4290.285,
+              "idleTaskMs": 0.352
+            },
+            {
+              "updates": 1000,
+              "taskMs": 417.532,
+              "wallMs": 4303.009,
+              "idleTaskMs": 0.45
+            },
+            {
+              "updates": 1000,
+              "taskMs": 523.542,
+              "wallMs": 4308.103,
+              "idleTaskMs": 0.507
+            },
+            {
+              "updates": 1000,
+              "taskMs": 418.266,
+              "wallMs": 4298.672,
+              "idleTaskMs": 0.424
+            },
+            {
+              "updates": 1000,
+              "taskMs": 460.731,
+              "wallMs": 4290.42,
+              "idleTaskMs": 0.47
+            },
+            {
+              "updates": 1000,
+              "taskMs": 420.797,
+              "wallMs": 4289.416,
+              "idleTaskMs": 0.345
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

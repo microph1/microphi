@@ -566,7 +566,7 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 | `{{ expr }}` | text interpolation, also inside attribute values: `href="/users/{{ id }}"` |
 | `{{ value \| pipe:arg }}` | through a pipe registered with `registerPipe('pipe', (value, arg) => ...)` |
 | `[value]="expr"` | sets the DOM property as is (objects included); on a flux component, its `@Input` |
-| `[attr.aria-label]="expr"` | sets the attribute; `null`, `undefined` or `false` removes it |
+| `[attr.aria-label]="expr"` | sets the attribute; `null`, `undefined` or `false` removes it, except that an `aria-*` attribute bound to `true` or `false` is written as `"true"` or `"false"` (an ARIA state needs the value: an absent `aria-pressed` means "not a toggle") |
 | `[class.active]="expr"` | toggles the class |
 | `[style.color]="expr"` | sets the style property; `null`, `undefined` or `false` removes it |
 | `(click)="select(item, $event)"` | event binding; statements may assign (`open = !open`) and be separated by `;` |

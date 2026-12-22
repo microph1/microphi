@@ -54,7 +54,7 @@ class RenderText {
 @Component({
   selector: 'render-attrs',
   template: `
-    <a id="link" href="/users/{{ id }}" title="{{ title }}" [attr.aria-label]="label" [class.active]="active" [style.color]="color"></a>
+    <a id="link" href="/users/{{ id }}" title="{{ title }}" [attr.aria-label]="label" [attr.aria-pressed]="pressed" [class.active]="active" [style.color]="color"></a>
     <input id="field" [value]="text" [disabled]="locked">
     <div id="html" [innerHTML]="markup"></div>
     <render-child id="child" [userName]="name" [user]="user"></render-child>
@@ -65,6 +65,7 @@ class RenderAttrs {
   id = 7;
   title: string | false = 'Seven';
   label: string | null = 'user link';
+  pressed: boolean | null = true;
   active = true;
   color: string | null = 'red';
   text = 'typed';
@@ -329,6 +330,20 @@ describe('compiled renderer', () => {
       expect(link.hasAttribute('aria-label')).toBe(false);
       expect(link.classList.contains('active')).toBe(false);
       expect(link.style.color).toEqual('');
+    });
+
+    it('writes an ARIA state bound to a boolean as "true" or "false", and removes it for null', async () => {
+      const { root, controller } = await mount<RenderAttrs>('render-attrs');
+      const link = root.querySelector('#link') as HTMLAnchorElement;
+      expect(link.getAttribute('aria-pressed')).toEqual('true');
+
+      controller.pressed = false;
+      await settle();
+      expect(link.getAttribute('aria-pressed')).toEqual('false');
+
+      controller.pressed = null;
+      await settle();
+      expect(link.hasAttribute('aria-pressed')).toBe(false);
     });
 
     it('sets DOM properties, resolving names the parser lowercased', async () => {

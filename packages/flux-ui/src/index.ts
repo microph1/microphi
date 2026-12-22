@@ -20,3 +20,10 @@ export { Shelf } from './lib/shelf/shelf.component';
 
 export { dragReorder, applyMove } from './lib/drag/drag-reorder';
 export type { ListPosition, ReorderMove } from './lib/drag/drag-reorder';
+
+export { CommandPalette } from './lib/command-palette/command-palette.component';
+export {
+  closePalette, commandLists$, commandSources$, openPalette, paletteOpen$, registerCommandSource, registerCommands, togglePalette,
+} from './lib/command-palette/commands';
+export type { Command, CommandList, CommandSource } from './lib/command-palette/commands';
+export { fuzzyScore } from './lib/command-palette/fuzzy';

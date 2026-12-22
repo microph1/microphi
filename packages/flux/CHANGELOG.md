@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.6.3](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.2...%40microphi%2Fflux%403.6.3) (2026-12-22)
+
+### Bug Fixes
+
+* **flux:** watch every property the template reads ([7a9b421](https://github.com/microph1/microphi/commit/7a9b4211bf673f2897d9829ccd7d25845482a146))
+
+### Performance Improvements
+
+* **flux:** update fx-for rows in place when the keys are unchanged ([33cf2c7](https://github.com/microph1/microphi/commit/33cf2c72b697a630ad9c83ca45f0439fae346ab9))
+
 ## [3.6.2](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.1...%40microphi%2Fflux%403.6.2) (2026-12-22)
 
 ### Bug Fixes

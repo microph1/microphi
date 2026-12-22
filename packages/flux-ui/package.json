@@ -1,6 +1,6 @@
 {
   "name": "@microphi/flux-ui",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "UI components for @microphi/flux: dialogs, popover menus, sheets, keyboard shortcuts, switch, pager, shelf, drag reordering",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
@@ -40,7 +40,7 @@
     "tslib": "^2.6.2"
   },
   "devDependencies": {
-    "@microphi/flux": "^3.6.2",
+    "@microphi/flux": "^3.6.3",
     "jest-environment-jsdom": "^29.6.4",
     "typescript": "^5.4.2"
   },

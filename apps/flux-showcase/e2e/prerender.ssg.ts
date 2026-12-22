@@ -1,5 +1,5 @@
 import { Page, Route, expect, test } from '@playwright/test';
-import { PAGES } from '../scripts/pages.mjs';
+import { MOVED, PAGES } from '../scripts/pages.mjs';
 
 /**
  * The prerendered production build (npm run build:ssg, served by vite
@@ -230,3 +230,22 @@ test('an unknown path answers the prerendered 404 page with a 404 status', async
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('site-not-found h2')).toHaveText('Nothing routes here');
 });
+
+// pages that moved still answer at their old address, and send visitors and crawlers on
+for (const { from, to } of MOVED) {
+  test(`${from} moved to ${to}`, async ({ browser, page }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    const response = await plain.request.get(from);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(`<meta http-equiv="refresh" content="0; url=${to}">`);
+    expect(html).toContain(`<link rel="canonical" href="https://www.microphi.io${to}">`);
+    await context.close();
+
+    await page.goto(from);
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+    await hydrated(page);
+    await expect(page.locator('router-outlet > *')).toHaveCount(1);
+  });
+}

@@ -1,6 +1,7 @@
 /**
- * The long-form pages: one per package of the stack (/stack/<slug>) and the
- * guides (/guides/<slug>). Prose takes `code` and [links](/path); the head of
+ * The long-form pages: one per package of the ecosystem (/ecosystem/<slug>)
+ * and the docs (/docs/<slug>; the introduction is /docs itself). Prose takes
+ * `code` and [links](/path); the head of
  * each page (title, description) is in scripts/pages.mjs, for the prerender.
  */
 export interface DocSection {
@@ -663,7 +664,283 @@ users.search('batman', { fields: ['name'] });`,
   },
 ];
 
+const FLUX = {
+  source: `${REPO}/packages/flux#readme`,
+  npm: 'https://www.npmjs.com/package/@microphi/flux',
+};
+
 export const GUIDE_DOCS: Doc[] = [
+  {
+    slug: 'introduction',
+    kicker: 'Getting started',
+    title: 'Introduction',
+    tagline: 'Web components with Angular\'s ergonomics',
+    lead: [
+      'flux is a framework for building user interfaces out of native custom elements. You write a decorated class and a template, as you would in Angular; flux compiles the template once, defines the class as a real element with its own shadow DOM, and keeps it up to date as your properties change.',
+      'It is part of microphi, a set of small TypeScript packages that share one dependency-injection container and one decorator-driven design, from the browser to the database.',
+    ],
+    install: 'npm i @microphi/flux @microphi/di rxjs reflect-metadata',
+    sections: [
+      {
+        heading: 'Why flux',
+        rows: [
+          ['Native custom elements', 'every component is registered with `customElements.define`: no wrapper, no runtime adapter. Use it from plain HTML, a CMS, React or Vue; inputs are properties, outputs are DOM events.'],
+          ['RxJS built in', 'a property holding an Observable renders as its latest value. flux subscribes while the element is on the page and unsubscribes when it leaves: no async pipe, no `subscribe`, no `takeUntil`.'],
+          ['Compiled, fine-grained updates', 'a template becomes a list of bindings once. An assignment re-runs only the bindings that read it, through getters and methods; keyed rows move instead of re-rendering.'],
+          ['Typed templates', '`flux-check` type-checks every template against its component, with errors on the template\'s own line and column.'],
+          ['Small, and CSP-safe', 'a whole app ships in a fraction of the big frameworks\' weight ([the numbers](/#size)), with no `eval` and no `new Function`: pages run under a strict Content Security Policy.'],
+          ['Prerendered, then hydrated', 'render to Declarative Shadow DOM at build time, and let the client adopt the markup. [Prerendering and hydration](/docs/ssr).'],
+        ],
+      },
+      {
+        heading: 'What a component looks like',
+        code: `import { Component, html } from '@microphi/flux';
+
+@Component({
+  selector: 'fx-counter',
+  template: html\`
+    <button (click)="counter = counter - 1">-</button>
+    <span>{{ counter }}</span>
+    <button (click)="counter = counter + 1">+</button>
+  \`,
+})
+export class FxCounter {
+  counter = 0;
+}`,
+        after: [
+          'Then `<fx-counter></fx-counter>` anywhere in the page. [Try it in the playground](/playground), or follow the [quick start](/docs/quick-start).',
+        ],
+      },
+      {
+        heading: 'Status',
+        text: [
+          'flux is experimental: the API is settling and breaking changes are announced in the changelog. This site runs on it, prerendered and hydrated, and every example on it is type-checked and tested.',
+        ],
+      },
+    ],
+    ...FLUX,
+  },
+  {
+    slug: 'quick-start',
+    kicker: 'Getting started',
+    title: 'Quick start',
+    tagline: 'From an empty folder to a running component',
+    lead: [
+      'flux needs TypeScript with legacy decorators, RxJS and `@microphi/di`. Any bundler works; the examples use Vite.',
+    ],
+    install: 'npm i @microphi/flux @microphi/di rxjs reflect-metadata',
+    sections: [
+      {
+        heading: 'Enable decorators',
+        text: [
+          'flux reads its decorators the TypeScript way: turn on `experimentalDecorators` in `tsconfig.json`.',
+        ],
+        code: `{
+  "compilerOptions": {
+    "experimentalDecorators": true
+  }
+}`,
+      },
+      {
+        heading: 'Write a component',
+        text: [
+          'A component is a class decorated with `@Component`, with a selector that contains a dash (the custom element rule) and a template. Styles in the template are scoped by the shadow DOM, and `<slot>` works as usual.',
+        ],
+        code: `import { Component, html } from '@microphi/flux';
+
+@Component({
+  selector: 'fx-counter',
+  template: html\`
+    <style>
+      .row { display: flex; gap: 6px; }
+    </style>
+
+    <div class="row">
+      <button (click)="decrease()">-</button>
+      <span>{{ counter }}</span>
+      <button (click)="increase()">+</button>
+    </div>
+  \`,
+})
+export class FxCounterComponent {
+  counter = 0;
+
+  increase() { this.counter++; }
+  decrease() { this.counter--; }
+}`,
+      },
+      {
+        heading: 'Bootstrap the app',
+        text: [
+          'List every component in `@App({ declarations })` and the services from `@microphi/di` in `providers`, then call `bootstrap`. Components render once every component of the app is defined.',
+        ],
+        code: `import 'reflect-metadata';
+import { App, bootstrap } from '@microphi/flux';
+import { FxCounterComponent } from './fx-counter.component';
+
+@App({
+  declarations: [FxCounterComponent],
+  providers: [], // @microphi/di providers
+})
+class FluxApp {}
+
+bootstrap(FluxApp);`,
+        after: [
+          'Put `<fx-counter></fx-counter>` in `index.html` and start the dev server.',
+        ],
+      },
+      {
+        heading: 'Check the templates',
+        text: [
+          '`flux-check`, from `@microphi/flux-language-service`, type-checks the project and every template against its component. Run it in CI and after every change.',
+        ],
+        code: `$ npm i -D @microphi/flux-language-service
+$ npx flux-check -p tsconfig.json`,
+      },
+      {
+        heading: 'Next',
+        list: [
+          '[Components](/docs/components): inputs, outputs, services and styles.',
+          '[Templates and rendering](/docs/templates): bindings, lists, Observables and what re-renders when.',
+          '[Routing](/router) and [prerendering](/docs/ssr), when the app grows into a site.',
+          'Using a coding agent? Point it at [/llms-full.txt](/agents) first.',
+        ],
+      },
+    ],
+    ...FLUX,
+  },
+  {
+    slug: 'components',
+    kicker: 'Guide',
+    title: 'Components',
+    tagline: 'Decorated classes, defined as native elements',
+    lead: [
+      'A flux component is a class and a template. flux defines it as a custom element whose shadow root holds the rendered template; the instance is the element\'s controller.',
+    ],
+    sections: [
+      {
+        heading: 'Inputs and outputs',
+        text: [
+          'An `@Input()` is a property a parent sets with `[name]="expr"` (objects included); react to changes in `fxOnChanges`. An `@Output()` is an `EventEmitter`: `emit(value)` dispatches a `CustomEvent` on the host, and a parent listens with `(name)="handler($event.detail)"`, typed by `flux-check`.',
+        ],
+        code: `@Component({
+  selector: 'task-item',
+  template: html\`<p (click)="toggled.emit(task.id)">{{ task.title }}</p>\`,
+})
+export class TaskItem {
+  @Input() task!: Task;
+  @Output() toggled = new EventEmitter<string>();
+}
+
+// in a parent template
+<task-item [task]="task" (toggled)="toggle($event.detail)"></task-item>`,
+        after: [
+          'Events do not bubble by default: `new EventEmitter<number>({ bubbles: true, composed: true })` lets one cross shadow roots. `@Output(\'track-ended\')` names the event explicitly.',
+        ],
+      },
+      {
+        heading: 'Services',
+        text: [
+          'Components get no constructor injection (the constructor receives the host element). Get services from `@microphi/di` with `injector(Service)` in `fxOnInit` or later, and list them in `@App({ providers })`. See [@microphi/di](/ecosystem/di).',
+        ],
+        code: `fxOnInit() {
+  this.left$ = injector(TimerStore).select((s) => s.left);
+}`,
+      },
+      {
+        heading: 'Styles',
+        text: [
+          'A `<style>` in the template, or the `style` / `styleUrls` options, apply inside the shadow root only. `registerGlobalStyles(...urls)` adds stylesheets to every component\'s shadow root; custom properties set on the page inherit into every component, which is how this site themes them all. `html` and `css` are no-op template tags, there for editor highlighting.',
+        ],
+      },
+      {
+        heading: 'Using components outside flux',
+        text: [
+          'A flux component is a real element, so any page can use it: load the module that defines it and write the tag. Set inputs as properties and listen to outputs as DOM events, from plain JavaScript, React or Vue. The [home page](/#elements) has a live example.',
+        ],
+      },
+      {
+        heading: 'Testing',
+        text: [
+          'Tests run in jsdom. Declare an `@App` with the components under test, provide services with `TestBed.configure` (and `Mocked` classes, both from `@microphi/di`), create the element with `document.createElement`, append it, wait a task, then assert on its `shadowRoot`; `element.controller` is the instance.',
+        ],
+        code: `@App({ declarations: [TaskItem] }) class TestApp {}
+
+const element = document.createElement('task-item') as HTMLElement & { controller: TaskItem };
+document.body.append(element);
+element.controller.task = { id: '1', title: 'Write the test' };
+await new Promise((resolve) => setTimeout(resolve));
+
+expect(element.shadowRoot!.textContent).toContain('Write the test');`,
+      },
+    ],
+    ...FLUX,
+  },
+  {
+    slug: 'templates',
+    kicker: 'Guide',
+    title: 'Templates and rendering',
+    tagline: 'Compiled once, updated where it changed',
+    lead: [
+      'A template is HTML with bindings. flux compiles it once per component into a list of bindings, evaluates them with its own small expression parser (no `eval`), and re-evaluates only the ones whose inputs changed.',
+    ],
+    sections: [
+      {
+        heading: 'Lists and conditions',
+        text: [
+          'Repeat and toggle an element with attributes on the element itself. On one element `fx-for` applies first, so `fx-if` filters rows. Rows are keyed by `track`: when the list changes, existing rows are kept and moved, not re-created, and a moved row keeps its focus and running animations where the browser has `moveBefore`.',
+        ],
+        code: `<ul>
+  <li fx-for="user of users; track user.id" fx-if="user.active" (click)="select(user)">
+    {{ index }}. {{ user.name | upper }}
+  </li>
+</ul>
+<p fx-if="users.length === 0">No users</p>
+<p fx-else>{{ users.length }} users</p>`,
+      },
+      {
+        heading: 'Observables in templates',
+        text: [
+          'A property holding an Observable (a `Subject`, a store\'s `select(...)`, any stream) reads as its latest value: `{{ users$ }}` renders the users. flux subscribes while the element is in the document, unsubscribes when it is removed, and swaps the subscription when another Observable is assigned. Initialise the property (`user$: Observable<User> = EMPTY`): only owned properties are watched.',
+          'In an event handler the property is still the Observable, so `(input)="query$.next($event.target.value)"` works. To pass the value, read it with `| async` or name it with `fx-let` on an enclosing element:',
+        ],
+        code: `<section fx-let="album = album$" fx-if="album">
+  <h1>{{ album.title }}</h1>
+  <button (click)="play(album)">Play</button>
+</section>
+<p fx-else>loading</p>`,
+      },
+      {
+        heading: 'What re-renders, and when',
+        text: [
+          'When a property is assigned, only the bindings that read it during their last evaluation are re-evaluated (reads inside getters and methods count), and the DOM is touched only where a value differs. Changes made in the same task are batched into one update.',
+          'After an event handler every binding is re-evaluated, so in-place mutations from handlers (`items.push(x)`) show up. Anywhere else (a timer, a subscription, a service callback) assign a new reference (`this.items = [...this.items, x]`) or call `markForCheck(this)`. State read from outside the component also needs `markForCheck(this)` when it changes.',
+          'Only properties the instance owns are watched: declare `note: string | undefined = undefined`, not `note?: string`. The [task board on the home page](/#demo) shows the dependency tracking live.',
+        ],
+      },
+      {
+        heading: 'Expressions',
+        text: [
+          'Expressions are a JavaScript subset: literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null` or `undefined` yields `undefined`. There are no arrow functions, `new`, template literals, `typeof` or regex literals: move anything more complex into a method or a getter.',
+        ],
+      },
+      {
+        heading: 'Type-checking',
+        text: [
+          '`flux-check -p tsconfig.json` type-checks every template against its component: names, members, calls, `[prop]` against the element or the child `@Input`, `$event`, `fx-for` locals, `fx-if` narrowing, and pipes declared in `FluxPipes`.',
+        ],
+        code: `declare module '@microphi/flux' {
+  interface FluxPipes {
+    upper: (value: string) => string;
+  }
+}`,
+        after: [
+          'Every binding is listed in the [template syntax](/docs/template-syntax) reference.',
+        ],
+      },
+    ],
+    ...FLUX,
+  },
   {
     slug: 'ssr',
     kicker: 'Guide',
@@ -729,7 +1006,7 @@ bootstrap(App);`,
         heading: 'Static, or on request',
         text: [
           'The same `render` works at build time (static pages, as this site does: one happy-dom process per page, each with its own title, description and canonical URL, plus a sitemap) or per request in a server. For content that changes per visitor, render on request; for docs, marketing and blogs, prerender and serve from a CDN.',
-          'The [site\'s own build](/guides/this-site) is the worked example.',
+          'The [site\'s own build](/docs/this-site) is the worked example.',
         ],
       },
     ],
@@ -737,8 +1014,130 @@ bootstrap(App);`,
     npm: 'https://www.npmjs.com/package/@microphi/flux',
   },
   {
+    slug: 'template-syntax',
+    kicker: 'API',
+    title: 'Template syntax',
+    tagline: 'Every binding a template can hold',
+    lead: [
+      'The complete list. The [templates guide](/docs/templates) explains how they render; `flux-check` type-checks each of them.',
+    ],
+    sections: [
+      {
+        heading: 'Bindings',
+        rows: [
+          ['`{{ expr }}`', 'text interpolation, also inside attribute values: `href="/users/{{ id }}"`'],
+          ['`{{ value | pipe:arg }}`', 'through a pipe registered with `registerPipe(\'pipe\', (value, arg) => ...)`'],
+          ['`[value]="expr"`', 'sets the DOM property as is (objects included); on a flux component, its `@Input`'],
+          ['`[attr.aria-label]="expr"`', 'sets the attribute; `null`, `undefined` or `false` removes it'],
+          ['`[class.active]="expr"`', 'toggles the class'],
+          ['`[style.color]="expr"`', 'sets the style property; `null`, `undefined` or `false` removes it'],
+          ['`(click)="select(item, $event)"`', 'event binding; statements may assign (`open = !open`) and be separated by `;`'],
+          ['`#name`', 'assigns the element to `this.name` (and to any `@ViewChild(\'name\')` property)'],
+        ],
+      },
+      {
+        heading: 'Structure',
+        rows: [
+          ['`fx-for="user of users; track user.id"`', 'repeats the element; `user` and `index` are locals'],
+          ['`fx-if="expr"` / `fx-else`', 'renders the element only when `expr` is truthy; an `fx-else` element right after it renders otherwise'],
+          ['`fx-let="user = user$; count = user?.tags.length"`', 'names values for the element and its content, each name seeing the ones before; applied after `fx-for` and before `fx-if`, and shadows a property of the same name'],
+        ],
+      },
+      {
+        heading: 'Built-in pipes',
+        rows: [
+          ['`{{ user$ | async }}`', 'an Observable property\'s latest value (`undefined` until it emits); in an event handler, the value the bindings show when the event fires'],
+        ],
+        after: [
+          '`async` only knows the Observables the component holds in its own properties; for any other stream it gives `undefined`. A plain `{{ user$ }}` already renders the latest value: `async` matters in event handlers.',
+        ],
+      },
+      {
+        heading: 'Component options',
+        rows: [
+          ['`selector`', 'the custom element tag name; must contain a dash'],
+          ['`template` / `templateUrl`', 'an inline template, or a URL fetched at runtime'],
+          ['`style` / `styleUrls`', 'component styles, inline or linked'],
+        ],
+      },
+    ],
+    ...FLUX,
+  },
+  {
+    slug: 'decorators',
+    kicker: 'API',
+    title: 'Decorators and lifecycle',
+    tagline: 'What a component class can declare',
+    lead: [
+      'Everything here is imported from `@microphi/flux`.',
+    ],
+    sections: [
+      {
+        heading: 'Decorators',
+        code: `@Component({ selector: 'fx-player', template: html\`<canvas #canvas></canvas>\` })
+export class FxPlayerComponent {
+  @Input() src!: string;                          // settable via [src]="..."
+
+  @Output() ended = new EventEmitter<number>();   // a parent listens with (ended)="..."
+
+  @ViewChild('canvas') canvas!: HTMLCanvasElement; // linked from #canvas
+
+  @HydrateFrom(localStorage) volume = 1;          // persisted in the given Storage
+
+  @HostListener('click')
+  toggle(event: MouseEvent) { /* a click inside the component */ }
+}`,
+        rows: [
+          ['`@Input()`', 'a property a parent sets with `[name]`; changes arrive in `fxOnChanges`'],
+          ['`@Output(name?)`', 'an `EventEmitter<T>`: `emit(value)` dispatches a `CustomEvent<T>` on the host; emitting from the constructor throws `FLUX014`'],
+          ['`@ViewChild(\'ref\')`', 'the element marked `#ref`, set once the template has rendered (`fxOnViewInit`)'],
+          ['`@HostListener(\'click\')`', 'listens on the shadow root, so it hears events from the rendered template; bind other events in the template'],
+          ['`@HydrateFrom(storage, { parser?, serializer? })`', 'a property persisted in a `Storage` under `<ClassName>_###_<property>`, as JSON unless you pass a parser and serializer; written back on every change'],
+        ],
+      },
+      {
+        heading: 'Lifecycle',
+        text: [
+          'Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:',
+        ],
+        rows: [
+          ['`fxOnInit()`', 'when the component\'s life starts: the element is connected'],
+          ['`fxOnViewInit()`', 'after the template is rendered; again, after `fxOnInit`, when a removed element comes back'],
+          ['`fxOnChanges(changes)`', 'when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }`'],
+          ['`fxOnDestroy()`', 'when its life ends: the element was removed and not put back in the same task'],
+        ],
+        after: [
+          'Moving an element (a reordered `fx-for` row) disconnects and reconnects it at once, so its life goes on. A removed element connected again later starts a new life: `fxOnInit`, then `fxOnViewInit`.',
+        ],
+      },
+      {
+        heading: 'Subscriptions you make yourself',
+        text: [
+          'Template Observables need none of this. A subscription made for a side effect ends with the component\'s life through `takeUntilDestroyed(this)`, with no `Subscription` field and no `fxOnDestroy`; `destroyed(this)` is the Observable behind it.',
+        ],
+        code: `fxOnInit() {
+  injector(PlayerStore).track$
+    .pipe(takeUntilDestroyed(this))
+    .subscribe((track) => navigator.mediaSession.metadata = new MediaMetadata(track));
+}`,
+      },
+      {
+        heading: 'Functions',
+        rows: [
+          ['`bootstrap(App)`', 'starts an `@App({ declarations, providers })`'],
+          ['`markForCheck(this)`', 're-evaluates every binding in the next update, after an in-place mutation outside an event handler'],
+          ['`registerPipe(name, fn)`', 'a pipe for `{{ value | name }}`; declare its type in `FluxPipes`'],
+          ['`registerGlobalStyles(...urls)`', 'stylesheets added to every component\'s shadow root'],
+          ['`provideRouter(routes, options?)`', 'the [router](/router); `injector(Router)` reads and drives it'],
+          ['`findById(id)`', 'finds an element by id across shadow roots'],
+        ],
+      },
+    ],
+    ...FLUX,
+  },
+  {
     slug: 'this-site',
-    kicker: 'Guide',
+    kicker: 'Resources',
     title: 'How this site is built',
     tagline: 'flux, end to end, on a CDN',
     lead: [
@@ -748,26 +1147,30 @@ bootstrap(App);`,
       {
         heading: 'Components and routes',
         text: [
-          'The shell is one component with a `<router-outlet>`; the home page is in the main bundle, and the [router](/router), [playground](/playground), [agents](/agents) and stack pages are lazy routes, each its own chunk. These long pages are one component, `site-doc`, reading the page from data by its route parameter.',
+          'The shell is one component with a `<router-outlet>`, the top navigation and the footer; the home page is in the main bundle, and the docs, the [ecosystem](/ecosystem), the [router](/router), [playground](/playground) and [agents](/agents) pages are lazy routes, each its own chunk. The docs and package pages are one component, `site-doc`, reading the page from data by its route parameter, inside `docs-shell`, the sidebar every docs page shares.',
+          'Pages that moved keep their old address: a route with a `canActivate` guard that answers the new path redirects in the app, and the prerender writes a small page at the old path that points browsers and crawlers to the new one.',
         ],
         code: `provideRouter([
   { path: '', component: SiteHome },
-  { path: 'stack', loadComponent: stackPage },
-  { path: 'stack/:doc', loadComponent: docPage },
-  { path: 'guides/:doc', loadComponent: docPage },
+  { path: 'docs', loadComponent: docPage },
+  { path: 'docs/:doc', loadComponent: docPage },
+  { path: 'ecosystem', loadComponent: ecosystemPage },
+  { path: 'ecosystem/:doc', loadComponent: docPage },
+  // moved: /stack/di is now /ecosystem/di
+  { path: 'stack/:doc', component: SiteNotFound, canActivate: [moved((route) => \`/ecosystem/\${route.params['doc']}\`)] },
   { path: '**', component: SiteNotFound },
 ])`,
       },
       {
         heading: 'Prerendered, then hydrated',
         text: [
-          '`npm run build:ssg` builds the client, builds a server bundle, and renders each page in its own happy-dom process (the server DOM and the defined elements are process-wide). Each page gets its own `<title>`, description, canonical URL and Open Graph tags; the build also writes `sitemap.xml`, `robots.txt` and a `404.html`. The client calls `enableHydration()`, so the hero\'s entrance animation does not replay when the script arrives. [More on SSR](/guides/ssr).',
+          '`npm run build:ssg` builds the client, builds a server bundle, and renders each page in its own happy-dom process (the server DOM and the defined elements are process-wide). Each page gets its own `<title>`, description, canonical URL and Open Graph tags; the build also writes `sitemap.xml`, `robots.txt` and a `404.html`. The client calls `enableHydration()`, so the hero\'s entrance animation does not replay when the script arrives. [More on SSR](/docs/ssr).',
         ],
       },
       {
         heading: 'Hosting',
         text: [
-          'Static files in S3 behind CloudFront. A CloudFront Function maps `/stack` to `/stack/index.html` and redirects the bare domain to www; an unknown path answers the prerendered 404 page with a 404 status. Hashed assets are cached for a year, pages revalidate on every request.',
+          'Static files in S3 behind CloudFront. A CloudFront Function maps `/docs` to `/docs/index.html` and redirects the bare domain to www; an unknown path answers the prerendered 404 page with a 404 status. Hashed assets are cached for a year, pages revalidate on every request.',
           'A push to master that touches the site or flux runs the end-to-end suite and deploys, through a GitHub OIDC role that can write the bucket and invalidate the distribution, and nothing else.',
         ],
       },

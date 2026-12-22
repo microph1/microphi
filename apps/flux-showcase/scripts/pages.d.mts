@@ -12,3 +12,13 @@ export interface Page {
 export const SITE_ORIGIN: string;
 export const PAGES: Page[];
 export function head(page: Page): string;
+
+export interface Moved {
+  /** the old path, still served */
+  from: string;
+  /** where the page is now */
+  to: string;
+}
+
+export const MOVED: Moved[];
+export function movedPage(page: Moved): string;

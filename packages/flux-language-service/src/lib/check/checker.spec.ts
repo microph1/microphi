@@ -371,6 +371,13 @@ export class UserCard {
     });
   });
 
+  it('reads >= and >> as one operator', () => {
+    expect(check(component(
+      '<button [disabled]="count >= total" fx-if="count >> 1 > 0">{{ count >= total }}</button>',
+      'count = 1; total = 2;',
+    ))).toEqual([]);
+  });
+
   it('handles object literals with shorthand properties', () => {
     expect(check(component('<p (click)="save({ id, name: label })"></p>', 'id = 1; label = "x"; save(value: { id: number; name: string }) { return value; }'))).toEqual([]);
   });

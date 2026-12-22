@@ -49,6 +49,10 @@ function tokenize(text: string): Token[] {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text);
   const tokens: Token[] = [];
   for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
+    // the scanner returns `>` alone (for generics) unless asked: `>=`, `>>` and `>>>` are one token
+    if (kind === ts.SyntaxKind.GreaterThanToken) {
+      kind = scanner.reScanGreaterToken();
+    }
     tokens.push({ kind, start: scanner.getTokenStart(), end: scanner.getTokenEnd(), text: scanner.getTokenText() });
   }
   return tokens;

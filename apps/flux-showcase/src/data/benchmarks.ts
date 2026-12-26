@@ -163,3 +163,10 @@ export function updateViews(): BenchView[] {
   });
 }
 
+
+/** how many times flux's CPU per update React and Vue spend on the 1000-row timer case, the smaller of the two */
+export function timerCpuRatio(): string {
+  const flux = updateOf('ticks', 'flux').taskMicrosPerUpdate.median;
+  const ratio = Math.min(...['React', 'Vue'].map((name) => updateOf('ticks', name).taskMicrosPerUpdate.median / flux));
+  return ratio.toFixed(1);
+}

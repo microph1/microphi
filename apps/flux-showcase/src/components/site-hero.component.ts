@@ -1,5 +1,6 @@
 import { Component, OnDestroy, css, html } from '@microphi/flux';
 import { footprintOf, kilobytes } from '../data/footprints';
+import { timerCpuRatio } from '../data/benchmarks';
 
 const INSTALL = 'npm i @microphi/flux @microphi/di rxjs reflect-metadata';
 
@@ -213,37 +214,52 @@ function skyline(): string {
       font-weight: 600;
     }
 
-    .lede code {
-      font: 15px var(--mono);
+    /* the measured claims, each with its comparator and a link to its method */
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      max-width: 980px;
+      margin: 40px 0 0;
+      padding: 0;
+      list-style: none;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: rise 0.9s 0.85s both;
+    }
+
+    .facts a {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      height: 100%;
+      padding: 16px 18px;
+      text-decoration: none;
+      background: rgba(7, 2, 15, 0.8);
+      transition: background 150ms;
+    }
+
+    .facts a:hover {
+      background: rgba(13, 2, 33, 0.95);
+    }
+
+    .facts b {
+      font: 600 16px / 1.3 var(--font);
       color: var(--cyan);
     }
 
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 26px 0 0;
-      padding: 0;
-      list-style: none;
-      animation: rise 0.9s 0.42s both;
-    }
-
-    .badges li {
-      padding: 6px 12px;
-      font: 600 12px var(--font);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+    .facts span {
+      font-size: 13.5px;
+      line-height: 1.5;
       color: var(--ink-200);
-      border: 1px solid var(--line);
-      border-radius: 2px;
-      background: rgba(7, 2, 15, 0.55);
     }
 
-    /* the one that matters most: a cyan neon tube */
-    .badges li.primary {
-      color: var(--accent-ink);
-      background: var(--cyan);
-      border-color: var(--cyan);
+    @media (max-width: 860px) {
+      .facts {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
     .actions {
@@ -358,32 +374,42 @@ function skyline(): string {
     <div class="fog"></div>
 
     <div class="content">
-      <div class="eyebrow">@microphi/flux · web components</div>
+      <div class="eyebrow">@microphi/flux · open source, MIT</div>
       <div class="sign" aria-hidden="true"><span class="tube">FL</span><span class="tube weak">U</span><span class="tube">X</span></div>
-      <h1>Built around RxJS. <em>{{ ratio }}× lighter.</em></h1>
-      <ul class="badges" aria-label="Highlights">
-        <li class="primary">RxJS built in</li>
-        <li>Native custom elements</li>
-        <li>Shadow DOM</li>
-        <li>No virtual DOM</li>
-        <li>Typed templates</li>
-        <li>CSP-safe</li>
-        <li>No dependencies</li>
-      </ul>
+      <h1>Native web components, <em>rendered from RxJS.</em></h1>
       <p class="lede">
-        Put an <b>Observable</b> in a component and the template shows its latest value: subscribed while the element
-        is on the page, gone when it leaves. Every component is a <b>native custom element</b>, usable from plain HTML,
-        React or Vue, with dependency injection and a store built on the same streams,
-        and a whole app ships in <b>{{ fluxSize }} KB</b> gzipped, against <b>{{ angularSize }} KB</b> for Angular and <b>{{ reactSize }} KB</b> for React.
+        Bind an <b>Observable</b> in a template and flux renders its latest value, subscribing while the element is on
+        the page and unsubscribing when it leaves. Every component is a <b>native custom element</b> that works in plain
+        HTML, React or Vue. Dependency injection and a store come with it, built on the same streams.
       </p>
       <div class="actions">
         <a class="button primary" href="/docs/quick-start">Get started</a>
-        <a class="button ghost" href="#demo">Live demo</a>
+        <a class="button ghost" href="/playground">Try the playground</a>
       </div>
       <div class="install">
         <span><span class="prompt">$</span> {{ install }}</span>
         <button [class.copied]="copied" (click)="copy()">{{ copied ? 'Copied' : 'Copy' }}</button>
       </div>
+      <ul class="facts" aria-label="Measured">
+        <li>
+          <a href="#size">
+            <b>{{ ratio }}× smaller than Angular</b>
+            <span>{{ fluxSize }} KB vs {{ angularSize }} KB gzipped for the same counter app, flux's figure with DI and RxJS. Zoneless Angular: {{ zonelessSize }} KB, React: {{ reactSize }} KB.</span>
+          </a>
+        </li>
+        <li>
+          <a href="#updates">
+            <b>React and Vue use {{ cpuRatio }}× the CPU</b>
+            <span>Per update, on 1000 rows changed from a timer. On a 1000-row click, Angular is faster than flux.</span>
+          </a>
+        </li>
+        <li>
+          <a href="/ecosystem">
+            <b>No runtime dependencies</b>
+            <span>flux, flux-ui, di, store and list install nothing of their own. Peers: rxjs and reflect-metadata.</span>
+          </a>
+        </li>
+      </ul>
     </div>
   `,
 })
@@ -394,8 +420,10 @@ export class SiteHero implements OnDestroy {
 
   fluxSize = kilobytes(footprintOf('flux').js.gzip);
   angularSize = kilobytes(footprintOf('Angular').js.gzip);
+  zonelessSize = kilobytes(footprintOf('Angular zoneless').js.gzip);
   reactSize = kilobytes(footprintOf('React').js.gzip);
   ratio = (footprintOf('Angular').js.gzip / footprintOf('flux').js.gzip).toFixed(1);
+  cpuRatio = timerCpuRatio();
 
   private reset?: ReturnType<typeof setTimeout>;
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 /**
- * The developer site around the demo: the hero quotes the measured sizes, the
+ * The developer site around the demo: the hero quotes the measured numbers, the
  * chart sorts by the selected compression, and the custom-elements readout
  * finds the flux elements on the page. CSS locators pierce the open shadow
  * roots of every flux component.
@@ -25,12 +25,21 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('the hero quotes the measured sizes', async ({ page }) => {
-  const lede = page.locator('site-hero .lede');
-  await expect(lede).toContainText(`${kb(size('flux', 'gzip'))} KB gzipped`);
-  await expect(lede).toContainText(`${kb(size('Angular', 'gzip'))} KB for Angular`);
-  await expect(page.locator('site-hero h1')).toContainText(`${(size('Angular', 'gzip') / size('flux', 'gzip')).toFixed(1)}× lighter`);
-  await expect(page.locator('site-hero .badges li.primary')).toHaveText('RxJS built in');
+test('the hero qualifies every number with its comparator', async ({ page }) => {
+  const ratio = (size('Angular', 'gzip') / size('flux', 'gzip')).toFixed(1);
+  await expect(page.locator('site-hero h1')).toContainText('RxJS');
+
+  const sizeFact = page.locator('site-hero .facts a[href="#size"]');
+  await expect(sizeFact).toContainText(`${ratio}× smaller than Angular`);
+  await expect(sizeFact).toContainText(`${kb(size('flux', 'gzip'))} KB vs ${kb(size('Angular', 'gzip'))} KB gzipped`);
+  await expect(sizeFact).toContainText(`React: ${kb(size('React', 'gzip'))} KB`);
+
+  const cpu = (name: string) => updates.scenarios.ticks.frameworks.find((framework) => framework.name === name)!.taskMicrosPerUpdate.median;
+  const cpuRatio = Math.min(cpu('React') / cpu('flux'), cpu('Vue') / cpu('flux')).toFixed(1);
+  const cpuFact = page.locator('site-hero .facts a[href="#updates"]');
+  await expect(cpuFact).toContainText(`React and Vue use ${cpuRatio}× the CPU`);
+  // the case flux loses is said next to the one it wins
+  await expect(cpuFact).toContainText('Angular is faster than flux');
 });
 
 test('the chart lists every framework sorted by gzip, flux highlighted and marked native', async ({ page }) => {
@@ -138,9 +147,9 @@ test.describe('in-page links (the sections live in a shadow root)', () => {
   });
 
   test('a link inside a nested component works too', async ({ page }) => {
-    await page.locator('site-hero a', { hasText: 'Live demo' }).click();
-    await expect.poll(() => inView(page, 'demo')).toBe(true);
-    expect(new URL(page.url()).hash).toBe('#demo');
+    await page.locator('site-hero .facts a', { hasText: 'smaller than Angular' }).click();
+    await expect.poll(() => inView(page, 'size')).toBe(true);
+    expect(new URL(page.url()).hash).toBe('#size');
   });
 
   test('opening the page with a hash lands on the section', async ({ page }) => {

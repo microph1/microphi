@@ -2,7 +2,7 @@ import { Component, OnDestroy, css, html } from '@microphi/flux';
 import { LAYERS } from '../data/stack';
 import { PROJECTS } from '../data/projects';
 import { footprintOf, kilobytes } from '../data/footprints';
-import { SCRIPTS, UPDATES, updateOf, updateViews } from '../data/benchmarks';
+import { SCRIPTS, UPDATES, updateViews } from '../data/benchmarks';
 import { codeStyles, highlight } from '../highlight';
 import { bands } from './shared.styles';
 
@@ -407,9 +407,9 @@ bootstrap(Counter);`;
       <div class="kicker">Why flux</div>
       <h2>Streams in, elements out</h2>
       <p class="intro">
-        Your state lives in Observables: a store, a socket, a timer, a form. flux renders them as they are, as native
-        elements the browser owns, and keeps the subscriptions for you. No async pipe, no zone, no virtual DOM, no
-        runtime between your streams and the page.
+        Your state already lives in streams: a store, a socket, a timer, a form field. flux binds them into templates
+        as they are, renders into native elements the browser owns, and opens and closes every subscription with the
+        element.
       </p>
       <ul class="pillars">
         <li fx-for="pillar of pillars; track pillar.title">
@@ -425,8 +425,8 @@ bootstrap(Counter);`;
       <div class="kicker">Native custom elements</div>
       <h2>Use it anywhere HTML goes</h2>
       <p class="intro">
-        A flux component is not a description of DOM that a runtime reconciles: it is a custom element the browser
-        itself knows about.
+        A flux component is a custom element the browser itself knows about, not a description of DOM for a runtime
+        to reconcile. Inputs are properties, outputs are DOM events: any page or framework can use it.
       </p>
       <site-elements></site-elements>
     </section>
@@ -436,17 +436,18 @@ bootstrap(Counter);`;
       <h2>Observables straight into the template</h2>
       <p class="intro">
         A component property holding any Observable renders as its latest value: a Subject, a store's select(), any
-        stream. flux subscribes while the element is on the page and unsubscribes when it leaves. No async pipe, no
-        subscribe, no takeUntil.
+        stream. flux subscribes while the element is on the page and unsubscribes when it leaves, so components carry
+        no subscribe calls and no teardown code.
       </p>
       <site-streams></site-streams>
     </section>
 
     <section class="band" id="features">
       <div class="kicker">In the box</div>
-      <h2>Everything a real app needs</h2>
+      <h2>More than a view layer</h2>
       <p class="intro">
-        Not a view layer you have to complete: components, DI, streams, typed templates and a store, designed together.
+        Components, dependency injection, typed templates, a store and test doubles, designed together and sharing one
+        container.
       </p>
       <site-features></site-features>
       <p class="more"><a href="/docs">Read the docs →</a></p>
@@ -457,15 +458,15 @@ bootstrap(Counter);`;
       <h2>Weighed and clicked: nine frameworks</h2>
       <p class="intro">
         The same small apps, built for production with each framework's default setup, then weighed and driven
-        with real clicks in Chromium. Every figure comes from a script in the repository, and the charts say so
-        where flux does not win.
+        with real clicks in Chromium. Every figure comes from a script in the repository, the cases flux loses
+        included.
       </p>
 
       <div class="axis">
         <div class="axis-head">
           <span class="axis-index">01</span>
           <h3>Size</h3>
-          <p>flux carries DI and RxJS, and still ships a fraction of the big three.</p>
+          <p>The same counter app, gzipped. With DI and RxJS in its figure, flux ships {{ angularRatio }}× less than Angular and {{ reactRatio }}× less than React; Preact, Lit, Solid and Svelte ship less than flux.</p>
         </div>
         <size-chart></size-chart>
       </div>
@@ -602,47 +603,50 @@ export class SiteHome implements OnDestroy {
   readonly pillars: Pillar[] = [
     {
       figure: 'x<em>$</em>',
-      title: 'RxJS, built in',
-      body: 'Put an Observable in a property and the template shows its latest value. Subscriptions follow the element: no async pipe, no cleanup.',
+      title: 'Observables in the template',
+      body: 'A property holding an Observable renders as its latest value. flux subscribes when the element connects and unsubscribes when it disconnects: no teardown code to write or forget.',
       href: '#streams',
       link: 'How streams render',
     },
     {
       figure: '&lt;<em>el</em>&gt;',
       title: 'Native custom elements',
-      body: 'Every component is a real element with its own shadow DOM, usable from plain HTML, React or Vue. Nothing to wrap, nothing to adapt.',
+      body: 'Every component is registered with customElements.define and has its own shadow DOM. Use it from plain HTML, a CMS, React or Vue without a wrapper.',
       href: '#elements',
       link: 'See it on this page',
     },
     {
-      figure: `${kilobytes(footprintOf('flux').js.gzip)}<em>KB</em>`,
-      title: 'A fraction of the weight',
-      body: 'Compiled templates and fine-grained updates, with no eval: a whole app gzipped, under a strict Content Security Policy.',
-      href: '#size',
-      link: 'Compare nine frameworks',
-    },
-    {
-      figure: '0<em>deps</em>',
-      title: 'No dependencies',
-      body: 'flux, its UI kit, DI and store install nothing of their own: the only third-party code is RxJS and reflect-metadata, on purpose. Little to audit, little to update.',
-      href: '/ecosystem',
-      link: 'The whole family',
-    },
-    {
-      figure: `${cpuRatio()}<em>×</em>`,
-      title: 'Light on CPU',
-      body: `On updates from timers and streams, React and Vue spend ${cpuRatio()}× the CPU flux does: bindings remember what they read, an update re-evaluates only those, and the DOM is touched only where a value differs.`,
-      href: '#size',
-      link: 'The update benchmarks',
-    },
-    {
       figure: '&lt;<em>T</em>&gt;',
-      title: 'Typed end to end',
-      body: 'flux-check type-checks every template against its component, inputs, outputs and $event included, for your components and the ones from libraries.',
+      title: 'Type-checked templates',
+      body: 'flux-check checks every template against its component, inputs, outputs and $event included, for your components and the ones from libraries, with errors on the template\'s own line.',
       href: '/docs/templates',
       link: 'How templates are checked',
     },
+    {
+      figure: 'S<em>SR</em>',
+      title: 'Prerender, hydrate, route',
+      body: 'Render pages to Declarative Shadow DOM at build time, let the client adopt the markup, and navigate with a History API router with lazy routes and guards.',
+      href: '/docs/ssr',
+      link: 'Prerendering and hydration',
+    },
+    {
+      figure: 'C<em>SP</em>',
+      title: 'No eval, by construction',
+      body: 'Templates compile with a small expression parser, never eval or new Function, so apps run under a Content Security Policy without unsafe-eval. This site does.',
+      href: '/docs/this-site',
+      link: 'How this site is built',
+    },
+    {
+      figure: `${kilobytes(footprintOf('flux').js.gzip)}<em>KB</em>`,
+      title: `${sizeRatio('Angular')}× smaller than Angular`,
+      body: `The same counter app, gzipped: ${kilobytes(footprintOf('flux').js.gzip)} KB with flux's DI and RxJS, against ${kilobytes(footprintOf('Angular').js.gzip)} KB for Angular and ${kilobytes(footprintOf('React').js.gzip)} KB for React. Preact, Lit, Solid and Svelte ship less.`,
+      href: '#size',
+      link: 'Compare nine frameworks',
+    },
   ];
+
+  readonly angularRatio = sizeRatio('Angular');
+  readonly reactRatio = sizeRatio('React');
 
   readonly projects = PROJECTS.map((project) => ({ ...project, host: new URL(project.url).host }));
 
@@ -670,9 +674,8 @@ export class SiteHome implements OnDestroy {
   }
 }
 
-/** how many times more CPU React and Vue spend than flux on the timer updates, the smaller of the two */
-function cpuRatio(): string {
-  const flux = updateOf('ticks', 'flux').taskMicrosPerUpdate.median;
-  const ratio = Math.min(...['React', 'Vue'].map((name) => updateOf('ticks', name).taskMicrosPerUpdate.median / flux));
-  return ratio.toFixed(1);
+
+/** how many times flux's gzipped counter app another framework ships */
+function sizeRatio(name: string): string {
+  return (footprintOf(name).js.gzip / footprintOf('flux').js.gzip).toFixed(1);
 }

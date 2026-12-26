@@ -113,7 +113,8 @@ test('paints the whole site with JavaScript disabled', async ({ browser }) => {
   await page.goto('/');
 
   // CSS locators pierce the declarative shadow roots like any open root
-  await expect(page.locator('site-hero h1')).toContainText('lighter');
+  await expect(page.locator('site-hero h1')).toContainText('rendered from RxJS');
+  await expect(page.locator('site-hero .facts li')).toHaveCount(3);
   await expect(page.locator('size-chart li')).toHaveCount(10);
   await expect(page.locator('bench-panel li.flux')).toHaveCount(1);
   await expect(page.locator('task-item')).toHaveCount(4);

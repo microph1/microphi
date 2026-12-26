@@ -10,7 +10,7 @@ interface Feature {
 const FEATURES: Feature[] = [
   {
     title: 'Decorators, not boilerplate',
-    body: '@Component, @Input, @Output, @ViewChild, @HostListener, dependency injection: the familiar shapes, with no NgModules and no zone.',
+    body: 'A component is a class: @Component for the element, @Input and @Output for its API, @ViewChild and @HostListener for its DOM, and services injected by @microphi/di. No modules to register it in.',
     code: `@Component({
   selector: 'task-item',
   template: html\`<p (click)="toggled.emit()">{{ task.title }}</p>\`,

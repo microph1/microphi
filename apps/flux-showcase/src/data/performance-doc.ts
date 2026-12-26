@@ -1,8 +1,10 @@
 import type { Doc } from './docs';
-import { FOOTPRINTS, kilobytes } from './footprints';
-import { SCRIPTS, UPDATES, micros, type Scenario } from './benchmarks';
+import { FOOTPRINTS, footprintOf, kilobytes } from './footprints';
+import { SCRIPTS, UPDATES, micros, timerCpuRatio, type Scenario } from './benchmarks';
 
 const REPO = 'https://github.com/microph1/microphi/tree/master';
+
+const ratio = (name: string): string => (footprintOf(name).js.gzip / footprintOf('flux').js.gzip).toFixed(1);
 
 const sizeRows = (): [string, string][] =>
   [...FOOTPRINTS.frameworks]
@@ -28,7 +30,7 @@ export const PERFORMANCE_DOC: Doc = {
   tagline: 'Size and update cost, measured against eight other frameworks',
   lead: [
     `The same small apps in nine frameworks, built for production with each one's default setup, then weighed and driven with real clicks in headless Chromium. Measured ${UPDATES.measuredAt}; every number on this page comes from the [measurement scripts](${SCRIPTS}) and the JSON they write.`,
-    'The short version: flux ships a fraction of Angular and React, and on updates it uses less CPU than React and Vue. Angular\'s change detection is faster than flux on a large component updated from a click.',
+    `The short version: the counter app ships ${ratio('Angular')}× smaller with flux than with Angular and ${ratio('React')}× smaller than with React, gzipped, though Preact, Lit, Solid and Svelte ship less. On 1000 rows updated from a timer, React and Vue spend ${timerCpuRatio()}× flux's CPU per update; on the same rows updated from a click, Angular is faster than flux.`,
   ],
   sections: [
     {

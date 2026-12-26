@@ -42,6 +42,13 @@ export const PROJECTS: Project[] = [
     packages: ['di', 'endpoint', 'sql', 'workos', 'ngx-shortcuts'],
   },
   {
+    name: 'The Cover',
+    url: 'https://cover.microgamma.io',
+    what: 'Prints CD jewel-case and cassette J-card sleeves as an A4 PDF, from Discogs artwork or your own pictures.',
+    ui: 'Angular',
+    packages: ['styles'],
+  },
+  {
     name: 'sonde',
     url: 'https://sonde.microphi.io',
     source: 'https://github.com/microph1/sonde',

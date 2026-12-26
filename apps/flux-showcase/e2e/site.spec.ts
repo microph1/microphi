@@ -27,7 +27,8 @@ test.beforeEach(async ({ page }) => {
 
 test('the hero qualifies every number with its comparator', async ({ page }) => {
   const ratio = (size('Angular', 'gzip') / size('flux', 'gzip')).toFixed(1);
-  await expect(page.locator('site-hero h1')).toContainText('RxJS');
+  await expect(page.locator('site-hero h1')).toContainText('Streams in. Elements out.');
+  await expect(page.locator('site-hero .tagline')).toContainText('built around RxJS');
 
   const sizeFact = page.locator('site-hero .facts a[href="#size"]');
   await expect(sizeFact).toContainText(`${ratio}× smaller than Angular`);

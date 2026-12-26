@@ -201,9 +201,17 @@ function skyline(): string {
 
     }
 
+    .tagline {
+      max-width: 40ch;
+      margin: 18px 0 0;
+      font: 500 22px / 1.35 var(--font);
+      color: var(--text);
+      animation: rise 0.9s 0.4s both;
+    }
+
     .lede {
       max-width: 58ch;
-      margin: 22px 0 34px;
+      margin: 14px 0 34px;
       font-size: 18px;
       color: var(--ink-200);
       animation: rise 0.9s 0.5s both;
@@ -376,7 +384,8 @@ function skyline(): string {
     <div class="content">
       <div class="eyebrow">@microphi/flux · open source, MIT</div>
       <div class="sign" aria-hidden="true"><span class="tube">FL</span><span class="tube weak">U</span><span class="tube">X</span></div>
-      <h1>Native web components, <em>rendered from RxJS.</em></h1>
+      <h1>Streams in. <em>Elements out.</em></h1>
+      <p class="tagline">The reactive front-end framework built around RxJS, rendering native web components.</p>
       <p class="lede">
         Bind an <b>Observable</b> in a template and flux renders its latest value, subscribing while the element is on
         the page and unsubscribing when it leaves. Every component is a <b>native custom element</b> that works in plain

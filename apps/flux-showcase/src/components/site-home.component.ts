@@ -405,7 +405,7 @@ bootstrap(Counter);`;
 
     <section class="band" id="why">
       <div class="kicker">Why flux</div>
-      <h2>Streams in, elements out</h2>
+      <h2>Your state is a stream. Your UI follows it.</h2>
       <p class="intro">
         Your state already lives in streams: a store, a socket, a timer, a form field. flux binds them into templates
         as they are, renders into native elements the browser owns, and opens and closes every subscription with the
@@ -546,7 +546,7 @@ bootstrap(Counter);`;
       <div class="kicker">In production</div>
       <h2>Built with microphi</h2>
       <p class="intro">
-        Apps running today on these packages: three with flux for the UI, two with Angular and the rest of the stack.
+        Apps running today on these packages: three with flux for the UI, three with Angular and the rest of the stack.
       </p>
       <ul class="projects">
         <li fx-for="project of projects; track project.name">

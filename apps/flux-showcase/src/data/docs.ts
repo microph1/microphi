@@ -5,6 +5,9 @@
  * each page (title, description) is in scripts/pages.mjs, for the prerender.
  */
 import { PERFORMANCE_DOC } from './performance-doc';
+import { footprintOf, kilobytes } from './footprints';
+
+const gzip = (name: string): string => kilobytes(footprintOf(name).js.gzip);
 
 export interface DocSection {
   heading: string;
@@ -715,7 +718,7 @@ export const GUIDE_DOCS: Doc[] = [
     title: 'Introduction',
     tagline: 'Web components built around RxJS',
     lead: [
-      'flux is a framework for building user interfaces out of native custom elements. You write a decorated class and a template, as you would in Angular; flux compiles the template once, defines the class as a real element with its own shadow DOM, and keeps it up to date as your properties change.',
+      'flux is a framework for building user interfaces out of native custom elements. You write a decorated class and a template; flux compiles the template once, defines the class as a real element with its own shadow DOM, and keeps it up to date as your properties change.',
       'It is part of microphi, a set of small TypeScript packages that share one dependency-injection container and one decorator-driven design, from the browser to the database.',
     ],
     install: 'npm i @microphi/flux @microphi/di rxjs reflect-metadata',
@@ -727,7 +730,7 @@ export const GUIDE_DOCS: Doc[] = [
           ['RxJS built in', 'a property holding an Observable renders as its latest value. flux subscribes while the element is on the page and unsubscribes when it leaves: no async pipe, no `subscribe`, no `takeUntil`.'],
           ['Compiled, fine-grained updates', 'a template becomes a list of bindings once. An assignment re-runs only the bindings that read it, through getters and methods; keyed rows move instead of re-rendering.'],
           ['Typed templates', '`flux-check` type-checks every template against its component, with errors on the template\'s own line and column.'],
-          ['Small, and CSP-safe', 'a whole app ships in a fraction of the big frameworks\' weight ([the numbers](/#size)), with no `eval` and no `new Function`: pages run under a strict Content Security Policy.'],
+          ['Small, and CSP-safe', `the same counter app ships in ${gzip('flux')} KB gzipped, DI and RxJS included, against ${gzip('Angular')} KB for Angular and ${gzip('React')} KB for React ([the method](/docs/performance)). No \`eval\`, no \`new Function\`: pages run under a strict Content Security Policy.`],
           ['Prerendered, then hydrated', 'render to Declarative Shadow DOM at build time, and let the client adopt the markup. [Prerendering and hydration](/docs/ssr).'],
         ],
       },

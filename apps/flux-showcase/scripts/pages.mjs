@@ -3,9 +3,15 @@
  * previews read these before (or without) running any script. Add a route to
  * main.ts and it needs an entry here, or it only renders in the browser.
  */
+import { readFileSync } from 'node:fs';
+
 export const SITE_ORIGIN = process.env.SITE_ORIGIN ?? 'https://www.microphi.io';
 
 const SITE_NAME = 'flux';
+
+/** gzipped KB of the counter app per framework (src/data/footprints.json), for descriptions that cite them */
+const FOOTPRINTS = JSON.parse(readFileSync(new URL('../src/data/footprints.json', import.meta.url), 'utf8'));
+const gzip = (name) => (FOOTPRINTS.frameworks.find((framework) => framework.name === name).js.gzip / 1024).toFixed(1);
 
 /** the packages of the ecosystem, each with its page at /ecosystem/<slug> (PACKAGE_DOCS in src/data/docs.ts) */
 const PACKAGES = [
@@ -24,13 +30,13 @@ export const PAGES = [
     path: '/',
     out: 'index.html',
     title: 'flux — web components built around RxJS',
-    description: 'Native custom elements with decorators, dependency injection, a compiled renderer, typed templates, SSR and a router, in a fraction of a framework\'s weight.',
+    description: `flux renders RxJS Observables straight into native custom elements, with dependency injection, a store, type-checked templates, prerendering and a router. The same counter app: ${gzip('flux')} KB gzipped, against ${gzip('Angular')} KB for Angular.`,
   },
   {
     path: '/docs',
     out: 'docs/index.html',
     title: 'Introduction — flux',
-    description: 'flux builds user interfaces out of native custom elements, with decorators, dependency injection, RxJS in templates, typed templates and a compiled renderer.',
+    description: 'flux builds user interfaces out of native custom elements: Observables render straight into templates, with dependency injection, type-checked templates and a compiled renderer.',
   },
   ...[
     ['quick-start', 'Quick start', 'Install flux, enable decorators, write a component and bootstrap the app: from an empty folder to a running custom element.'],

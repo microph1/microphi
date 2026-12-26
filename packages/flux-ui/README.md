@@ -9,6 +9,7 @@ UI components for [`@microphi/flux`](../flux): what `@angular/material` is to `@
 | `confirm()`, `prompt()` + `<fx-dialog-host>` | promise-based modal dialogs |
 | `showBeside()` + `menuStyles` | an anchored popover menu, closed by a press outside, Escape or a scroll |
 | `sheetStyles` + `mountOnce()` | a modal panel, docked to the bottom on phones |
+| `<fx-sheet>` | a non-modal side or bottom sheet for reading alongside the page |
 | `registerShortcuts()` + `<fx-shortcuts-help>` | keyboard shortcuts with guards and sequences, and the `?` overlay listing them |
 | `registerCommands()` + `<fx-command-palette>` | a ⌘K command palette: fuzzy filter, async sources, keyboard first |
 | `<fx-switch>` | an on/off switch |
@@ -77,6 +78,18 @@ export class TrackActions {
 ## Sheets
 
 `sheetStyles` styles a modal panel: centred on wide screens, docked to the bottom on phones (below 600px). Markup: `<div class="scrim"><div class="panel sheet">` with a `.sheet__head` (`h2`, `span`), `.field` inputs and `.actions`. `mountOnce('my-sheet')` appends one `<my-sheet>` to `<body>` the first time it is called, so any component can open a sheet the shell never declared.
+
+### Non-modal sheet
+
+`<fx-sheet>` is for content read alongside the page: no backdrop, the page stays usable. On a viewport wider than `breakpoint` (default 760px) it is docked to the right (inset 12px, `min(420px, 100% - 24px)` wide); at or below it, a bottom sheet (up to 70% high) with a drag handle that closes it when swiped down. The heading is `heading` or a `slot="title"` element, the content is its children.
+
+```html
+<fx-sheet heading="About" [open]="about" (closed)="about = false">
+  <p>{{ description }}</p>
+</fx-sheet>
+```
+
+Open it with `[open]` or `show()`; the close button, Escape (a shortcut registered while it is open) or the swipe close it and emit `(closed)`, as does `close()`. It is positioned `absolute` within its nearest positioned ancestor; set `fixed` to pin it to the viewport. Other inputs: `label` (accessible name), `closeLabel`. It slides in from the side or the bottom, not under `prefers-reduced-motion`.
 
 ## Keyboard shortcuts
 

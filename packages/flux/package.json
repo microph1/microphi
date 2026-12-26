@@ -1,6 +1,6 @@
 {
   "name": "@microphi/flux",
-  "version": "3.6.3",
+  "version": "3.6.4",
   "description": "Web-component framework: @Component, template bindings, fx-for / fx-if",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
@@ -36,7 +36,7 @@
     "check:examples": "flux-check -p examples/tsconfig.json"
   },
   "devDependencies": {
-    "@microphi/di": "^2.16.0",
+    "@microphi/di": "^2.16.1",
     "jest-environment-jsdom": "^29.6.4",
     "typescript": "^5.4.2"
   },

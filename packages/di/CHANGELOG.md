@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.16.1](https://github.com/microph1/microphi/compare/%40microphi%2Fdi%402.16.0...%40microphi%2Fdi%402.16.1) (2026-12-26)
+
+**Note:** Version bump only for package @microphi/di
+
 # [2.16.0](https://github.com/microph1/microphi/compare/%40microphi%2Fdi%402.15.0...%40microphi%2Fdi%402.16.0) (2026-11-23)
 
 ### Features

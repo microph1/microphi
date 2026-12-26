@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.6.4](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.3...%40microphi%2Fflux%403.6.4) (2026-12-26)
+
+**Note:** Version bump only for package @microphi/flux
+
 ## [3.6.3](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.2...%40microphi%2Fflux%403.6.3) (2026-12-22)
 
 ### Bug Fixes

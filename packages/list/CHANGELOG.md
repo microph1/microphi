@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.11.2](https://github.com/microph1/microphi/compare/%40microphi%2Flist%402.11.1...%40microphi%2Flist%402.11.2) (2026-12-26)
+
+**Note:** Version bump only for package @microphi/list
+
 ## [2.11.1](https://github.com/microph1/microphi/compare/%40microphi%2Flist%402.11.0...%40microphi%2Flist%402.11.1) (2026-11-20)
 
 ### Bug Fixes

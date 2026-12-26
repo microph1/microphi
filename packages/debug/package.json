@@ -1,6 +1,6 @@
 {
   "name": "@microphi/debug",
-  "version": "2.11.2",
+  "version": "2.11.3",
   "description": "Namespaced console.log wrapper, filtered by the DEBUG env var",
   "main": "lib/cjs/index.js",
   "typings": "lib/esm/index.d.ts",

@@ -1,6 +1,6 @@
 {
   "name": "@microphi/json-db",
-  "version": "2.12.3",
+  "version": "2.12.4",
   "description": "Small file-based JSON database with full-text search (minisearch)",
   "main": "lib/cjs/index.js",
   "typings": "lib/esm/index.d.ts",
@@ -34,12 +34,12 @@
     "lint": "eslint ./src"
   },
   "dependencies": {
-    "@microphi/debug": "^2.11.2"
+    "@microphi/debug": "^2.11.3"
   },
   "devDependencies": {
     "@babel/plugin-transform-modules-commonjs": "^7.29.14",
     "@datakitchen/rxjs-marbles": "^17.0.0",
-    "@microphi/list": "^2.11.1",
+    "@microphi/list": "^2.11.2",
     "@types/node": "^24.19.2",
     "minisearch": "^7.2.0",
     "utility-types": "^3.10.0"

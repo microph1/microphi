@@ -1,6 +1,6 @@
 {
   "name": "@microphi/store",
-  "version": "2.14.0",
+  "version": "2.14.1",
   "description": "Pure RxJS state manager driven by @Effect / @Reduce decorators",
   "main": "lib/cjs/index.js",
   "typings": "lib/esm/index.d.ts",
@@ -45,7 +45,7 @@
     "lint": "eslint ./src"
   },
   "devDependencies": {
-    "@microphi/di": "^2.16.0"
+    "@microphi/di": "^2.16.1"
   },
   "peerDependencies": {
     "@microphi/di": "^2.12.0",

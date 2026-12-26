@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.4.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.3.0...%40microphi%2Fflux-ui%400.4.0) (2026-12-26)
+
+### Bug Fixes
+
+* **flux-ui:** tag the shared styles and icons as css and html templates ([c41e6d5](https://github.com/microph1/microphi/commit/c41e6d5d87c4affe386863edb51cc2c5ce9aaa64))
+
+### Features
+
+* **flux-language-service:** check templates against library components ([92e8ce0](https://github.com/microph1/microphi/commit/92e8ce005e0f9c4e5987536db66c23a7e3dea7de))
+* **flux-ui:** add <fx-sheet>, a non-modal side or bottom sheet ([a3524c7](https://github.com/microph1/microphi/commit/a3524c77bfbecdc54c654b2a7dd3761ed571bfa9))
+
 # [0.3.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.2.2...%40microphi%2Fflux-ui%400.3.0) (2026-12-22)
 
 ### Features

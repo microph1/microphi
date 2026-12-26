@@ -23,7 +23,7 @@ export const PAGES = [
   {
     path: '/',
     out: 'index.html',
-    title: 'flux — web components with Angular\'s ergonomics',
+    title: 'flux — web components built around RxJS',
     description: 'Native custom elements with decorators, dependency injection, a compiled renderer, typed templates, SSR and a router, in a fraction of a framework\'s weight.',
   },
   {

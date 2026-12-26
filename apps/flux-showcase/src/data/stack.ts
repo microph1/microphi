@@ -30,7 +30,7 @@ export const LAYERS: Layer[] = [
     packages: [
       {
         name: '@microphi/flux',
-        tagline: 'Web components with Angular\'s ergonomics',
+        tagline: 'Web components built around RxJS',
         body: 'Decorated custom elements, compiled templates with dependency tracking, a router, prerendering and hydration. This site.',
         home: '/docs',
         code: `@Component({

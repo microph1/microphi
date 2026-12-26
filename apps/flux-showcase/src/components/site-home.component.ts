@@ -405,11 +405,11 @@ bootstrap(Counter);`;
 
     <section class="band" id="why">
       <div class="kicker">Why flux</div>
-      <h2>The components you would write in Angular, as elements the browser owns</h2>
+      <h2>Streams in, elements out</h2>
       <p class="intro">
-        flux keeps the parts of Angular that make large apps pleasant (decorators, dependency injection, RxJS, typed
-        templates) and drops the parts that make them heavy: no modules, no zone, no virtual DOM, no runtime between
-        your component and the page.
+        Your state lives in Observables: a store, a socket, a timer, a form. flux renders them as they are, as native
+        elements the browser owns, and keeps the subscriptions for you. No async pipe, no zone, no virtual DOM, no
+        runtime between your streams and the page.
       </p>
       <ul class="pillars">
         <li fx-for="pillar of pillars; track pillar.title">
@@ -601,18 +601,18 @@ export class SiteHome implements OnDestroy {
 
   readonly pillars: Pillar[] = [
     {
-      figure: '&lt;<em>el</em>&gt;',
-      title: 'Native custom elements',
-      body: 'Every component is a real element with its own shadow DOM, usable from plain HTML, React or Vue. Nothing to wrap, nothing to adapt.',
-      href: '#elements',
-      link: 'See it on this page',
-    },
-    {
       figure: 'x<em>$</em>',
       title: 'RxJS, built in',
       body: 'Put an Observable in a property and the template shows its latest value. Subscriptions follow the element: no async pipe, no cleanup.',
       href: '#streams',
       link: 'How streams render',
+    },
+    {
+      figure: '&lt;<em>el</em>&gt;',
+      title: 'Native custom elements',
+      body: 'Every component is a real element with its own shadow DOM, usable from plain HTML, React or Vue. Nothing to wrap, nothing to adapt.',
+      href: '#elements',
+      link: 'See it on this page',
     },
     {
       figure: `${kilobytes(footprintOf('flux').js.gzip)}<em>KB</em>`,

@@ -9,8 +9,8 @@ interface Feature {
 
 const FEATURES: Feature[] = [
   {
-    title: 'Decorators you already know',
-    body: '@Component, @Input, @Output, @ViewChild, @HostListener, dependency injection: the ergonomics of Angular, with no NgModules and no zone.',
+    title: 'Decorators, not boilerplate',
+    body: '@Component, @Input, @Output, @ViewChild, @HostListener, dependency injection: the familiar shapes, with no NgModules and no zone.',
     code: `@Component({
   selector: 'task-item',
   template: html\`<p (click)="toggled.emit()">{{ task.title }}</p>\`,

@@ -30,7 +30,7 @@ test('the hero quotes the measured sizes', async ({ page }) => {
   await expect(lede).toContainText(`${kb(size('flux', 'gzip'))} KB gzipped`);
   await expect(lede).toContainText(`${kb(size('Angular', 'gzip'))} KB for Angular`);
   await expect(page.locator('site-hero h1')).toContainText(`${(size('Angular', 'gzip') / size('flux', 'gzip')).toFixed(1)}× lighter`);
-  await expect(page.locator('site-hero .badges li.primary')).toHaveText('Native custom elements');
+  await expect(page.locator('site-hero .badges li.primary')).toHaveText('RxJS built in');
 });
 
 test('the chart lists every framework sorted by gzip, flux highlighted and marked native', async ({ page }) => {

@@ -360,19 +360,20 @@ function skyline(): string {
     <div class="content">
       <div class="eyebrow">@microphi/flux · web components</div>
       <div class="sign" aria-hidden="true"><span class="tube">FL</span><span class="tube weak">U</span><span class="tube">X</span></div>
-      <h1>Angular's ergonomics. <em>{{ ratio }}× lighter.</em></h1>
+      <h1>Built around RxJS. <em>{{ ratio }}× lighter.</em></h1>
       <ul class="badges" aria-label="Highlights">
-        <li class="primary">Native custom elements</li>
+        <li class="primary">RxJS built in</li>
+        <li>Native custom elements</li>
         <li>Shadow DOM</li>
-        <li>RxJS built in</li>
         <li>No virtual DOM</li>
         <li>Typed templates</li>
         <li>CSP-safe</li>
         <li>No dependencies</li>
       </ul>
       <p class="lede">
-        Every component is a <b>native custom element</b>: a real <code>&lt;your-tag&gt;</code> the browser knows, with its own shadow DOM,
-        usable from plain HTML, React or Vue. Decorators, dependency injection and RxJS included,
+        Put an <b>Observable</b> in a component and the template shows its latest value: subscribed while the element
+        is on the page, gone when it leaves. Every component is a <b>native custom element</b>, usable from plain HTML,
+        React or Vue, with dependency injection and a store built on the same streams,
         and a whole app ships in <b>{{ fluxSize }} KB</b> gzipped, against <b>{{ angularSize }} KB</b> for Angular and <b>{{ reactSize }} KB</b> for React.
       </p>
       <div class="actions">

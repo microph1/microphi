@@ -1,7 +1,7 @@
 /* eslint-disable */
 import 'reflect-metadata';
 import { Observable, of, Subject } from 'rxjs';
-import { Falsey } from 'utility-types';
+import { Falsey } from '../utilities/types';
 
 describe.skip('experiments with new ways of thinking a state manager', () => {
 

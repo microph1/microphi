@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { DI, DIOptions } from '@microphi/di';
-import { Class } from 'utility-types';
+import { Class } from './utilities/class';
 import { getComponentMetadata } from './component.decorator';
 import { AsyncSubject } from 'rxjs';
 

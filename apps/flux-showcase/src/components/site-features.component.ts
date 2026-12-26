@@ -84,7 +84,7 @@ const service = TestBed.inject(TaskService);`,
   style: codeStyles + css`
     :host {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
       gap: 18px;
     }
 

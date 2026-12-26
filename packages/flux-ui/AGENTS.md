@@ -4,11 +4,12 @@ UI components for `@microphi/flux`. Full docs: [README.md](README.md); error cod
 
 ## Rules
 
-- Elements use the `fx-` prefix: `<fx-command-palette>`, `<fx-dialog-host>`, `<fx-shortcuts-help>`, `<fx-switch>`, `<fx-pager>`, `<fx-shelf>`. List each one you use in `@App({ declarations })`; never define your own element with these names.
+- Elements use the `fx-` prefix: `<fx-command-palette>`, `<fx-dialog-host>`, `<fx-sheet>`, `<fx-shortcuts-help>`, `<fx-switch>`, `<fx-pager>`, `<fx-shelf>`. List each one you use in `@App({ declarations })`; never define your own element with these names.
 - Dialogs: one `<fx-dialog-host>` in the app shell, then `await confirm(title, message, { danger })` / `await prompt(title, { value })` anywhere. Never build a modal of your own for a yes/no or a single field, and never use `window.confirm`/`window.prompt`.
 - Menus: a `popover="manual"` element styled with `menuStyles`, shown with `showBeside(menu, trigger)`; it closes itself (press outside, Escape, scroll). Don't position menus with `position: absolute` inside rows.
 - Shortcuts: `registerShortcuts([...])` in `fxOnInit`, and call the function it returns in `fxOnDestroy` (it is not a Subscription, so `takeUntilDestroyed` does not apply). Guard keys that must not fire while a menu or dialog is up with `when: () => !popoverOpen()`. Never add your own `keydown` listener on `document` for app shortcuts.
 - Command palette: one `<fx-command-palette groups="...">` in the shell; add commands with `registerCommands([...])` (or a function, read on each open) and async lookups with `registerCommandSource({ search, limit })`, both in `fxOnInit`, calling what they return in `fxOnDestroy`. Never bind your own `mod+k`; open it with `openPalette()`.
+- Content to read alongside the page (details, help, an "about" panel) goes in a non-modal `<fx-sheet [open]="x" (closed)="x = false">`, not a modal dialog; dialogs are for decisions.
 - `<fx-switch>` does not flip itself: handle `(toggle)` and set `[checked]`.
 - Drag reordering: rows carry `data-list` and `[attr.data-index]="index"`, the handle calls `dragReorder($event, { list, index })` on `(pointerdown)`, and the result goes through `applyMove(lists, move)` (new arrays: assign them). Empty lists need a `data-placeholder` row with `data-index="0"`.
 - Theme only through the `--fx-*` custom properties on `:root` (listed in the README); don't override the components' inner classes from outside (shadow DOM blocks it anyway). Reuse `tokens` in your own component styles to match.

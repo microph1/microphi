@@ -1,4 +1,4 @@
-/** the microphi packages beside flux, by where they run: the stack page and the home page's summary */
+/** the microphi packages, by where they run: the ecosystem page and the home page's summary */
 export interface Package {
   name: string;
   /** what it is, one line */
@@ -25,12 +25,14 @@ export const LAYERS: Layer[] = [
     kicker: 'In the browser',
     title: 'Views and styles',
     intro: 'Native custom elements for the UI, and a flex-first, fluid stylesheet to lay them out.',
+    // a package for the browser (a UI component library, say) is one more entry here,
+    // plus its page in PACKAGE_DOCS (src/data/docs.ts) and scripts/pages.mjs
     packages: [
       {
         name: '@microphi/flux',
         tagline: 'Web components with Angular\'s ergonomics',
         body: 'Decorated custom elements, compiled templates with dependency tracking, a router, prerendering and hydration. This site.',
-        home: '/',
+        home: '/docs',
         code: `@Component({
   selector: 'user-card',
   template: html\`<h3>{{ user.name }}</h3>\`,

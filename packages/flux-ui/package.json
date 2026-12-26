@@ -5,13 +5,15 @@
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
   "module": "lib/index.js",
+  "fluxComponents": "flux-components.json",
   "directories": {
     "lib": "lib"
   },
   "files": [
     "lib",
     "AGENTS.md",
-    "ERRORS.md"
+    "ERRORS.md",
+    "flux-components.json"
   ],
   "repository": {
     "type": "git",
@@ -29,20 +31,18 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -b tsconfig.build.json",
+    "build": "tsc -b tsconfig.build.json && node ../flux-language-service/lib/bin/flux-check.js -p tsconfig.build.json --manifest flux-components.json",
     "build:ci": "npm run build",
     "test:ci": "jest --coverage --ci",
     "prepack": "npm run build",
     "lint": "eslint ./src",
     "check:templates": "flux-check -p tsconfig.json"
   },
-  "dependencies": {
-    "tslib": "^2.6.2"
-  },
   "devDependencies": {
     "@microphi/flux": "^3.6.3",
     "jest-environment-jsdom": "^29.6.4",
-    "typescript": "^5.4.2"
+    "typescript": "^5.4.2",
+    "@microphi/flux-language-service": "^1.1.0"
   },
   "peerDependencies": {
     "@microphi/flux": "^3.6.1",

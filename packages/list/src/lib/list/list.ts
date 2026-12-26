@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { ListError } from '../errors';
-import { $Keys, FunctionKeys } from 'utility-types';
+import { $Keys, FunctionKeys } from './types';
 
 
 export interface Operation<T extends object> {

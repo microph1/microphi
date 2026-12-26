@@ -2,6 +2,8 @@
 
 > Namespaced `console.log` wrapper, filtered by the `DEBUG` env var
 
+**No runtime dependencies** (no peers).
+
 ## Install
 
 ```sh

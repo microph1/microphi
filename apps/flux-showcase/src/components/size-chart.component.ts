@@ -26,11 +26,13 @@ const CUSTOM_ELEMENTS: Record<string, { how: string; native?: boolean }> = {
   flux: { how: 'native', native: true },
   Vue: { how: 'opt-in: defineCustomElement' },
   React: { how: 'third-party wrapper' },
+  'Angular zoneless': { how: 'add-on: @angular/elements' },
   Angular: { how: 'add-on: @angular/elements' },
 };
 
 /**
- * The measured JavaScript of the same app in nine frameworks. `rows` is a
+ * The measured JavaScript of the same app in nine frameworks (Angular with
+ * and without zone.js). `rows` is a
  * getter over `metric`: dependency tracking re-sorts the chart when the
  * metric is assigned.
  */
@@ -240,7 +242,7 @@ const CUSTOM_ELEMENTS: Record<string, { how: string; native?: boolean }> = {
       </p>
       <p>
         Method: {{ app }}, one per framework, built with each framework's default Vite setup (the Angular CLI for Angular), measured {{ measuredAt }}.
-        {{ compression }}. Angular's figure includes zone.js, as its sample enables it.
+        {{ compression }}. Angular is measured twice: with zone.js, as its sample ships, and zoneless, as <code>ng new</code> generates today; the verdicts compare with zone.js.
       </p>
     </div>
   `,

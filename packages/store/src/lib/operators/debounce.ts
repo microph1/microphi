@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Class } from 'utility-types';
+import { Class } from '../utilities/types';
 import { scanInstance } from '../utilities/scan-instance';
 import { Store } from '../store/store';
 import { Fn, Key } from '../store/types';

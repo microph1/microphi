@@ -4,10 +4,11 @@ import { CommandPalette } from './lib/command-palette/command-palette.component'
 import { DialogHost } from './lib/dialog/dialog-host.component';
 import { Pager } from './lib/pager/pager.component';
 import { Shelf } from './lib/shelf/shelf.component';
+import { Sheet } from './lib/sheet/sheet.component';
 import { ShortcutsHelp } from './lib/shortcuts/shortcuts-help.component';
 import { Switch } from './lib/switch/switch.component';
 
-@App({ declarations: [CommandPalette, DialogHost, Pager, Shelf, ShortcutsHelp, Switch] })
+@App({ declarations: [CommandPalette, DialogHost, Pager, Sheet, Shelf, ShortcutsHelp, Switch] })
 class TestApp {}
 
 let started = false;

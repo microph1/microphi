@@ -60,9 +60,6 @@
     "test:ci": "vitest run --coverage",
     "lint": "eslint ./src"
   },
-  "dependencies": {
-    "tslib": "^2.5.0"
-  },
   "peerDependencies": {
     "@microphi/di": "^2.13.0",
     "reflect-metadata": "^0.2.2"

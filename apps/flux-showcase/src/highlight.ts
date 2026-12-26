@@ -56,17 +56,17 @@ export const codeStyles = `
     margin: 0;
     padding: 18px 20px;
     overflow-x: auto;
-    font: 13px/1.65 var(--mono);
-    color: var(--ink-200);
-    background: rgba(7, 2, 15, 0.78);
+    font: 13.5px/1.7 var(--mono);
+    color: var(--ink-100);
+    background: rgba(7, 2, 15, 0.86);
     border: 1px solid var(--line);
-    border-left: 2px solid var(--magenta);
     border-radius: var(--radius);
+    box-shadow: inset 2px 0 0 var(--magenta-dim);
     tab-size: 2;
     font-variant-ligatures: none;
   }
 
-  .t-comment { color: #6f5f99; font-style: italic; }
+  .t-comment { color: var(--code-comment); font-style: italic; }
   .t-string { color: var(--amber); }
   .t-decorator { color: var(--magenta-hot); }
   .t-keyword { color: var(--cyan); }

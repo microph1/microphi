@@ -2,6 +2,8 @@
 
 > Handcrafted DI container: `@Injectable`, `@Inject`, `@DI`, aspects (`@Before`, `@After`, `@Cache`) and a `TestBed`
 
+**No runtime dependencies** (peers: `reflect-metadata`).
+
 ## Install
 
 ```sh

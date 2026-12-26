@@ -1,5 +1,7 @@
 # @microphi/sql
 
+**No runtime dependencies** (peers: `@microphi/di`, `reflect-metadata`; a SQLite driver such as `node:sqlite`, libSQL or D1 is passed in).
+
 Decorator-driven SQLite storage. Declare tables with `@Entity`, `@PrimaryKey`,
 `@Column` and `@JsonColumn`, group them with `@SqlStorage`, and run the same
 async storage over Node's built-in `node:sqlite`, libSQL/Turso or Cloudflare D1.

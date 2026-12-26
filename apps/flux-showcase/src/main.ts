@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { App, bootstrap, provideRouter } from '@microphi/flux';
+import { App, bootstrap, provideRouter, type ActivatedRoute, type Route } from '@microphi/flux';
 import { enableDevtools } from '@microphi/flux/lib/devtools';
 import { enableHydration } from '@microphi/flux/hydrate';
 import './styles.css';
@@ -15,6 +15,7 @@ import { SiteFeatures } from './components/site-features.component';
 import { SiteStreams, StreamProbe } from './components/site-streams.component';
 import { SiteNotFound } from './components/site-not-found.component';
 import { SizeChart } from './components/size-chart.component';
+import { BenchPanel } from './components/bench-panel.component';
 import { FocusTimer } from './components/focus-timer.component';
 import { TaskComposer } from './components/task-composer.component';
 import { TaskItem } from './components/task-item.component';
@@ -31,21 +32,35 @@ const playgroundPage = () => import('./playground/site-playground.component').th
 // the agents page, with its errors.json readout
 const agentsPage = () => import('./components/site-agents.component').then((m) => m.SiteAgents);
 // the rest of microphi, package by package
-const stackPage = () => import('./components/site-stack.component').then((m) => m.SiteStack);
-// a package of the stack, or a guide, by name: one component, the pages are data
+const ecosystemPage = () => import('./components/site-ecosystem.component').then((m) => m.SiteEcosystem);
+// a doc or a package of the ecosystem, by name: one component, the pages are data
 const docPage = () => import('./components/site-doc.component').then((m) => m.SiteDoc);
 
+/**
+ * A page that moved: the guard sends the old address to the new one, `#section`
+ * included. The prerender also writes a page at the old path that points there
+ * (MOVED in scripts/pages.mjs), for visitors from outside the app.
+ */
+const moved = (to: (route: ActivatedRoute) => string): Route['canActivate'] => [
+  (route) => `${to(route)}${route.fragment ? `#${route.fragment}` : ''}`,
+];
+
 @App({
-  declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteStreams, StreamProbe, SiteFeatures, SizeChart, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
+  declarations: [FluxSite, SiteHome, SiteNotFound, SiteHero, SiteElements, SiteStreams, StreamProbe, SiteFeatures, SizeChart, BenchPanel, FluxTasks, TaskComposer, TaskItem, FocusTimer, DependencyDemo],
   providers: [provideRouter([
     { path: '', component: SiteHome },
+    { path: 'docs', loadComponent: docPage },
+    { path: 'docs/:doc', loadComponent: docPage },
     { path: 'router', loadComponent: routerPage },
     { path: 'router/:name', loadComponent: routerPage },
+    { path: 'ecosystem', loadComponent: ecosystemPage },
+    { path: 'ecosystem/:doc', loadComponent: docPage },
     { path: 'playground', loadComponent: playgroundPage },
     { path: 'agents', loadComponent: agentsPage },
-    { path: 'stack', loadComponent: stackPage },
-    { path: 'stack/:doc', loadComponent: docPage },
-    { path: 'guides/:doc', loadComponent: docPage },
+    // moved: the stack is the ecosystem, the guides are docs
+    { path: 'stack', component: SiteNotFound, canActivate: moved(() => '/ecosystem') },
+    { path: 'stack/:doc', component: SiteNotFound, canActivate: moved((route) => `/ecosystem/${route.params['doc']}`) },
+    { path: 'guides/:doc', component: SiteNotFound, canActivate: moved((route) => `/docs/${route.params['doc']}`) },
     { path: '**', component: SiteNotFound },
   ])],
 })

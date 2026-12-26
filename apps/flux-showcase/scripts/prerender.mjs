@@ -4,7 +4,8 @@
  * the server build (dist-server/entry-server.js) and writes it as
  * Declarative Shadow DOM, with its own head, to dist/<page>/index.html, so
  * pages paint and index before any script runs. The client then adopts the
- * markup (see FluxElement.mount). Also writes sitemap.xml and robots.txt.
+ * markup (see FluxElement.mount). Also writes sitemap.xml, robots.txt and a
+ * page at the old address of each page that moved (MOVED).
  *
  *   npm run build:ssg
  *
@@ -15,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES, SITE_ORIGIN, head } from './pages.mjs';
+import { MOVED, PAGES, SITE_ORIGIN, head, movedPage } from './pages.mjs';
 
 const fromHere = (path) => fileURLToPath(new URL(path, import.meta.url));
 const dist = fromHere('../dist/');
@@ -43,6 +44,14 @@ function prerenderAll() {
   const urls = PAGES.filter((page) => !page.noindex).map((page) => `  <url><loc>${SITE_ORIGIN}${page.path}</loc></url>`);
   writeFileSync(`${dist}sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   writeFileSync(`${dist}robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
+
+  // the old addresses of pages that moved
+  for (const page of MOVED) {
+    const out = `${dist}${page.from.slice(1)}/index.html`;
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, movedPage(page));
+    console.log(`moved ${page.from} → ${page.to}`);
+  }
 }
 
 async function prerenderPage(page) {

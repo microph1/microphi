@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { scanInstance } from '../utilities/scan-instance';
-import { Class } from 'utility-types';
+import { Class } from '../utilities/types';
 
 export const ReduceSymbol = Symbol('@Reduce');
 

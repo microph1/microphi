@@ -9,6 +9,7 @@ export { DialogHost } from './lib/dialog/dialog-host.component';
 export { showBeside, popoverOpen } from './lib/popover/popover';
 export { menuStyles } from './lib/popover/menu.styles';
 export { sheetStyles, mountOnce } from './lib/sheet/sheet';
+export { Sheet } from './lib/sheet/sheet.component';
 
 export { registerShortcuts, keyParts, pressShortcut, shortcuts$, helpOpen$ } from './lib/shortcuts/shortcuts';
 export type { Shortcut } from './lib/shortcuts/shortcuts';

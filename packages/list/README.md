@@ -2,6 +2,8 @@
 
 > List with array ordering and direct lookup by id (Map + id array)
 
+**No runtime dependencies** (peers: `rxjs`).
+
 Internally a `Map` of entities plus an array of ids: iteration follows the array's order, lookups by id go straight to the map.
 
 ## Install

@@ -78,6 +78,6 @@ test('route() and highlight() describe where the agent is', async ({ page }) => 
   expect(highlighted!.rect.width).toBeGreaterThan(0);
   await expect(page.locator('#flux-devtools-highlight')).toHaveText(`<focus-timer> ${highlighted!.id}`);
 
-  await page.locator('flux-site nav a', { hasText: 'Router' }).click();
-  await expect.poll(() => flux(page, (f) => f.route()?.component?.selector)).toBe('site-router');
+  await page.locator('flux-site nav.top a', { hasText: 'Docs' }).click();
+  await expect.poll(() => flux(page, (f) => f.route()?.component?.selector)).toBe('site-doc');
 });

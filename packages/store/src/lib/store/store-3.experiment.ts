@@ -1,4 +1,4 @@
-import { $Keys } from 'utility-types';
+import { $Keys } from '../utilities/types';
 import { BehaviorSubject, Observable, Subject, switchMap, tap } from 'rxjs';
 import { filter, map, withLatestFrom } from 'rxjs/operators';
 import { getDebugger } from '@microphi/debug';

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { Brand } from 'utility-types';
+import { Brand } from '../utilities/types';
 
 // type StateManager<T, Act> = {}
 

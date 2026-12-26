@@ -1,9 +1,9 @@
 {
   "measuredAt": "2026-12-22",
-  "method": "7 runs per framework and scenario, interleaved, each in a fresh headless Chromium context. counter and rows: 100 warm-up clicks, then 500 real mouse clicks 25 ms apart; ticks: one warm-up round, then one click starting 1000 timer updates. Main-thread CPU from CDP Performance.getMetrics (thread ticks) from before the first click to the second frame after the last update, divided by the number of updates; then 3 s idle. Medians, min and max across runs",
+  "method": "5 runs per framework and scenario, interleaved, each in a fresh headless Chromium context. counter and rows: 100 warm-up clicks, then 500 real mouse clicks 25 ms apart; ticks: one warm-up round, then one click starting 1000 timer updates. Main-thread CPU from CDP Performance.getMetrics (thread ticks) from before the first click to the second frame after the last update, divided by the number of updates; then 3 s idle. Medians, min and max across runs",
   "script": "apps/flux-showcase/scripts/measure-updates.mjs",
   "clicks": 500,
-  "runs": 7,
+  "runs": 5,
   "browser": "Chromium 159.0.8154.6 (Playwright, headless)",
   "machine": {
     "cpu": "Intel(R) Core(TM) i7-14700",
@@ -12,14 +12,14 @@
     "os": "Linux 7.3.6-arch1-2",
     "node": "v26.11.1",
     "loadAverage": [
-      3.98,
-      3.93,
-      3.69
+      10.26,
+      11.43,
+      10.32
     ],
     "loadAverageAfter": [
-      9.73,
-      8.91,
-      6.41
+      2.81,
+      3.15,
+      4.32
     ]
   },
   "scenarios": {
@@ -31,62 +31,50 @@
           "version": "8.4.2",
           "note": "no framework, the baseline",
           "taskMicrosPerUpdate": {
-            "median": 959.4,
-            "min": 946.3,
-            "max": 1037.5
+            "median": 989.1,
+            "min": 956.5,
+            "max": 1035.1
           },
           "wallMsPerUpdate": {
-            "median": 26.601,
-            "min": 26.563,
-            "max": 26.821
+            "median": 26.686,
+            "min": 26.61,
+            "max": 26.786
           },
           "idleTaskMsPer3s": {
-            "median": 0.34,
+            "median": 0.26,
             "min": 0.22,
-            "max": 0.4
+            "max": 0.35
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 518.748,
-              "wallMs": 13410.363,
-              "idleTaskMs": 0.269
+              "taskMs": 517.547,
+              "wallMs": 13392.857,
+              "idleTaskMs": 0.355
             },
             {
               "updates": 500,
-              "taskMs": 479.124,
-              "wallMs": 13354.434,
-              "idleTaskMs": 0.353
+              "taskMs": 517.069,
+              "wallMs": 13378.189,
+              "idleTaskMs": 0.299
             },
             {
               "updates": 500,
-              "taskMs": 474.872,
-              "wallMs": 13300.61,
-              "idleTaskMs": 0.336
+              "taskMs": 491.193,
+              "wallMs": 13342.838,
+              "idleTaskMs": 0.24
             },
             {
               "updates": 500,
-              "taskMs": 473.168,
-              "wallMs": 13286.277,
-              "idleTaskMs": 0.239
+              "taskMs": 478.248,
+              "wallMs": 13325.17,
+              "idleTaskMs": 0.221
             },
             {
               "updates": 500,
-              "taskMs": 481.852,
-              "wallMs": 13310.155,
-              "idleTaskMs": 0.222
-            },
-            {
-              "updates": 500,
-              "taskMs": 498.815,
-              "wallMs": 13300.46,
-              "idleTaskMs": 0.402
-            },
-            {
-              "updates": 500,
-              "taskMs": 479.679,
-              "wallMs": 13281.27,
-              "idleTaskMs": 0.354
+              "taskMs": 494.533,
+              "wallMs": 13305.071,
+              "idleTaskMs": 0.255
             }
           ]
         },
@@ -94,62 +82,50 @@
           "name": "Solid",
           "version": "2.0.5",
           "taskMicrosPerUpdate": {
-            "median": 1071.3,
-            "min": 1041.5,
-            "max": 1122.5
+            "median": 1097.6,
+            "min": 1046.7,
+            "max": 1150.1
           },
           "wallMsPerUpdate": {
-            "median": 26.717,
-            "min": 26.674,
-            "max": 26.853
+            "median": 26.726,
+            "min": 26.702,
+            "max": 26.871
           },
           "idleTaskMsPer3s": {
-            "median": 0.3,
-            "min": 0.24,
-            "max": 0.35
+            "median": 0.33,
+            "min": 0.26,
+            "max": 0.39
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 536.896,
-              "wallMs": 13411.58,
-              "idleTaskMs": 0.349
+              "taskMs": 561.085,
+              "wallMs": 13435.405,
+              "idleTaskMs": 0.26
             },
             {
               "updates": 500,
-              "taskMs": 550.412,
-              "wallMs": 13426.259,
-              "idleTaskMs": 0.337
+              "taskMs": 575.072,
+              "wallMs": 13409.421,
+              "idleTaskMs": 0.327
             },
             {
               "updates": 500,
-              "taskMs": 520.726,
-              "wallMs": 13358.298,
-              "idleTaskMs": 0.298
+              "taskMs": 523.342,
+              "wallMs": 13362.999,
+              "idleTaskMs": 0.357
             },
             {
               "updates": 500,
-              "taskMs": 524.311,
-              "wallMs": 13337.179,
-              "idleTaskMs": 0.265
+              "taskMs": 548.781,
+              "wallMs": 13351.204,
+              "idleTaskMs": 0.293
             },
             {
               "updates": 500,
-              "taskMs": 525.66,
-              "wallMs": 13358.265,
-              "idleTaskMs": 0.236
-            },
-            {
-              "updates": 500,
-              "taskMs": 561.249,
-              "wallMs": 13403.691,
-              "idleTaskMs": 0.303
-            },
-            {
-              "updates": 500,
-              "taskMs": 535.64,
-              "wallMs": 13351.9,
-              "idleTaskMs": 0.288
+              "taskMs": 532.786,
+              "wallMs": 13351.054,
+              "idleTaskMs": 0.394
             }
           ]
         },
@@ -157,62 +133,50 @@
           "name": "Preact",
           "version": "11.3.0",
           "taskMicrosPerUpdate": {
-            "median": 1098.3,
-            "min": 1004.5,
-            "max": 1153.9
+            "median": 1069.1,
+            "min": 1040.7,
+            "max": 1139.1
           },
           "wallMsPerUpdate": {
-            "median": 26.797,
-            "min": 26.669,
-            "max": 26.915
+            "median": 26.722,
+            "min": 26.642,
+            "max": 26.771
           },
           "idleTaskMsPer3s": {
-            "median": 0.31,
-            "min": 0.25,
-            "max": 0.43
+            "median": 0.33,
+            "min": 0.26,
+            "max": 0.42
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 549.131,
-              "wallMs": 13407.485,
-              "idleTaskMs": 0.301
-            },
-            {
-              "updates": 500,
-              "taskMs": 576.943,
-              "wallMs": 13457.412,
-              "idleTaskMs": 0.29
-            },
-            {
-              "updates": 500,
-              "taskMs": 502.265,
-              "wallMs": 13341.687,
+              "taskMs": 534.526,
+              "wallMs": 13360.795,
               "idleTaskMs": 0.332
             },
             {
               "updates": 500,
-              "taskMs": 558.487,
-              "wallMs": 13398.651,
-              "idleTaskMs": 0.428
+              "taskMs": 530.808,
+              "wallMs": 13373.958,
+              "idleTaskMs": 0.423
             },
             {
               "updates": 500,
-              "taskMs": 505.125,
-              "wallMs": 13334.431,
-              "idleTaskMs": 0.342
+              "taskMs": 535.545,
+              "wallMs": 13335.392,
+              "idleTaskMs": 0.388
             },
             {
               "updates": 500,
-              "taskMs": 573.867,
-              "wallMs": 13422.371,
-              "idleTaskMs": 0.307
+              "taskMs": 520.361,
+              "wallMs": 13320.979,
+              "idleTaskMs": 0.259
             },
             {
               "updates": 500,
-              "taskMs": 507.577,
-              "wallMs": 13344.333,
-              "idleTaskMs": 0.251
+              "taskMs": 569.55,
+              "wallMs": 13385.512,
+              "idleTaskMs": 0.286
             }
           ]
         },
@@ -220,62 +184,50 @@
           "name": "Lit",
           "version": "3.3.3",
           "taskMicrosPerUpdate": {
-            "median": 994.9,
-            "min": 973,
-            "max": 1255
+            "median": 1032.2,
+            "min": 964.3,
+            "max": 1053.1
           },
           "wallMsPerUpdate": {
-            "median": 26.684,
-            "min": 26.594,
-            "max": 27.005
+            "median": 26.696,
+            "min": 26.655,
+            "max": 26.742
           },
           "idleTaskMsPer3s": {
-            "median": 0.28,
-            "min": 0.24,
-            "max": 0.42
+            "median": 0.27,
+            "min": 0.23,
+            "max": 0.31
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 540.952,
-              "wallMs": 13387.549,
-              "idleTaskMs": 0.419
+              "taskMs": 526.551,
+              "wallMs": 13371.13,
+              "idleTaskMs": 0.268
             },
             {
               "updates": 500,
-              "taskMs": 496.749,
-              "wallMs": 13344.073,
+              "taskMs": 516.119,
+              "wallMs": 13365.534,
               "idleTaskMs": 0.274
             },
             {
               "updates": 500,
-              "taskMs": 489.917,
-              "wallMs": 13341.973,
-              "idleTaskMs": 0.347
+              "taskMs": 482.141,
+              "wallMs": 13328.153,
+              "idleTaskMs": 0.232
             },
             {
               "updates": 500,
-              "taskMs": 499.983,
-              "wallMs": 13318.526,
-              "idleTaskMs": 0.278
+              "taskMs": 488.374,
+              "wallMs": 13327.445,
+              "idleTaskMs": 0.254
             },
             {
               "updates": 500,
-              "taskMs": 497.434,
-              "wallMs": 13296.943,
-              "idleTaskMs": 0.243
-            },
-            {
-              "updates": 500,
-              "taskMs": 627.491,
-              "wallMs": 13502.492,
-              "idleTaskMs": 0.354
-            },
-            {
-              "updates": 500,
-              "taskMs": 486.498,
-              "wallMs": 13310.281,
-              "idleTaskMs": 0.273
+              "taskMs": 520.41,
+              "wallMs": 13347.864,
+              "idleTaskMs": 0.314
             }
           ]
         },
@@ -283,126 +235,102 @@
           "name": "Svelte",
           "version": "5.60.2",
           "taskMicrosPerUpdate": {
-            "median": 1048.3,
-            "min": 1018.7,
-            "max": 1235.6
+            "median": 1083.1,
+            "min": 1059.8,
+            "max": 1146.6
           },
           "wallMsPerUpdate": {
-            "median": 26.709,
-            "min": 26.692,
-            "max": 26.944
+            "median": 26.749,
+            "min": 26.697,
+            "max": 26.822
           },
           "idleTaskMsPer3s": {
-            "median": 0.29,
-            "min": 0.24,
-            "max": 0.5
+            "median": 0.32,
+            "min": 0.27,
+            "max": 0.39
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 576.675,
-              "wallMs": 13436.769,
-              "idleTaskMs": 0.356
+              "taskMs": 543.25,
+              "wallMs": 13374.533,
+              "idleTaskMs": 0.323
             },
             {
               "updates": 500,
-              "taskMs": 512.479,
-              "wallMs": 13347.447,
-              "idleTaskMs": 0.275
+              "taskMs": 573.279,
+              "wallMs": 13410.764,
+              "idleTaskMs": 0.357
             },
             {
               "updates": 500,
-              "taskMs": 537.063,
-              "wallMs": 13348.03,
-              "idleTaskMs": 0.294
+              "taskMs": 529.88,
+              "wallMs": 13348.326,
+              "idleTaskMs": 0.266
             },
             {
               "updates": 500,
-              "taskMs": 524.16,
-              "wallMs": 13357.606,
-              "idleTaskMs": 0.307
+              "taskMs": 539.949,
+              "wallMs": 13371.876,
+              "idleTaskMs": 0.386
             },
             {
               "updates": 500,
-              "taskMs": 513.223,
-              "wallMs": 13354.581,
-              "idleTaskMs": 0.24
-            },
-            {
-              "updates": 500,
-              "taskMs": 617.821,
-              "wallMs": 13472.114,
-              "idleTaskMs": 0.495
-            },
-            {
-              "updates": 500,
-              "taskMs": 509.373,
-              "wallMs": 13346.129,
-              "idleTaskMs": 0.237
+              "taskMs": 541.54,
+              "wallMs": 13374.602,
+              "idleTaskMs": 0.291
             }
           ]
         },
         {
           "name": "flux",
-          "version": "3.6.1",
+          "version": "3.6.3",
           "note": "includes @microphi/di, rxjs and reflect-metadata",
           "taskMicrosPerUpdate": {
-            "median": 1053.2,
-            "min": 968.9,
-            "max": 1148.9
+            "median": 1035.3,
+            "min": 998.7,
+            "max": 1067.4
           },
           "wallMsPerUpdate": {
-            "median": 26.749,
-            "min": 26.609,
-            "max": 26.863
+            "median": 26.735,
+            "min": 26.65,
+            "max": 26.804
           },
           "idleTaskMsPer3s": {
-            "median": 0.29,
-            "min": 0.24,
-            "max": 0.43
+            "median": 0.36,
+            "min": 0.29,
+            "max": 0.46
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 574.433,
-              "wallMs": 13431.636,
-              "idleTaskMs": 0.434
+              "taskMs": 517.633,
+              "wallMs": 13401.864,
+              "idleTaskMs": 0.351
             },
             {
               "updates": 500,
-              "taskMs": 528.099,
-              "wallMs": 13395.249,
-              "idleTaskMs": 0.276
-            },
-            {
-              "updates": 500,
-              "taskMs": 513.458,
-              "wallMs": 13374.624,
-              "idleTaskMs": 0.24
-            },
-            {
-              "updates": 500,
-              "taskMs": 526.589,
-              "wallMs": 13348.829,
-              "idleTaskMs": 0.365
-            },
-            {
-              "updates": 500,
-              "taskMs": 508.32,
-              "wallMs": 13304.61,
-              "idleTaskMs": 0.254
-            },
-            {
-              "updates": 500,
-              "taskMs": 556.378,
-              "wallMs": 13375.7,
-              "idleTaskMs": 0.353
-            },
-            {
-              "updates": 500,
-              "taskMs": 484.429,
-              "wallMs": 13310.52,
+              "taskMs": 533.701,
+              "wallMs": 13388.475,
               "idleTaskMs": 0.29
+            },
+            {
+              "updates": 500,
+              "taskMs": 499.351,
+              "wallMs": 13367.575,
+              "idleTaskMs": 0.458
+            },
+            {
+              "updates": 500,
+              "taskMs": 506.65,
+              "wallMs": 13325.19,
+              "idleTaskMs": 0.416
+            },
+            {
+              "updates": 500,
+              "taskMs": 527.275,
+              "wallMs": 13349.927,
+              "idleTaskMs": 0.36
             }
           ]
         },
@@ -410,62 +338,50 @@
           "name": "Vue",
           "version": "3.5.47",
           "taskMicrosPerUpdate": {
-            "median": 1058.8,
-            "min": 1024.1,
-            "max": 1167.4
+            "median": 1064.4,
+            "min": 1059.6,
+            "max": 1095.9
           },
           "wallMsPerUpdate": {
-            "median": 26.695,
-            "min": 26.649,
-            "max": 26.949
+            "median": 26.747,
+            "min": 26.699,
+            "max": 26.84
           },
           "idleTaskMsPer3s": {
-            "median": 0.27,
-            "min": 0.23,
-            "max": 0.39
+            "median": 0.36,
+            "min": 0.25,
+            "max": 0.4
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 583.716,
-              "wallMs": 13474.526,
-              "idleTaskMs": 0.272
-            },
-            {
-              "updates": 500,
-              "taskMs": 520.129,
-              "wallMs": 13379.491,
-              "idleTaskMs": 0.234
-            },
-            {
-              "updates": 500,
-              "taskMs": 529.377,
-              "wallMs": 13347.477,
-              "idleTaskMs": 0.393
-            },
-            {
-              "updates": 500,
-              "taskMs": 564.713,
-              "wallMs": 13408.716,
-              "idleTaskMs": 0.274
-            },
-            {
-              "updates": 500,
-              "taskMs": 521.553,
-              "wallMs": 13341.502,
-              "idleTaskMs": 0.272
-            },
-            {
-              "updates": 500,
-              "taskMs": 533.284,
-              "wallMs": 13343.1,
+              "taskMs": 532.181,
+              "wallMs": 13419.965,
               "idleTaskMs": 0.246
             },
             {
               "updates": 500,
-              "taskMs": 512.049,
-              "wallMs": 13324.639,
-              "idleTaskMs": 0.303
+              "taskMs": 547.926,
+              "wallMs": 13400.505,
+              "idleTaskMs": 0.356
+            },
+            {
+              "updates": 500,
+              "taskMs": 529.799,
+              "wallMs": 13373.388,
+              "idleTaskMs": 0.291
+            },
+            {
+              "updates": 500,
+              "taskMs": 530.382,
+              "wallMs": 13349.714,
+              "idleTaskMs": 0.383
+            },
+            {
+              "updates": 500,
+              "taskMs": 543.27,
+              "wallMs": 13370.225,
+              "idleTaskMs": 0.396
             }
           ]
         },
@@ -473,62 +389,50 @@
           "name": "React",
           "version": "19.3.1",
           "taskMicrosPerUpdate": {
-            "median": 1365.3,
-            "min": 1321.7,
-            "max": 1610.4
+            "median": 1391.3,
+            "min": 1363.8,
+            "max": 1397.3
           },
           "wallMsPerUpdate": {
-            "median": 26.9,
-            "min": 26.812,
-            "max": 27.156
+            "median": 26.928,
+            "min": 26.856,
+            "max": 26.98
           },
           "idleTaskMsPer3s": {
-            "median": 3.28,
-            "min": 2.59,
-            "max": 4.85
+            "median": 3.77,
+            "min": 2.93,
+            "max": 4.37
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 740.739,
-              "wallMs": 13509.553,
-              "idleTaskMs": 4.848
+              "taskMs": 698.668,
+              "wallMs": 13490.215,
+              "idleTaskMs": 4.375
             },
             {
               "updates": 500,
-              "taskMs": 676.608,
-              "wallMs": 13457.703,
-              "idleTaskMs": 3.28
+              "taskMs": 695.672,
+              "wallMs": 13479.556,
+              "idleTaskMs": 3.773
             },
             {
               "updates": 500,
-              "taskMs": 682.632,
-              "wallMs": 13422.1,
-              "idleTaskMs": 2.593
+              "taskMs": 681.879,
+              "wallMs": 13456.975,
+              "idleTaskMs": 3.13
             },
             {
               "updates": 500,
-              "taskMs": 708.4,
-              "wallMs": 13449.836,
-              "idleTaskMs": 3.861
+              "taskMs": 692.123,
+              "wallMs": 13428.124,
+              "idleTaskMs": 2.926
             },
             {
               "updates": 500,
-              "taskMs": 670.28,
-              "wallMs": 13422.565,
-              "idleTaskMs": 2.628
-            },
-            {
-              "updates": 500,
-              "taskMs": 805.223,
-              "wallMs": 13577.93,
-              "idleTaskMs": 4.332
-            },
-            {
-              "updates": 500,
-              "taskMs": 660.853,
-              "wallMs": 13405.822,
-              "idleTaskMs": 2.793
+              "taskMs": 697.734,
+              "wallMs": 13463.992,
+              "idleTaskMs": 4.025
             }
           ]
         },
@@ -537,62 +441,50 @@
           "version": "22.3.3",
           "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
           "taskMicrosPerUpdate": {
-            "median": 1173,
-            "min": 1110.1,
-            "max": 1261
+            "median": 1183.1,
+            "min": 1176.3,
+            "max": 1217.7
           },
           "wallMsPerUpdate": {
-            "median": 26.431,
-            "min": 26.415,
-            "max": 26.583
+            "median": 26.49,
+            "min": 26.424,
+            "max": 26.567
           },
           "idleTaskMsPer3s": {
-            "median": 0.31,
-            "min": 0.23,
-            "max": 0.37
+            "median": 0.28,
+            "min": 0.24,
+            "max": 0.41
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 630.517,
-              "wallMs": 13291.259,
-              "idleTaskMs": 0.36
+              "taskMs": 591.558,
+              "wallMs": 13276.975,
+              "idleTaskMs": 0.28
             },
             {
               "updates": 500,
-              "taskMs": 555.029,
-              "wallMs": 13240.752,
-              "idleTaskMs": 0.278
+              "taskMs": 593.09,
+              "wallMs": 13283.365,
+              "idleTaskMs": 0.255
             },
             {
               "updates": 500,
-              "taskMs": 586.524,
-              "wallMs": 13207.587,
-              "idleTaskMs": 0.351
+              "taskMs": 589.364,
+              "wallMs": 13212.233,
+              "idleTaskMs": 0.244
             },
             {
               "updates": 500,
-              "taskMs": 605.287,
-              "wallMs": 13213.853,
-              "idleTaskMs": 0.311
+              "taskMs": 588.144,
+              "wallMs": 13216.157,
+              "idleTaskMs": 0.408
             },
             {
               "updates": 500,
-              "taskMs": 590.419,
-              "wallMs": 13215.532,
-              "idleTaskMs": 0.238
-            },
-            {
-              "updates": 500,
-              "taskMs": 582.403,
-              "wallMs": 13215.416,
-              "idleTaskMs": 0.371
-            },
-            {
-              "updates": 500,
-              "taskMs": 556.285,
-              "wallMs": 13217.106,
-              "idleTaskMs": 0.23
+              "taskMs": 608.857,
+              "wallMs": 13244.871,
+              "idleTaskMs": 0.365
             }
           ]
         },
@@ -601,62 +493,50 @@
           "version": "22.3.3",
           "note": "the `ng new` app with zone.js, as the sample ships it",
           "taskMicrosPerUpdate": {
-            "median": 1215,
-            "min": 1160.7,
-            "max": 1313.3
+            "median": 1275.8,
+            "min": 1193.5,
+            "max": 1325.9
           },
           "wallMsPerUpdate": {
-            "median": 26.495,
-            "min": 26.46,
-            "max": 26.569
+            "median": 26.538,
+            "min": 26.486,
+            "max": 26.632
           },
           "idleTaskMsPer3s": {
-            "median": 0.3,
-            "min": 0.23,
-            "max": 0.38
+            "median": 0.31,
+            "min": 0.27,
+            "max": 0.45
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 656.642,
-              "wallMs": 13284.394,
-              "idleTaskMs": 0.302
+              "taskMs": 662.95,
+              "wallMs": 13297.486,
+              "idleTaskMs": 0.446
             },
             {
               "updates": 500,
-              "taskMs": 610.329,
-              "wallMs": 13267.93,
-              "idleTaskMs": 0.359
+              "taskMs": 637.896,
+              "wallMs": 13316.134,
+              "idleTaskMs": 0.424
             },
             {
               "updates": 500,
-              "taskMs": 607.509,
-              "wallMs": 13261.244,
-              "idleTaskMs": 0.353
+              "taskMs": 598.363,
+              "wallMs": 13249.485,
+              "idleTaskMs": 0.31
             },
             {
               "updates": 500,
-              "taskMs": 590.54,
-              "wallMs": 13230.067,
-              "idleTaskMs": 0.295
+              "taskMs": 596.771,
+              "wallMs": 13242.77,
+              "idleTaskMs": 0.27
             },
             {
               "updates": 500,
-              "taskMs": 616.704,
-              "wallMs": 13247.674,
-              "idleTaskMs": 0.271
-            },
-            {
-              "updates": 500,
-              "taskMs": 602.023,
-              "wallMs": 13229.828,
-              "idleTaskMs": 0.38
-            },
-            {
-              "updates": 500,
-              "taskMs": 580.362,
-              "wallMs": 13234.401,
-              "idleTaskMs": 0.234
+              "taskMs": 642.312,
+              "wallMs": 13268.803,
+              "idleTaskMs": 0.275
             }
           ]
         }
@@ -670,126 +550,102 @@
           "version": "8.4.2",
           "note": "no framework, the baseline",
           "taskMicrosPerUpdate": {
-            "median": 2189.5,
-            "min": 2148.5,
-            "max": 2224
+            "median": 2282.9,
+            "min": 2258.2,
+            "max": 2534.4
           },
           "wallMsPerUpdate": {
-            "median": 27.238,
-            "min": 27.202,
-            "max": 27.329
+            "median": 27.433,
+            "min": 27.375,
+            "max": 27.606
           },
           "idleTaskMsPer3s": {
-            "median": 0.23,
-            "min": 0.22,
-            "max": 0.24
+            "median": 0.26,
+            "min": 0.24,
+            "max": 0.34
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 1078.784,
-              "wallMs": 13600.797,
-              "idleTaskMs": 0.228
+              "taskMs": 1210.07,
+              "wallMs": 13747.438,
+              "idleTaskMs": 0.247
             },
             {
               "updates": 500,
-              "taskMs": 1086.073,
-              "wallMs": 13631.827,
-              "idleTaskMs": 0.241
+              "taskMs": 1141.453,
+              "wallMs": 13712.772,
+              "idleTaskMs": 0.239
             },
             {
               "updates": 500,
-              "taskMs": 1112.022,
-              "wallMs": 13664.518,
-              "idleTaskMs": 0.236
+              "taskMs": 1267.208,
+              "wallMs": 13802.84,
+              "idleTaskMs": 0.259
             },
             {
               "updates": 500,
-              "taskMs": 1094.744,
-              "wallMs": 13616.618,
-              "idleTaskMs": 0.223
+              "taskMs": 1129.104,
+              "wallMs": 13687.323,
+              "idleTaskMs": 0.262
             },
             {
               "updates": 500,
-              "taskMs": 1097.882,
-              "wallMs": 13642.876,
-              "idleTaskMs": 0.235
-            },
-            {
-              "updates": 500,
-              "taskMs": 1074.227,
-              "wallMs": 13615.857,
-              "idleTaskMs": 0.24
-            },
-            {
-              "updates": 500,
-              "taskMs": 1098.948,
-              "wallMs": 13618.916,
-              "idleTaskMs": 0.224
+              "taskMs": 1129.165,
+              "wallMs": 13716.331,
+              "idleTaskMs": 0.34
             }
           ]
         },
         {
           "name": "flux",
-          "version": "3.6.1",
+          "version": "3.6.3",
           "note": "includes @microphi/di, rxjs and reflect-metadata",
           "taskMicrosPerUpdate": {
-            "median": 2552.3,
-            "min": 2474.5,
-            "max": 2629.7
+            "median": 2553.7,
+            "min": 2407.9,
+            "max": 2624.6
           },
           "wallMsPerUpdate": {
-            "median": 27.802,
-            "min": 27.716,
-            "max": 27.853
+            "median": 27.681,
+            "min": 27.66,
+            "max": 27.88
           },
           "idleTaskMsPer3s": {
-            "median": 0.25,
-            "min": 0.21,
-            "max": 0.31
+            "median": 0.27,
+            "min": 0.22,
+            "max": 0.28
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 1301.026,
-              "wallMs": 13926.439,
-              "idleTaskMs": 0.207
+              "taskMs": 1203.939,
+              "wallMs": 13830.248,
+              "idleTaskMs": 0.267
             },
             {
               "updates": 500,
-              "taskMs": 1314.834,
-              "wallMs": 13926.278,
-              "idleTaskMs": 0.311
+              "taskMs": 1276.871,
+              "wallMs": 13899.847,
+              "idleTaskMs": 0.273
             },
             {
               "updates": 500,
-              "taskMs": 1272.327,
-              "wallMs": 13886.627,
-              "idleTaskMs": 0.251
+              "taskMs": 1312.319,
+              "wallMs": 13939.813,
+              "idleTaskMs": 0.247
             },
             {
               "updates": 500,
-              "taskMs": 1276.154,
-              "wallMs": 13900.859,
-              "idleTaskMs": 0.226
+              "taskMs": 1204.974,
+              "wallMs": 13830.55,
+              "idleTaskMs": 0.277
             },
             {
               "updates": 500,
-              "taskMs": 1251.62,
-              "wallMs": 13870.631,
-              "idleTaskMs": 0.253
-            },
-            {
-              "updates": 500,
-              "taskMs": 1296.428,
-              "wallMs": 13920.658,
-              "idleTaskMs": 0.256
-            },
-            {
-              "updates": 500,
-              "taskMs": 1237.251,
-              "wallMs": 13858.072,
-              "idleTaskMs": 0.241
+              "taskMs": 1279.899,
+              "wallMs": 13840.36,
+              "idleTaskMs": 0.218
             }
           ]
         },
@@ -797,62 +653,50 @@
           "name": "Vue",
           "version": "3.5.47",
           "taskMicrosPerUpdate": {
-            "median": 2628.9,
-            "min": 2577.4,
-            "max": 2738.3
+            "median": 2787.1,
+            "min": 2725.2,
+            "max": 2912.6
           },
           "wallMsPerUpdate": {
-            "median": 27.757,
-            "min": 27.72,
-            "max": 27.872
+            "median": 27.978,
+            "min": 27.868,
+            "max": 28.087
           },
           "idleTaskMsPer3s": {
-            "median": 0.24,
-            "min": 0.23,
-            "max": 0.26
+            "median": 0.28,
+            "min": 0.24,
+            "max": 0.29
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 1335.31,
-              "wallMs": 13880.611,
-              "idleTaskMs": 0.249
+              "taskMs": 1438.57,
+              "wallMs": 14043.394,
+              "idleTaskMs": 0.242
             },
             {
               "updates": 500,
-              "taskMs": 1325.621,
-              "wallMs": 13885.166,
-              "idleTaskMs": 0.241
+              "taskMs": 1456.324,
+              "wallMs": 14022.603,
+              "idleTaskMs": 0.292
             },
             {
               "updates": 500,
-              "taskMs": 1299.883,
-              "wallMs": 13870.938,
-              "idleTaskMs": 0.241
-            },
-            {
-              "updates": 500,
-              "taskMs": 1288.702,
-              "wallMs": 13860.154,
-              "idleTaskMs": 0.232
-            },
-            {
-              "updates": 500,
-              "taskMs": 1307.74,
-              "wallMs": 13878.375,
+              "taskMs": 1372.516,
+              "wallMs": 13988.987,
               "idleTaskMs": 0.244
             },
             {
               "updates": 500,
-              "taskMs": 1369.156,
-              "wallMs": 13936.022,
-              "idleTaskMs": 0.256
+              "taskMs": 1393.527,
+              "wallMs": 13933.965,
+              "idleTaskMs": 0.275
             },
             {
               "updates": 500,
-              "taskMs": 1314.428,
-              "wallMs": 13866.947,
-              "idleTaskMs": 0.246
+              "taskMs": 1362.581,
+              "wallMs": 13948.477,
+              "idleTaskMs": 0.276
             }
           ]
         },
@@ -860,62 +704,50 @@
           "name": "React",
           "version": "19.3.1",
           "taskMicrosPerUpdate": {
-            "median": 2941.4,
-            "min": 2906.9,
-            "max": 3006.5
+            "median": 3136.4,
+            "min": 3019.5,
+            "max": 3194.8
           },
           "wallMsPerUpdate": {
-            "median": 27.963,
-            "min": 27.929,
-            "max": 28.066
+            "median": 28.165,
+            "min": 28.084,
+            "max": 28.33
           },
           "idleTaskMsPer3s": {
-            "median": 0.25,
-            "min": 0.2,
-            "max": 0.29
+            "median": 0.29,
+            "min": 0.25,
+            "max": 0.42
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 1455.457,
-              "wallMs": 13969.133,
-              "idleTaskMs": 0.272
+              "taskMs": 1580.91,
+              "wallMs": 14147.563,
+              "idleTaskMs": 0.246
             },
             {
               "updates": 500,
-              "taskMs": 1470.251,
-              "wallMs": 13979.313,
-              "idleTaskMs": 0.253
+              "taskMs": 1597.418,
+              "wallMs": 14165.062,
+              "idleTaskMs": 0.293
             },
             {
               "updates": 500,
-              "taskMs": 1477.392,
-              "wallMs": 13998.168,
-              "idleTaskMs": 0.274
+              "taskMs": 1568.201,
+              "wallMs": 14082.679,
+              "idleTaskMs": 0.423
             },
             {
               "updates": 500,
-              "taskMs": 1476.975,
-              "wallMs": 13998.776,
+              "taskMs": 1509.773,
+              "wallMs": 14041.903,
               "idleTaskMs": 0.294
             },
             {
               "updates": 500,
-              "taskMs": 1503.262,
-              "wallMs": 14032.809,
-              "idleTaskMs": 0.203
-            },
-            {
-              "updates": 500,
-              "taskMs": 1470.681,
-              "wallMs": 13981.526,
-              "idleTaskMs": 0.22
-            },
-            {
-              "updates": 500,
-              "taskMs": 1453.44,
-              "wallMs": 13964.63,
-              "idleTaskMs": 0.251
+              "taskMs": 1533.722,
+              "wallMs": 14057.233,
+              "idleTaskMs": 0.406
             }
           ]
         },
@@ -924,62 +756,50 @@
           "version": "22.3.3",
           "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
           "taskMicrosPerUpdate": {
-            "median": 2063.8,
-            "min": 2034.9,
-            "max": 2116.4
+            "median": 2204.5,
+            "min": 2162.6,
+            "max": 2257.6
           },
           "wallMsPerUpdate": {
-            "median": 26.394,
-            "min": 26.309,
-            "max": 26.416
+            "median": 26.473,
+            "min": 26.442,
+            "max": 26.497
           },
           "idleTaskMsPer3s": {
-            "median": 0.26,
-            "min": 0.23,
-            "max": 0.35
+            "median": 0.28,
+            "min": 0.25,
+            "max": 0.39
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 1058.203,
-              "wallMs": 13199.096,
-              "idleTaskMs": 0.323
+              "taskMs": 1113.947,
+              "wallMs": 13243.99,
+              "idleTaskMs": 0.25
             },
             {
               "updates": 500,
-              "taskMs": 1040.96,
-              "wallMs": 13157.87,
-              "idleTaskMs": 0.234
+              "taskMs": 1081.286,
+              "wallMs": 13248.735,
+              "idleTaskMs": 0.351
             },
             {
               "updates": 500,
-              "taskMs": 1031.879,
-              "wallMs": 13197.066,
-              "idleTaskMs": 0.349
+              "taskMs": 1102.23,
+              "wallMs": 13221.183,
+              "idleTaskMs": 0.388
             },
             {
               "updates": 500,
-              "taskMs": 1044.647,
-              "wallMs": 13154.705,
-              "idleTaskMs": 0.242
+              "taskMs": 1128.819,
+              "wallMs": 13231.683,
+              "idleTaskMs": 0.279
             },
             {
               "updates": 500,
-              "taskMs": 1024.234,
-              "wallMs": 13199.836,
-              "idleTaskMs": 0.271
-            },
-            {
-              "updates": 500,
-              "taskMs": 1017.455,
-              "wallMs": 13207.999,
-              "idleTaskMs": 0.259
-            },
-            {
-              "updates": 500,
-              "taskMs": 1027.763,
-              "wallMs": 13178.649,
-              "idleTaskMs": 0.232
+              "taskMs": 1085.276,
+              "wallMs": 13236.576,
+              "idleTaskMs": 0.263
             }
           ]
         },
@@ -988,62 +808,50 @@
           "version": "22.3.3",
           "note": "the `ng new` app with zone.js, as the sample ships it",
           "taskMicrosPerUpdate": {
-            "median": 2144.6,
-            "min": 2120,
-            "max": 2179.8
+            "median": 2347,
+            "min": 2257.5,
+            "max": 2465.3
           },
           "wallMsPerUpdate": {
-            "median": 26.449,
-            "min": 26.398,
-            "max": 26.499
+            "median": 26.537,
+            "min": 26.497,
+            "max": 26.562
           },
           "idleTaskMsPer3s": {
-            "median": 0.27,
-            "min": 0.23,
+            "median": 0.31,
+            "min": 0.27,
             "max": 0.38
           },
           "samples": [
             {
               "updates": 500,
-              "taskMs": 1060.019,
-              "wallMs": 13198.892,
-              "idleTaskMs": 0.351
+              "taskMs": 1232.65,
+              "wallMs": 13276.638,
+              "idleTaskMs": 0.38
             },
             {
               "updates": 500,
-              "taskMs": 1067.05,
-              "wallMs": 13224.16,
-              "idleTaskMs": 0.272
+              "taskMs": 1206.449,
+              "wallMs": 13263.253,
+              "idleTaskMs": 0.306
             },
             {
               "updates": 500,
-              "taskMs": 1069.447,
-              "wallMs": 13234.801,
-              "idleTaskMs": 0.377
+              "taskMs": 1173.522,
+              "wallMs": 13248.58,
+              "idleTaskMs": 0.266
             },
             {
               "updates": 500,
-              "taskMs": 1087.217,
-              "wallMs": 13249.581,
-              "idleTaskMs": 0.235
+              "taskMs": 1128.771,
+              "wallMs": 13268.376,
+              "idleTaskMs": 0.338
             },
             {
               "updates": 500,
-              "taskMs": 1072.294,
-              "wallMs": 13245.441,
-              "idleTaskMs": 0.261
-            },
-            {
-              "updates": 500,
-              "taskMs": 1089.899,
-              "wallMs": 13216.04,
-              "idleTaskMs": 0.329
-            },
-            {
-              "updates": 500,
-              "taskMs": 1083.234,
-              "wallMs": 13224.442,
-              "idleTaskMs": 0.258
+              "taskMs": 1142.598,
+              "wallMs": 13280.811,
+              "idleTaskMs": 0.295
             }
           ]
         }
@@ -1057,126 +865,102 @@
           "version": "8.4.2",
           "note": "no framework, the baseline",
           "taskMicrosPerUpdate": {
-            "median": 362.2,
-            "min": 338,
-            "max": 380.4
+            "median": 326.2,
+            "min": 322.8,
+            "max": 363.9
           },
           "wallMsPerUpdate": {
-            "median": 4.299,
-            "min": 4.293,
-            "max": 4.311
+            "median": 4.3,
+            "min": 4.294,
+            "max": 4.303
           },
           "idleTaskMsPer3s": {
-            "median": 0.29,
-            "min": 0.27,
-            "max": 0.34
+            "median": 0.28,
+            "min": 0.25,
+            "max": 0.29
           },
           "samples": [
             {
               "updates": 1000,
-              "taskMs": 376.081,
-              "wallMs": 4310.67,
-              "idleTaskMs": 0.275
+              "taskMs": 325.62,
+              "wallMs": 4293.519,
+              "idleTaskMs": 0.277
             },
             {
               "updates": 1000,
-              "taskMs": 341.932,
-              "wallMs": 4304.615,
-              "idleTaskMs": 0.276
-            },
-            {
-              "updates": 1000,
-              "taskMs": 362.248,
-              "wallMs": 4295.761,
-              "idleTaskMs": 0.273
-            },
-            {
-              "updates": 1000,
-              "taskMs": 338.002,
-              "wallMs": 4293.429,
-              "idleTaskMs": 0.294
-            },
-            {
-              "updates": 1000,
-              "taskMs": 373.36,
-              "wallMs": 4299.351,
-              "idleTaskMs": 0.34
-            },
-            {
-              "updates": 1000,
-              "taskMs": 352.091,
-              "wallMs": 4297.781,
-              "idleTaskMs": 0.287
-            },
-            {
-              "updates": 1000,
-              "taskMs": 380.446,
-              "wallMs": 4304.002,
+              "taskMs": 322.753,
+              "wallMs": 4298.846,
               "idleTaskMs": 0.288
+            },
+            {
+              "updates": 1000,
+              "taskMs": 334.607,
+              "wallMs": 4301.888,
+              "idleTaskMs": 0.274
+            },
+            {
+              "updates": 1000,
+              "taskMs": 326.239,
+              "wallMs": 4300.187,
+              "idleTaskMs": 0.251
+            },
+            {
+              "updates": 1000,
+              "taskMs": 363.932,
+              "wallMs": 4303.095,
+              "idleTaskMs": 0.276
             }
           ]
         },
         {
           "name": "flux",
-          "version": "3.6.1",
+          "version": "3.6.3",
           "note": "includes @microphi/di, rxjs and reflect-metadata",
           "taskMicrosPerUpdate": {
-            "median": 412.4,
-            "min": 371.1,
-            "max": 690.5
+            "median": 376.4,
+            "min": 360.3,
+            "max": 425.1
           },
           "wallMsPerUpdate": {
-            "median": 4.301,
-            "min": 4.294,
-            "max": 4.304
+            "median": 4.293,
+            "min": 4.288,
+            "max": 4.302
           },
           "idleTaskMsPer3s": {
-            "median": 0.35,
-            "min": 0.32,
-            "max": 0.49
+            "median": 0.34,
+            "min": 0.33,
+            "max": 0.44
           },
           "samples": [
             {
               "updates": 1000,
-              "taskMs": 487.562,
-              "wallMs": 4293.532,
-              "idleTaskMs": 0.351
+              "taskMs": 405.473,
+              "wallMs": 4291.429,
+              "idleTaskMs": 0.424
             },
             {
               "updates": 1000,
-              "taskMs": 690.488,
-              "wallMs": 4299.361,
-              "idleTaskMs": 0.351
+              "taskMs": 425.061,
+              "wallMs": 4301.599,
+              "idleTaskMs": 0.334
             },
             {
               "updates": 1000,
-              "taskMs": 380.83,
-              "wallMs": 4295.823,
-              "idleTaskMs": 0.318
+              "taskMs": 374.194,
+              "wallMs": 4299.592,
+              "idleTaskMs": 0.329
             },
             {
               "updates": 1000,
-              "taskMs": 412.366,
-              "wallMs": 4300.592,
-              "idleTaskMs": 0.493
+              "taskMs": 360.317,
+              "wallMs": 4293.378,
+              "idleTaskMs": 0.441
             },
             {
               "updates": 1000,
-              "taskMs": 371.116,
-              "wallMs": 4304.468,
-              "idleTaskMs": 0.323
-            },
-            {
-              "updates": 1000,
-              "taskMs": 380.524,
-              "wallMs": 4302.333,
-              "idleTaskMs": 0.407
-            },
-            {
-              "updates": 1000,
-              "taskMs": 590.701,
-              "wallMs": 4300.966,
-              "idleTaskMs": 0.336
+              "taskMs": 376.413,
+              "wallMs": 4288.223,
+              "idleTaskMs": 0.342
             }
           ]
         },
@@ -1184,62 +968,50 @@
           "name": "Vue",
           "version": "3.5.47",
           "taskMicrosPerUpdate": {
-            "median": 811.5,
-            "min": 711.2,
-            "max": 1432.4
+            "median": 704.6,
+            "min": 636.6,
+            "max": 752.9
           },
           "wallMsPerUpdate": {
-            "median": 4.301,
+            "median": 4.294,
             "min": 4.288,
-            "max": 5.336
+            "max": 4.302
           },
           "idleTaskMsPer3s": {
-            "median": 0.36,
-            "min": 0.26,
-            "max": 0.68
+            "median": 0.31,
+            "min": 0.28,
+            "max": 0.43
           },
           "samples": [
             {
               "updates": 1000,
-              "taskMs": 855.619,
-              "wallMs": 4303,
-              "idleTaskMs": 0.356
+              "taskMs": 752.128,
+              "wallMs": 4289.25,
+              "idleTaskMs": 0.317
             },
             {
               "updates": 1000,
-              "taskMs": 811.531,
-              "wallMs": 4287.788,
-              "idleTaskMs": 0.255
+              "taskMs": 704.643,
+              "wallMs": 4287.971,
+              "idleTaskMs": 0.435
             },
             {
               "updates": 1000,
-              "taskMs": 1432.361,
-              "wallMs": 5336.432,
-              "idleTaskMs": 0.269
+              "taskMs": 636.597,
+              "wallMs": 4301.619,
+              "idleTaskMs": 0.298
             },
             {
               "updates": 1000,
-              "taskMs": 723.773,
-              "wallMs": 4300.834,
-              "idleTaskMs": 0.399
+              "taskMs": 752.871,
+              "wallMs": 4294.499,
+              "idleTaskMs": 0.283
             },
             {
               "updates": 1000,
-              "taskMs": 711.158,
-              "wallMs": 4303.49,
-              "idleTaskMs": 0.612
-            },
-            {
-              "updates": 1000,
-              "taskMs": 715.246,
-              "wallMs": 4295.593,
-              "idleTaskMs": 0.339
-            },
-            {
-              "updates": 1000,
-              "taskMs": 933.883,
-              "wallMs": 4297.426,
-              "idleTaskMs": 0.677
+              "taskMs": 668.135,
+              "wallMs": 4296.096,
+              "idleTaskMs": 0.313
             }
           ]
         },
@@ -1247,62 +1019,50 @@
           "name": "React",
           "version": "19.3.1",
           "taskMicrosPerUpdate": {
-            "median": 946.8,
-            "min": 797.5,
-            "max": 1349.1
+            "median": 815.5,
+            "min": 776.2,
+            "max": 830.6
           },
           "wallMsPerUpdate": {
-            "median": 4.302,
+            "median": 4.299,
             "min": 4.291,
-            "max": 4.307
+            "max": 4.303
           },
           "idleTaskMsPer3s": {
-            "median": 0.44,
-            "min": 0.23,
-            "max": 0.64
+            "median": 0.42,
+            "min": 0.3,
+            "max": 0.61
           },
           "samples": [
             {
               "updates": 1000,
-              "taskMs": 1032.755,
-              "wallMs": 4301.614,
-              "idleTaskMs": 0.45
+              "taskMs": 776.186,
+              "wallMs": 4303.312,
+              "idleTaskMs": 0.299
             },
             {
               "updates": 1000,
-              "taskMs": 821.755,
-              "wallMs": 4302.136,
-              "idleTaskMs": 0.437
+              "taskMs": 803.572,
+              "wallMs": 4297.544,
+              "idleTaskMs": 0.613
             },
             {
               "updates": 1000,
-              "taskMs": 797.539,
-              "wallMs": 4291.391,
-              "idleTaskMs": 0.459
+              "taskMs": 830.595,
+              "wallMs": 4299.433,
+              "idleTaskMs": 0.351
             },
             {
               "updates": 1000,
-              "taskMs": 809.161,
-              "wallMs": 4291.528,
-              "idleTaskMs": 0.422
+              "taskMs": 821.241,
+              "wallMs": 4299.247,
+              "idleTaskMs": 0.419
             },
             {
               "updates": 1000,
-              "taskMs": 1179.455,
-              "wallMs": 4302.383,
-              "idleTaskMs": 0.229
-            },
-            {
-              "updates": 1000,
-              "taskMs": 946.834,
-              "wallMs": 4296.867,
-              "idleTaskMs": 0.36
-            },
-            {
-              "updates": 1000,
-              "taskMs": 1349.054,
-              "wallMs": 4306.92,
-              "idleTaskMs": 0.642
+              "taskMs": 815.477,
+              "wallMs": 4290.53,
+              "idleTaskMs": 0.418
             }
           ]
         },
@@ -1311,62 +1071,50 @@
           "version": "22.3.3",
           "note": "the `ng new` app with provideZonelessChangeDetection and no zone.js",
           "taskMicrosPerUpdate": {
-            "median": 477.2,
-            "min": 423.5,
-            "max": 508.1
+            "median": 446.1,
+            "min": 427.7,
+            "max": 500.8
           },
           "wallMsPerUpdate": {
-            "median": 4.301,
-            "min": 4.299,
-            "max": 4.309
+            "median": 4.29,
+            "min": 4.287,
+            "max": 4.304
           },
           "idleTaskMsPer3s": {
-            "median": 0.34,
-            "min": 0.32,
-            "max": 0.6
+            "median": 0.31,
+            "min": 0.3,
+            "max": 0.47
           },
           "samples": [
             {
               "updates": 1000,
-              "taskMs": 508.104,
-              "wallMs": 4309.204,
-              "idleTaskMs": 0.448
+              "taskMs": 467.555,
+              "wallMs": 4289.53,
+              "idleTaskMs": 0.467
             },
             {
               "updates": 1000,
-              "taskMs": 423.523,
-              "wallMs": 4301.362,
-              "idleTaskMs": 0.319
+              "taskMs": 427.655,
+              "wallMs": 4291.426,
+              "idleTaskMs": 0.303
             },
             {
               "updates": 1000,
-              "taskMs": 467.711,
-              "wallMs": 4299.702,
-              "idleTaskMs": 0.456
+              "taskMs": 441.782,
+              "wallMs": 4303.62,
+              "idleTaskMs": 0.37
             },
             {
               "updates": 1000,
-              "taskMs": 477.201,
-              "wallMs": 4302.751,
-              "idleTaskMs": 0.329
+              "taskMs": 500.826,
+              "wallMs": 4287.393,
+              "idleTaskMs": 0.303
             },
             {
               "updates": 1000,
-              "taskMs": 497.772,
-              "wallMs": 4301.918,
-              "idleTaskMs": 0.329
-            },
-            {
-              "updates": 1000,
-              "taskMs": 458.092,
-              "wallMs": 4298.901,
-              "idleTaskMs": 0.598
-            },
-            {
-              "updates": 1000,
-              "taskMs": 481.32,
-              "wallMs": 4298.991,
-              "idleTaskMs": 0.337
+              "taskMs": 446.1,
+              "wallMs": 4289.292,
+              "idleTaskMs": 0.306
             }
           ]
         },
@@ -1375,62 +1123,50 @@
           "version": "22.3.3",
           "note": "the `ng new` app with zone.js, as the sample ships it",
           "taskMicrosPerUpdate": {
-            "median": 418.3,
-            "min": 397,
-            "max": 523.5
+            "median": 397.4,
+            "min": 381,
+            "max": 415.8
           },
           "wallMsPerUpdate": {
-            "median": 4.292,
-            "min": 4.289,
-            "max": 4.308
+            "median": 4.297,
+            "min": 4.295,
+            "max": 4.306
           },
           "idleTaskMsPer3s": {
-            "median": 0.42,
-            "min": 0.32,
-            "max": 0.51
+            "median": 0.37,
+            "min": 0.31,
+            "max": 0.46
           },
           "samples": [
             {
               "updates": 1000,
-              "taskMs": 411.26,
-              "wallMs": 4292.195,
-              "idleTaskMs": 0.32
+              "taskMs": 404.455,
+              "wallMs": 4294.544,
+              "idleTaskMs": 0.307
             },
             {
               "updates": 1000,
-              "taskMs": 397.009,
-              "wallMs": 4290.285,
-              "idleTaskMs": 0.352
+              "taskMs": 397.43,
+              "wallMs": 4305.499,
+              "idleTaskMs": 0.314
             },
             {
               "updates": 1000,
-              "taskMs": 417.532,
-              "wallMs": 4303.009,
-              "idleTaskMs": 0.45
+              "taskMs": 415.803,
+              "wallMs": 4296.743,
+              "idleTaskMs": 0.37
             },
             {
               "updates": 1000,
-              "taskMs": 523.542,
-              "wallMs": 4308.103,
-              "idleTaskMs": 0.507
+              "taskMs": 381.018,
+              "wallMs": 4295.219,
+              "idleTaskMs": 0.464
             },
             {
               "updates": 1000,
-              "taskMs": 418.266,
-              "wallMs": 4298.672,
-              "idleTaskMs": 0.424
-            },
-            {
-              "updates": 1000,
-              "taskMs": 460.731,
-              "wallMs": 4290.42,
-              "idleTaskMs": 0.47
-            },
-            {
-              "updates": 1000,
-              "taskMs": 420.797,
-              "wallMs": 4289.416,
-              "idleTaskMs": 0.345
+              "taskMs": 385.548,
+              "wallMs": 4306.223,
+              "idleTaskMs": 0.37
             }
           ]
         }

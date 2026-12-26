@@ -1,7 +1,7 @@
 import { Component, OnDestroy, css, html } from '@microphi/flux';
 import { LAYERS } from '../data/stack';
 import { footprintOf, kilobytes } from '../data/footprints';
-import { SCRIPTS, UPDATES, updateViews } from '../data/benchmarks';
+import { SCRIPTS, UPDATES, updateOf, updateViews } from '../data/benchmarks';
 import { codeStyles, highlight } from '../highlight';
 import { bands } from './shared.styles';
 
@@ -45,7 +45,7 @@ bootstrap(Counter);`;
       display: block;
     }
 
-    /* why: three pillars, right under the hero */
+    /* why: six pillars, right under the hero */
     .pillars {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -563,6 +563,27 @@ export class SiteHome implements OnDestroy {
       href: '#size',
       link: 'Compare nine frameworks',
     },
+    {
+      figure: '0<em>deps</em>',
+      title: 'No dependencies',
+      body: 'flux, its UI kit, DI and store install nothing of their own: the only third-party code is RxJS and reflect-metadata, on purpose. Little to audit, little to update.',
+      href: '/ecosystem',
+      link: 'The whole family',
+    },
+    {
+      figure: `${cpuRatio()}<em>×</em>`,
+      title: 'Light on CPU',
+      body: `On updates from timers and streams, React and Vue spend ${cpuRatio()}× the CPU flux does: bindings remember what they read, an update re-evaluates only those, and the DOM is touched only where a value differs.`,
+      href: '#size',
+      link: 'The update benchmarks',
+    },
+    {
+      figure: '&lt;<em>T</em>&gt;',
+      title: 'Typed end to end',
+      body: 'flux-check type-checks every template against its component, inputs, outputs and $event included, for your components and the ones from libraries.',
+      href: '/docs/templates',
+      link: 'How templates are checked',
+    },
   ];
 
   readonly layers = LAYERS.map((layer) => ({
@@ -587,4 +608,11 @@ export class SiteHome implements OnDestroy {
   fxOnDestroy() {
     clearTimeout(this.reset);
   }
+}
+
+/** how many times more CPU React and Vue spend than flux on the timer updates, the smaller of the two */
+function cpuRatio(): string {
+  const flux = updateOf('ticks', 'flux').taskMicrosPerUpdate.median;
+  const ratio = Math.min(...['React', 'Vue'].map((name) => updateOf('ticks', name).taskMicrosPerUpdate.median / flux));
+  return ratio.toFixed(1);
 }

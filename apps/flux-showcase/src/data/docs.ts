@@ -713,7 +713,7 @@ export const GUIDE_DOCS: Doc[] = [
     slug: 'introduction',
     kicker: 'Getting started',
     title: 'Introduction',
-    tagline: 'Web components with Angular\'s ergonomics',
+    tagline: 'Web components built around RxJS',
     lead: [
       'flux is a framework for building user interfaces out of native custom elements. You write a decorated class and a template, as you would in Angular; flux compiles the template once, defines the class as a real element with its own shadow DOM, and keeps it up to date as your properties change.',
       'It is part of microphi, a set of small TypeScript packages that share one dependency-injection container and one decorator-driven design, from the browser to the database.',
@@ -998,7 +998,7 @@ expect(element.shadowRoot!.textContent).toContain('Write the test');`,
         code: `<site-hero>
   <template shadowrootmode="open">
     <style>:host { display: block } ...</style>
-    <h1>Web components with Angular's ergonomics</h1>
+    <h1>Web components built around RxJS</h1>
   </template>
 </site-hero>`,
       },

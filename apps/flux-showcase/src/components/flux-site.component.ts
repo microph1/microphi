@@ -320,7 +320,7 @@ const TOP: TopLink[] = [
         <div class="about">
           <a class="brand" href="/">μφ <span>flux</span></a>
           <p>
-            Web components with Angular's ergonomics. This site is a flux app: every section is a native custom
+            Web components built around RxJS. This site is a flux app: every section is a native custom
             element, prerendered, and run under a CSP without unsafe-eval. <a href="/docs/this-site">How it is built</a>.
           </p>
         </div>

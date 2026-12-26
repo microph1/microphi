@@ -35,18 +35,18 @@ export const PROJECTS: Project[] = [
     packages: ['flux', 'di'],
   },
   {
+    name: 'The Cover',
+    url: 'https://cover.microgamma.io',
+    what: 'Prints CD jewel-case and cassette J-card sleeves as an A4 PDF, from Discogs artwork or your own pictures.',
+    ui: 'flux',
+    packages: ['flux', 'di', 'styles'],
+  },
+  {
     name: 'Testly',
     url: 'https://testly.microphi.io',
     what: 'Multiple-choice tests: write them, administer them to invited candidates, take them.',
     ui: 'Angular',
     packages: ['di', 'endpoint', 'sql', 'workos', 'ngx-shortcuts'],
-  },
-  {
-    name: 'The Cover',
-    url: 'https://cover.microgamma.io',
-    what: 'Prints CD jewel-case and cassette J-card sleeves as an A4 PDF, from Discogs artwork or your own pictures.',
-    ui: 'Angular',
-    packages: ['styles'],
   },
   {
     name: 'sonde',

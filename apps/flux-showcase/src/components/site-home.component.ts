@@ -546,7 +546,7 @@ bootstrap(Counter);`;
       <div class="kicker">In production</div>
       <h2>Built with microphi</h2>
       <p class="intro">
-        Apps running today on these packages: three with flux for the UI, three with Angular and the rest of the stack.
+        Apps running today on these packages: four with flux for the UI, two with Angular and the rest of the stack.
       </p>
       <ul class="projects">
         <li fx-for="project of projects; track project.name">

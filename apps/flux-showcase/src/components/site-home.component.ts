@@ -1,5 +1,6 @@
 import { Component, OnDestroy, css, html } from '@microphi/flux';
 import { LAYERS } from '../data/stack';
+import { PROJECTS } from '../data/projects';
 import { footprintOf, kilobytes } from '../data/footprints';
 import { SCRIPTS, UPDATES, updateOf, updateViews } from '../data/benchmarks';
 import { codeStyles, highlight } from '../highlight';
@@ -235,6 +236,41 @@ bootstrap(Counter);`;
       color: var(--cyan);
     }
 
+    /* built with microphi */
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .projects .card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+      padding: 24px 26px;
+      background: var(--bg);
+      text-decoration: none;
+    }
+
+    .project-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ui { font: 600 11px / 1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .ui.flux { color: var(--magenta-hot); }
+    .uses { display: flex; flex-wrap: wrap; gap: 6px; }
+    .uses code { font: 12px var(--mono); padding: 2px 7px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink-200); }
+    .host { font: 13px var(--mono); color: var(--cyan); text-decoration: none; }
+    .source { text-decoration: none; }
+    .links { display: flex; flex-wrap: wrap; gap: 18px; margin-top: auto; }
+    .links a:hover { text-decoration: underline; }
+    .source { font: 13px var(--mono); color: var(--ink-200); }
+
     /* get started */
     .start {
       display: grid;
@@ -357,6 +393,7 @@ bootstrap(Counter);`;
 
     @media (max-width: 960px) {
       .pillars,
+      .projects,
       .layers,
       .start {
         grid-template-columns: minmax(0, 1fr);
@@ -504,6 +541,27 @@ bootstrap(Counter);`;
       <p class="more"><a href="/ecosystem">Every package, with code →</a></p>
     </section>
 
+    <section class="band" id="built-with">
+      <div class="kicker">In production</div>
+      <h2>Built with microphi</h2>
+      <p class="intro">
+        Apps running today on these packages: three with flux for the UI, two with Angular and the rest of the stack.
+      </p>
+      <ul class="projects">
+        <li fx-for="project of projects; track project.name">
+          <div class="card">
+            <span class="project-head"><span class="pkg">{{ project.name }}</span><span class="ui" [class.flux]="project.ui === 'flux'">{{ project.ui }}</span></span>
+            <span class="what">{{ project.what }}</span>
+            <span class="uses"><code fx-for="pkg of project.packages; track pkg">{{ pkg }}</code></span>
+            <span class="links">
+              <a class="host" [href]="project.url" target="_blank" rel="noopener">{{ project.host }} ↗</a>
+              <a class="source" fx-if="project.source" [href]="project.source" target="_blank" rel="noopener">Source on GitHub ↗</a>
+            </span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
     <section class="band" id="start">
       <div class="start">
         <div>
@@ -585,6 +643,8 @@ export class SiteHome implements OnDestroy {
       link: 'How templates are checked',
     },
   ];
+
+  readonly projects = PROJECTS.map((project) => ({ ...project, host: new URL(project.url).host }));
 
   readonly layers = LAYERS.map((layer) => ({
     ...layer,

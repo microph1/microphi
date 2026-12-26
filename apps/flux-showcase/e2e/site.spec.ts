@@ -69,9 +69,10 @@ test('the updates chart shows the measured CPU per scenario, sorted, with honest
   await expect(panel.locator('.views button.active')).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.locator('li.flux .value')).toContainText(shown(cpu('rows', 'flux')));
   expect(await names()).toEqual(sorted('rows'));
-  // Angular is faster on this one, and the verdict says so
+  // the verdict follows the data: within 10% is on par, beyond it says who spends more
   const angular = panel.locator('.verdict li', { hasText: 'Angular' });
-  await expect(angular).toContainText(cpu('rows', 'Angular') < cpu('rows', 'flux') ? 'more CPU than Angular' : 'Angular');
+  const ratio = cpu('rows', 'flux') / cpu('rows', 'Angular');
+  await expect(angular).toContainText(ratio > 1.1 ? 'more CPU than Angular' : ratio < 1 / 1.1 ? 'less CPU than Angular' : 'on par with Angular');
 
   await panel.locator('.views button', { hasText: '1000 rows, timer' }).click();
   await expect(panel.locator('.verdict li', { hasText: 'React' }).locator('b')).toHaveText(`${(cpu('ticks', 'React') / cpu('ticks', 'flux')).toFixed(1)}×`);

@@ -67,6 +67,8 @@ export class FakeLocks {
 export interface Sent {
   params: Record<string, string>;
   body: string;
+  url?: string;
+  headers?: Record<string, string>;
 }
 
 export interface FakeBrowserOptions {
@@ -94,17 +96,20 @@ export function installBrowser(opts: FakeBrowserOptions = {}) {
   const configFetches: URL[] = [];
   /** `/o/sdk` calls other than `method=sc` (remote config, A/B). */
   const sdkCalls: URL[] = [];
-  const location = { pathname: opts.path ?? '/', hostname: 'shop.test' };
+  const location = { pathname: opts.path ?? '/', hostname: 'shop.test', origin: 'https://shop.test', href: 'https://shop.test' + (opts.path ?? '/') };
   const history = {
     pushState(_s: unknown, _t: string, url: string) {
       location.pathname = url;
+      location.href = location.origin + url;
     },
     replaceState(_s: unknown, _t: string, url: string) {
       location.pathname = url;
+      location.href = location.origin + url;
     },
   };
   const doc = {
     referrer: opts.referrer ?? '',
+    readyState: 'complete',
     visibilityState: 'visible' as 'visible' | 'hidden',
     focused: true,
     hasFocus() {
@@ -116,8 +121,12 @@ export function installBrowser(opts: FakeBrowserOptions = {}) {
     body: { scrollWidth: 1200, offsetWidth: 1200, scrollHeight: 3000, offsetHeight: 3000, clientHeight: 3000, scrollTop: 0 },
     documentElement: { clientWidth: 1200, scrollWidth: 1200, offsetWidth: 1200, clientHeight: 800, scrollHeight: 3000, offsetHeight: 3000, scrollTop: 0 },
   };
-  const on = (map: typeof listeners) => (type: string, fn: (e: unknown) => void) =>
-    map.set(type, [...(map.get(type) ?? []), fn]);
+  const on = (map: typeof listeners) => (type: string, fn: (e: unknown) => void, opts?: { signal?: AbortSignal; once?: boolean }) => {
+    const off = () => map.set(type, (map.get(type) ?? []).filter((f) => f !== wrapped));
+    const wrapped = opts?.once ? (e: unknown) => (off(), fn(e)) : fn;
+    map.set(type, [...(map.get(type) ?? []), wrapped]);
+    opts?.signal?.addEventListener('abort', off);
+  };
 
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('document', doc);
@@ -133,7 +142,7 @@ export function installBrowser(opts: FakeBrowserOptions = {}) {
   vi.stubGlobal('history', history);
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init: { body: string }) => {
+    vi.fn(async (url: string, init: { body: string; headers?: Record<string, string> }) => {
       if (url.includes('/o/sdk?') && !url.includes('method=sc')) {
         const u = new URL(url);
         sdkCalls.push(u);
@@ -150,7 +159,7 @@ export function installBrowser(opts: FakeBrowserOptions = {}) {
           ? { ok: false, status: 500, json: async () => ({}) }
           : { ok: true, status: 200, json: async () => ({ v: 2, t: Date.now(), c }) };
       }
-      sent.push({ body: init.body, params: Object.fromEntries(new URLSearchParams(init.body)) });
+      sent.push({ url, headers: init?.headers, body: init?.body, params: Object.fromEntries(new URLSearchParams(init?.body)) });
       const a = answers.shift() ?? { status: 200, body: '{"result":"Success"}' };
       return { status: a.status, text: async () => a.body };
     }),
@@ -190,6 +199,13 @@ export function installBrowser(opts: FakeBrowserOptions = {}) {
     show() {
       doc.visibilityState = 'visible';
       this.fire('visibilitychange', 'document');
+    },
+    /** JSON bodies of the OTLP requests sent to `/v2/v1/<kind>`, in order. */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    otlp(kind: 'traces' | 'logs'): Array<{ body: any; headers?: Record<string, string>; url: string }> {
+      return sent
+        .filter((s) => s.url?.endsWith(`/v2/v1/${kind}`))
+        .map((s) => ({ body: JSON.parse(s.body), headers: s.headers, url: s.url! }));
     },
     /** Events of every request sent, in order. */
     events(): Array<Record<string, unknown>> {

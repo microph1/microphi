@@ -10,7 +10,7 @@ const root = new URL('..', import.meta.url).pathname;
 const dir = `${root}test-results/treeshake`;
 
 /** A string literal only that feature's code contains. */
-const MARKERS = { Sessions: 'begin_session', Events: 'was not started', Consent: 'remote-config', Views: '[CLY]_view', Users: 'user_details' };
+const MARKERS = { Sessions: 'begin_session', Events: 'was not started', Consent: 'remote-config', Views: '[CLY]_view', Users: 'user_details', Otel: 'route_change' };
 const CORE_MARKER = 'countly-sender';
 
 const apps = {
@@ -22,7 +22,8 @@ import { Events } from '@microphi/countly-web/events';
 import { Consent } from '@microphi/countly-web/consent';
 import { Views } from '@microphi/countly-web/views';
 import { Users } from '@microphi/countly-web/users';
-new Countly({ appKey: 'k', url: 'https://x', features: [Consent, Sessions, Events, Views, Users] });`,
+import { Otel } from '@microphi/countly-web/otel';
+new Countly({ appKey: 'k', url: 'https://x', features: [Consent, Sessions, Events, Views, Users, Otel] });`,
 };
 
 rmSync(dir, { recursive: true, force: true });

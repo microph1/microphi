@@ -76,7 +76,10 @@ characters, string values to 256; non-primitive segment values are dropped.
 ### `Views` (`/views`)
 Options: `auto` (track at start and on `pushState`, `replaceState` to another path and
 `popstate`; default false), `trackDomains` (add `domain`, true), `visitTimeout`
-(minutes without a view after which the next one starts a visit, 30). API:
+(minutes without a view after which the next one starts a visit, 30), `path`
+(`(location) => string | false`: the `view` page-path segment, default
+`location.pathname`; return a scrubbed path such as `/projects/:id` so ids stay
+out of Countly, or `false` to leave it out). API:
 `track(name?, segments?)`; `name` defaults to the path. Each view is a `[CLY]_view`
 event carrying the previous view's id (`pvid`); its visible time follows as further
 `[CLY]_view` events with the same `id` and `dur` (when the page is hidden, the view

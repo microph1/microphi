@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "A small task board built with @microphi/flux",
+  "dependencies": {
+    "@microphi/countly-web": "^0.2.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

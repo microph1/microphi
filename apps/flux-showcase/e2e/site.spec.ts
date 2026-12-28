@@ -192,3 +192,11 @@ test.describe('navigation', () => {
     expect(new URL(page.url()).pathname).toBe('/docs/components');
   });
 });
+
+test('analytics stay off outside the live origins', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.goto('/playground');
+  await page.waitForTimeout(500);
+  expect(requests.filter((url) => url.includes('count.ly'))).toEqual([]);
+});

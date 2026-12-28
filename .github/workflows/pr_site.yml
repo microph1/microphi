@@ -44,6 +44,7 @@ jobs:
           npm run build -w @microphi/store
           npm run build -w @microphi/flux
           npm run build -w @microphi/flux-language-service
+          npm run build -w @microphi/countly-web
 
       # by path: npm ci links the flux-check bin only when lib/ exists, and it is built above
       - name: Type-check the templates

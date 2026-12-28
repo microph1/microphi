@@ -24,6 +24,14 @@
     "./consent": {
       "types": "./lib/features/consent.d.ts",
       "default": "./lib/features/consent.js"
+    },
+    "./views": {
+      "types": "./lib/features/views.d.ts",
+      "default": "./lib/features/views.js"
+    },
+    "./users": {
+      "types": "./lib/features/users.d.ts",
+      "default": "./lib/features/users.js"
     }
   },
   "files": [
@@ -46,7 +54,8 @@
     "test:ci": "vitest run",
     "lint": "eslint ./src",
     "check:size": "node scripts/size.mjs",
-    "check:treeshake": "node scripts/treeshake.mjs"
+    "check:treeshake": "node scripts/treeshake.mjs",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"

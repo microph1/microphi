@@ -7,12 +7,14 @@ import { build } from 'esbuild';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const root = new URL('..', import.meta.url).pathname;
-const BUDGETS = { index: 5158, sessions: 1360, events: 640, consent: 636 };
+const BUDGETS = { index: 5158, sessions: 1360, events: 640, consent: 636, views: 1108, users: 893 };
 const ENTRIES = {
   index: 'lib/index.js',
   sessions: 'lib/features/sessions.js',
   events: 'lib/features/events.js',
   consent: 'lib/features/consent.js',
+  views: 'lib/features/views.js',
+  users: 'lib/features/users.js',
 };
 const brotli = (buf) => brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length;
 const coreExternal = {

@@ -35,6 +35,8 @@ interface State {
   d: number;
   a: number;
   e: number;
+  /** Session id: other features (Otel) read it from this storage, never from the class. */
+  i?: string;
 }
 
 const TICK_MS = 1000;
@@ -176,7 +178,7 @@ export class Sessions extends Feature<SessionsOptions> {
       if (!this.started) return;
       const begun = this.enqueue({ begin_session: '1', metrics: JSON.stringify(this.metrics()) }, 'sessions');
       if (begun) {
-        this.writeState({ d: 0, a: now, e: now + this.timeoutMs });
+        this.writeState({ d: 0, a: now, e: now + this.timeoutMs, i: crypto.randomUUID() });
         this.emit('sessionBegan');
       }
       return;

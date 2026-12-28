@@ -14,6 +14,11 @@ export abstract class Feature<Options = undefined> {
   static readonly id: string = '';
   /** Features that must be installed too; otherwise this one is skipped. */
   static readonly requires?: readonly FeatureClass[];
+  /**
+   * Methods that run the caller's code and must let its errors through, so
+   * the guard that keeps a feature bug from the page leaves them alone.
+   */
+  static readonly unguarded?: readonly string[];
 
   protected readonly options: Options;
   /** This feature's own storage, under `cly/<appKey>/<id>/`. */
@@ -51,6 +56,10 @@ export abstract class Feature<Options = undefined> {
   protected enqueue(params: Params, gate: Gate): boolean {
     return this.core.enqueue(params, gate);
   }
+  /** Queues a JSON request to a path of the server; false if it was dropped. */
+  protected enqueueJson(path: string, json: unknown, gate: Gate): boolean {
+    return this.core.enqueueJson(path, json, gate);
+  }
   /** Records an event through the interceptor chain; false if it was dropped. */
   protected addEvent(e: CountlyEvent, gate: Gate): boolean {
     return this.core.addEvent(e, gate);
@@ -82,6 +91,7 @@ export interface FeatureClass<F extends Feature<unknown> = Feature<unknown>> {
   new (core: Countly, options?: any): F;
   readonly id: string;
   readonly requires?: readonly FeatureClass[];
+  readonly unguarded?: readonly string[];
 }
 
 export type OptionsOf<C extends FeatureClass> = ConstructorParameters<C>[1];

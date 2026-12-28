@@ -49,12 +49,12 @@ function unsupported(): string | null {
   return null;
 }
 
-/** Wraps every method of a feature so a feature bug never reaches the page. */
-function guard<F extends object>(feature: F, id: string, log: Logger): F {
+/** Wraps every method of a feature so a feature bug never reaches the page (except those it lists as `unguarded`). */
+function guard<F extends object>(feature: F, id: string, log: Logger, skip: readonly string[] = []): F {
   return new Proxy(feature, {
     get(target, key) {
       const value = Reflect.get(target, key, target);
-      if (typeof value !== 'function' || key === 'constructor') return value;
+      if (typeof value !== 'function' || key === 'constructor' || skip.includes(String(key))) return value;
       return (...args: unknown[]) => {
         try {
           return value.apply(target, args);
@@ -143,7 +143,8 @@ export class Countly<const T extends readonly FeatureEntry[] = []> {
 
     this.app = this.live ? config.appKey : '';
     this.prefix = `cly/${this.app}/`;
-    const url = this.live ? config.url.trim().replace(/\/+$/, '') + '/i' : '';
+    const base = this.live ? config.url.trim().replace(/\/+$/, '') : '';
+    const app = this.app;
 
     // Device id: stored, then config, then generated.
     if (this.live) {
@@ -165,13 +166,17 @@ export class Countly<const T extends readonly FeatureEntry[] = []> {
       get: (k) => this.read(k),
       set: (k, v) => this.write(k, v),
       remove: (k) => this.drop(k),
-      send(body) {
+      send(body, target) {
         const abort = new AbortController();
         const timeout = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
-        return fetch(url, {
+        // A queued path comes from storage: only plain paths go out.
+        if (target && !/^\/[\w/.-]+$/.test(target.p)) return Promise.resolve({ status: 400, hasResult: false });
+        return fetch(target ? base + target.p : base + '/i', {
           method: 'POST',
-          // CORS-safelisted: no preflight to the ingestor.
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          // /i: CORS-safelisted, no preflight to the ingestor. Other endpoints take JSON.
+          headers: target
+            ? { ...target.h, 'Content-Type': 'application/json', 'X-Countly-App-Key': app }
+            : { 'Content-Type': 'application/x-www-form-urlencoded' },
           body,
           signal: abort.signal,
           credentials: 'omit',
@@ -179,6 +184,7 @@ export class Countly<const T extends readonly FeatureEntry[] = []> {
           keepalive: body.length < 60_000,
         })
           .then(async (res) => {
+            if (target) return { status: res.status, hasResult: res.status >= 200 && res.status < 300 };
             let hasResult = false;
             try {
               const json = JSON.parse(await res.text());
@@ -220,7 +226,7 @@ export class Countly<const T extends readonly FeatureEntry[] = []> {
       try {
         const feature = new cls(this as unknown as Countly, options);
         this.raw.set(cls, feature);
-        this.guarded.set(cls, guard(feature, cls.id, this.log));
+        this.guarded.set(cls, guard(feature, cls.id, this.log, cls.unguarded));
       } catch (err) {
         this.log.error(`feature "${cls.id}" failed to construct; skipped`, err);
       }
@@ -372,6 +378,13 @@ export class Countly<const T extends readonly FeatureEntry[] = []> {
     const out = this.run<Params>('request', { ...params }, gate);
     if (out) this.delivery.enqueue(out);
     return !!out;
+  }
+
+  /** @internal Queues a JSON request to a path of the server; false if dropped (consent, stopped, inert). */
+  enqueueJson(path: string, json: unknown, gate: Gate, headers?: Record<string, string>): boolean {
+    if (!this.live || this.stopped || !this.allowed(gate)) return false;
+    this.delivery.enqueueJson(path, JSON.stringify(json), headers);
+    return true;
   }
 
   /** @internal Records an event through the interceptor chain; false if dropped. */

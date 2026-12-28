@@ -24,8 +24,11 @@ export interface Env {
   get(key: string): string | null;
   set(key: string, value: string): void;
   remove(key: string): void;
-  /** POSTs a form body to `/i`. Status 0 means no HTTP answer. */
-  send(body: string): Promise<{ status: number; hasResult: boolean }>;
+  /**
+   * POSTs a form body to `/i`, or with a `target` a JSON body to that path.
+   * Status 0 means no HTTP answer; `hasResult` is true for a delivered request.
+   */
+  send(body: string, target?: Target): Promise<{ status: number; hasResult: boolean }>;
   /** Call `tick` at or after this instant; replaces any earlier wake. */
   wake(at: number): void;
   random(): number;
@@ -39,6 +42,12 @@ export interface DeliveryConfig {
   eventFlushMs: number;
 }
 
+/** Where a non-`/i` request goes: a path under the server URL and extra headers. */
+export interface Target {
+  p: string;
+  h?: Record<string, string>;
+}
+
 /** One queued request: params fixed at enqueue; `rr` and checksum at send. */
 export interface Req {
   /** Per-tab sequence number: the unit the leader acks. */
@@ -47,6 +56,8 @@ export interface Req {
   t: number;
   /** Encoded, key-sorted params. */
   b: string;
+  /** Set for a JSON request to another endpoint: `b` is then sent as is. */
+  r?: Target;
 }
 
 /** A stamped event, as it goes into `events=[...]`. */
@@ -136,6 +147,15 @@ export class Delivery {
     this.finish();
   }
 
+  /** Queues a JSON request to another endpoint; it rides the same queue, order and retry policy. */
+  enqueueJson(path: string, json: string, headers?: Record<string, string>) {
+    const ts = this.uniqueTs();
+    this.own.push({ s: this.nextSeq++, t: ts, b: json, r: headers ? { p: path, h: headers } : { p: path } });
+    this.cap();
+    this.persistQueue();
+    this.finish();
+  }
+
   /** Stamps time, and an id unless given (field order as `_add_cly_events`, `:5326`). */
   addEvent(e: Omit<StampedEvent, 'timestamp' | 'hour' | 'dow'>) {
     const ts = this.uniqueTs();
@@ -217,8 +237,9 @@ export class Delivery {
     if (!next) return;
     const id = this.nextSendId++;
     this.inFlight = { id, tab: next.tab, s: next.req.s };
-    finalize(next.req.b, pending, this.cfg.salt)
-      .then((body) => this.env.send(body))
+    const target = next.req.r;
+    (target ? Promise.resolve(next.req.b) : finalize(next.req.b, pending, this.cfg.salt))
+      .then((body) => this.env.send(body, target))
       .catch(() => ({ status: 0, hasResult: false }))
       .then(({ status, hasResult }) => this.onResult(id, status, hasResult));
   }

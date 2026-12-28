@@ -269,3 +269,63 @@ test('user details and custom property operators are sent', async ({ page, reque
   expect(details).toEqual({ name: 'Ada', email: 'ada@x.test', byear: 1815, custom: { plan: 'pro' } });
   expect(custom).toEqual({ custom: { tier: 'gold', visits: { $inc: 1 }, tags: { $push: ['a'] } } });
 });
+
+type Otlp = { path: string; headers: Record<string, string>; json: any };
+
+async function untilOtlp(request: APIRequestContext, done: (all: Otlp[]) => boolean): Promise<Otlp[]> {
+  let last: Otlp[] = [];
+  await expect
+    .poll(async () => {
+      last = await (await request.get('/__otlp')).json();
+      return done(last);
+    })
+    .toBe(true);
+  return last;
+}
+
+const otlpSpans = (all: Otlp[]) =>
+  all.filter((r) => r.path.endsWith('/traces')).flatMap((r) => r.json.resourceSpans.flatMap((rs: any) => rs.scopeSpans.flatMap((s: any) => s.spans)));
+const otlpLogs = (all: Otlp[]) =>
+  all.filter((r) => r.path.endsWith('/logs')).flatMap((r) => r.json.resourceLogs.flatMap((rs: any) => rs.scopeLogs.flatMap((s: any) => s.logRecords)));
+const str = (kvs: any[], key: string) => kvs.find((k) => k.key === key)?.value?.stringValue;
+
+test('otel sends the page load, a traced fetch and an uncaught error with matching trace ids', async ({ page, request }) => {
+  expect(await open(page, 'app=OTEL&features=otel&opts={"otel":{"flushMs":200}}')).toBe(true);
+  await page.evaluate(() => {
+    const w = window as any;
+    const otel = w.countly.get(w.classes.otel);
+    return otel.span('checkout', async () => {
+      await fetch('/api/ping');
+      setTimeout(() => {
+        throw new Error('page boom');
+      }, 0);
+      await new Promise((r) => setTimeout(r, 50));
+    });
+  });
+  const all = await untilOtlp(request, (r) => otlpSpans(r).some((s) => s.name === 'checkout') && otlpSpans(r).some((s) => s.name === 'documentLoad') && otlpLogs(r).length > 0);
+
+  expect(all.every((r) => r.headers['x-countly-app-key'] === 'OTEL' && r.headers['content-type'] === 'application/json')).toBe(true);
+  const spans = otlpSpans(all);
+  const checkout = spans.find((s) => s.name === 'checkout');
+  const get = spans.find((s) => s.name.startsWith('GET ') && s.parentSpanId === checkout.spanId);
+  expect(get.traceId).toBe(checkout.traceId);
+  expect(get.kind).toBe(3);
+  const [log] = otlpLogs(all);
+  expect(log.traceId).toBe(checkout.traceId);
+  expect(log.spanId).toBe(checkout.spanId);
+  expect(str(log.attributes, 'exception.message')).toBe('page boom');
+  expect(str(log.attributes, 'exception.type')).toBe('Error');
+
+  const load = spans.find((s) => s.name === 'documentLoad');
+  expect(load.traceId).not.toBe(checkout.traceId);
+  expect(spans.some((s) => s.name === 'documentFetch' && s.parentSpanId === load.spanId)).toBe(true);
+  // SDK traffic is not traced.
+  expect(spans.some((s) => /:\d+\/(i|o\/sdk|v2\/v1\/\w+)(\?|\/|$)/.test(str(s.attributes, 'url.full') ?? ''))).toBe(false);
+
+  const resource = all[0].json.resourceSpans?.[0]?.resource.attributes ?? all[0].json.resourceLogs[0].resource.attributes;
+  expect(str(resource, 'device.id')).toBe(await page.evaluate(() => (window as any).countly.deviceId()));
+  expect(str(resource, 'service.name')).toBe('127.0.0.1');
+
+  const pings: Array<Record<string, string>> = await (await request.get('/__pings')).json();
+  expect(pings[0].traceparent).toBe(`00-${get.traceId}-${get.spanId}-01`);
+});

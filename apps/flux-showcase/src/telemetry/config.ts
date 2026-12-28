@@ -13,3 +13,13 @@ export const TELEMETRY = {
   /** the only origins the key works on: anywhere else (local builds, the e2e suites) the site sends nothing */
   origins: ['https://www.microphi.io', 'https://microphi.io'],
 } as const;
+
+/**
+ * Countly (https://staging.count.ly), web app "microphi". The app key is a
+ * *public* web app key: it ships in the page by design, and Countly accepts
+ * it from any origin, so the site only starts the SDK on `TELEMETRY.origins`.
+ */
+export const COUNTLY = {
+  url: 'https://staging.count.ly',
+  appKey: '22381062bab584a2ba3f68e7cb7deff72628d4a3',
+} as const;

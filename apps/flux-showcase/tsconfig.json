@@ -14,7 +14,9 @@
       "@microphi/flux": ["packages/flux/lib/index.d.ts"],
       "@microphi/flux/ssr": ["packages/flux/lib/ssr/index.d.ts"],
       "@microphi/flux/hydrate": ["packages/flux/lib/hydrate/index.d.ts"],
-      "@microphi/di": ["packages/di/lib/esm"]
+      "@microphi/di": ["packages/di/lib/esm"],
+      "@microphi/countly-web": ["packages/countly-web/lib/index.d.ts"],
+      "@microphi/countly-web/*": ["packages/countly-web/lib/features/*.d.ts"]
     }
   },
   "include": ["src/**/*", "vite.config.ts"]

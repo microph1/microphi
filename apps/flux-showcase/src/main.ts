@@ -70,11 +70,14 @@ class Showcase {}
 enableHydration();
 bootstrap(Showcase);
 
-// telemetry (OpenTelemetry to sonde): the live site only, unless the visitor sends Global Privacy Control;
+// telemetry (OpenTelemetry to sonde, analytics to Countly): the live site only, unless the visitor sends Global Privacy Control;
 // in its own chunk, once the page is idle, so it never weighs on the first paint
 const optedOut = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 if (import.meta.env.PROD && !import.meta.env.SSR && !optedOut && (TELEMETRY.origins as readonly string[]).includes(location.origin)) {
-  const start = () => void import('./telemetry').then((module) => module.startTelemetry());
+  const start = () => {
+    void import('./telemetry').then((module) => module.startTelemetry());
+    void import('./telemetry/countly').then((module) => module.startCountly());
+  };
   if ('requestIdleCallback' in window) {
     requestIdleCallback(start);
   } else {

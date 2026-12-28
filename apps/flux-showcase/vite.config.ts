@@ -13,6 +13,8 @@ export default defineConfig(({ isSsrBuild }) => ({
       { find: /^@microphi\/flux\/lib\/devtools$/, replacement: fromHere('../../packages/flux/src/devtools/index.ts') },
       { find: /^@microphi\/flux$/, replacement: fromHere('../../packages/flux/src/index.ts') },
       { find: /^@microphi\/di$/, replacement: fromHere('../../packages/di/src/index.ts') },
+      { find: /^@microphi\/countly-web\/(sessions|events|views)$/, replacement: fromHere('../../packages/countly-web/src/features/$1.ts') },
+      { find: /^@microphi\/countly-web$/, replacement: fromHere('../../packages/countly-web/src/index.ts') },
     ],
   },
   // the client build has several pages; the prerender build (--ssr src/entry-server.ts) keeps its own single entry

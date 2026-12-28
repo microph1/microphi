@@ -1,6 +1,6 @@
 # @microphi/countly-web — notes for coding agents
 
-Class-based Countly Web SDK (private). Full docs: [README.md](README.md).
+Class-based Countly Web SDK. Full docs: [README.md](README.md).
 
 ## Rules
 

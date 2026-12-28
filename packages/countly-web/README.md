@@ -4,13 +4,11 @@ A class-based Countly Web SDK for modern browsers: a small `Countly` core plus
 features you import from their own subpaths, so a build ships only what it uses.
 No legacy support, no runtime dependencies, ES2022.
 
-The package is **private** (not published): consume it through the workspace.
-
 ## Install
 
-From this monorepo, add it to a workspace package's dependencies
-(`"@microphi/countly-web": "*"`) and run `npm install` at the root, then
-`npm run build -w @microphi/countly-web`.
+```bash
+npm i @microphi/countly-web
+```
 
 ## Quick start
 

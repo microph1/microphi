@@ -1,7 +1,6 @@
 {
   "name": "@microphi/countly-web",
   "version": "0.0.0",
-  "private": true,
   "description": "Class-based Countly Web SDK: a minimal core plus the features you import",
   "type": "module",
   "main": "lib/index.js",
@@ -35,7 +34,8 @@
     }
   },
   "files": [
-    "lib"
+    "lib",
+    "AGENTS.md"
   ],
   "license": "MIT",
   "author": {
@@ -55,9 +55,23 @@
     "lint": "eslint ./src",
     "check:size": "node scripts/size.mjs",
     "check:treeshake": "node scripts/treeshake.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://github.com/microph1/microphi/tree/master/packages/countly-web#readme",
+  "bugs": {
+    "url": "https://github.com/microph1/microphi/issues"
+  },
+  "keywords": [
+    "countly",
+    "analytics",
+    "sdk",
+    "web"
+  ]
 }

@@ -100,6 +100,74 @@ one `consent` request (debounced 1 s) with every feature's state. The choice is 
 shared by tabs, and cleared when the device id changes without `merge`. Without
 `Consent` nothing is gated.
 
+### `Otel` (`/otel`)
+
+OpenTelemetry traces and logs to the Countly APM ingest: OTLP/HTTP JSON at
+`<url>/v2/v1/traces` and `/v2/v1/logs`, authenticated with `X-Countly-App-Key`. Gate:
+`apm` (option `consent`). Two layers; use either or both.
+
+```ts
+import { Otel } from '@microphi/countly-web/otel';
+
+const countly = new Countly({ appKey, url, appVersion: '1.4.0', features: [[Otel, { serviceName: 'shop-web' }]] });
+const otel = countly.get(Otel);
+```
+
+**Built-in tracer** (no dependency). Spans follow OpenTelemetry's model: W3C ids, parent
+and child, kinds, events, status.
+
+```ts
+const span = otel.startSpan('checkout', { kind: 'internal', attributes: { cart: 3 } });
+span.setAttribute('plan', 'pro').addEvent('paid').end();
+
+// The span is active (children and fetch calls nest under it) until the function, or the
+// promise it returns, settles; a throw or rejection is recorded and rethrown.
+await otel.span('load-cart', async (s) => {
+  const res = await fetch('/api/cart'); // child span, `traceparent` sent
+  s.setAttribute('items', (await res.json()).length);
+});
+
+otel.logRecord('warn', 'low stock', { sku: 'a1' }); // log record, linked to the active span
+otel.recordError(new Error('declined'));             // exception log record
+```
+
+Auto-instrumentation, each on by default and switchable by option:
+
+| Option | What it records |
+| --- | --- |
+| `pageLoad` | the page load as one trace: `documentLoad` with `documentFetch` and a `resourceFetch` per subresource (navigation and resource timing) |
+| `fetch`, `xhr` | a client span per request (`http.request.method`, `url.full`, `server.address`, `http.response.status_code`, `error.type`); a failed request records the exception |
+| `routes` | a `route_change` span per `pushState`, `replaceState` and `popstate`, ended after the next paint (`url.path`) |
+| `errors` | uncaught errors and unhandled rejections as log records with `exception.type`, `exception.message` and `exception.stacktrace` (and the active span's trace and span id) |
+
+`traceparent` goes only to the page's own origin; widen it with `propagateTo: ['https://api.example.com', /\.example\.com\//]`.
+`ignoreUrls` leaves requests out. The SDK's own requests to Countly are never traced.
+All patched globals (`fetch`, `XMLHttpRequest`, `history`) are restored by `countly.stop()`.
+
+**Apps on the OpenTelemetry SDK** keep their instrumentation and use Countly as the
+transport; the exporters are duck-typed, so this package depends on no `@opentelemetry/*`:
+
+```ts
+new BatchSpanProcessor(otel.spanExporter());
+new BatchLogRecordProcessor(otel.logRecordExporter());
+```
+
+**What is sent.** Spans and logs are batched (`flushMs` 5000, `maxBatch` 50, and on page
+hide) and ride the core's persisted queue: a batch survives a reload and one tab sends for
+all. Each batch carries the resource attributes `service.name` (option, default the host
+name), `service.version` (`appVersion`), `telemetry.sdk.*`, `device.id` and
+`countly.device_id` (the current device id, which follows `changeDeviceId`; what was batched
+before the change goes out under the old id), `session.id` (when `Sessions` is installed),
+`browser.name`, `browser.version`, `browser.language`, `user_agent.original` and `url.full`;
+add your own with `resource: { 'deployment.environment': 'prod' }`. `sampleRate` (0 to 1) is
+decided at the root of each trace; a sampled trace states its probability in the trace
+state (`ot=th:...`), so the server weighs each span as 1/rate requests. Call
+`otel.flushBatch()` before `countly.stop()`, which drops what is still batched.
+
+**Consent.** With `Consent` installed, nothing is recorded, propagated or sent until the
+`apm` consent is given (`consent: 'name'` picks another gate); withdrawing it also drops
+what is batched. Without `Consent` everything is on.
+
 ## Delivery
 
 - Requests are queued in `localStorage`, FIFO, and survive reloads and crashes.
@@ -110,6 +178,7 @@ shared by tabs, and cleared when the device id changes without `merge`. Without
   backoff, capped at 5 minutes.
 - Pending data is flushed on `pagehide` with `keepalive`.
 - A feature that throws never reaches the page; it is logged.
+- A feature can queue a JSON request to another endpoint of the server (`Otel` does); it shares the queue, the order, the sender and the retry rules, a delivered one being any 2xx.
 
 ## Browser support
 
@@ -121,11 +190,11 @@ warning, `ready` resolves false and every call is a no-op.
 
 No legacy browsers, no `window.Countly` global, no `Countly.q` command queue, no cookies,
 no script-tag build. Not ported yet: server config, remote config, A/B, crashes, scrolls,
-clicks, forms, feedback widgets, star rating, content, push, location, attribution, APM.
+clicks, forms, feedback widgets, star rating, content, push, location, attribution, web vitals and metrics (`Otel` sends traces and logs).
 
 ## Development
 
 `npm run build`, `npm run test:ci`, `npm run lint`, `npm run check:size` (per-entry brotli
 budgets), `npm run check:treeshake` (a core-only app ships no feature code),
-`npm run test:browser` (Playwright/Chromium against a fake `/i` server; needs a build
+`npm run test:browser` (Playwright/Chromium against a fake `/i` and OTLP server; needs a build
 and an installed Chromium, not part of CI).

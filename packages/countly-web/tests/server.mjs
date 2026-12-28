@@ -4,6 +4,9 @@
 //   POST /__script  [{status, body}, ...]   answers for the next /i requests
 //   POST /__reset                            forget requests and script
 //   GET  /__requests                         recorded requests, oldest first
+//   POST /v2/v1/{traces,logs}                OTLP/JSON ingest: recorded with its headers
+//   GET  /__otlp                             recorded OTLP requests, oldest first
+//   GET  /api/ping                           records its headers (traceparent) in /__pings
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -15,6 +18,8 @@ const OK = { status: 200, body: '{"result":"Success"}' };
 
 let requests = [];
 let script = [];
+let otlp = [];
+let pings = [];
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 
@@ -36,6 +41,24 @@ createServer(async (req, res) => {
     res.end(answer.body);
     return;
   }
+  if (/^\/v2\/v1\/(traces|logs)$/.test(url.pathname) && req.method === 'POST') {
+    const body = await readBody(req);
+    otlp.push({ path: url.pathname, headers: req.headers, json: JSON.parse(body) });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{}');
+    return;
+  }
+  if (url.pathname === '/api/ping') {
+    pings.push(req.headers);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"pong":true}');
+    return;
+  }
+  if (url.pathname === '/__otlp' || url.pathname === '/__pings') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(url.pathname === '/__otlp' ? otlp : pings));
+    return;
+  }
   if (url.pathname === '/__script' && req.method === 'POST') {
     script = JSON.parse(await readBody(req));
     res.end('ok');
@@ -44,6 +67,8 @@ createServer(async (req, res) => {
   if (url.pathname === '/__reset' && req.method === 'POST') {
     requests = [];
     script = [];
+    otlp = [];
+    pings = [];
     res.end('ok');
     return;
   }

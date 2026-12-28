@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.2.0](https://github.com/microph1/microphi/compare/%40microphi%2Fcountly-web%400.1.0...%40microphi%2Fcountly-web%400.2.0) (2026-12-28)
+
+### Features
+
+* **countly-web:** add the Otel feature for OpenTelemetry traces and logs ([55b00a5](https://github.com/microph1/microphi/commit/55b00a56548ad58bd9185442f131167560a942ce))
+* **countly-web:** carry JSON requests to other endpoints through the queue ([770e62b](https://github.com/microph1/microphi/commit/770e62b114daa5f0d971edb231145e9865c9fb86))
+
 # 0.1.0 (2026-12-28)
 
 ### Features

@@ -1,0 +1,77 @@
+{
+  "name": "@microphi/countly-web",
+  "version": "0.0.0",
+  "description": "Class-based Countly Web SDK: a minimal core plus the features you import",
+  "type": "module",
+  "main": "lib/index.js",
+  "module": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./sessions": {
+      "types": "./lib/features/sessions.d.ts",
+      "default": "./lib/features/sessions.js"
+    },
+    "./events": {
+      "types": "./lib/features/events.d.ts",
+      "default": "./lib/features/events.js"
+    },
+    "./consent": {
+      "types": "./lib/features/consent.d.ts",
+      "default": "./lib/features/consent.js"
+    },
+    "./views": {
+      "types": "./lib/features/views.d.ts",
+      "default": "./lib/features/views.js"
+    },
+    "./users": {
+      "types": "./lib/features/users.d.ts",
+      "default": "./lib/features/users.js"
+    }
+  },
+  "files": [
+    "lib",
+    "AGENTS.md"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Davide Cavaliere",
+    "email": "cavaliere.davide@gmail.com",
+    "url": "https://github.com/microph1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microph1/microphi.git",
+    "directory": "packages/countly-web"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "build:ci": "npm run build && npm run check:size && npm run check:treeshake",
+    "test:ci": "vitest run",
+    "lint": "eslint ./src",
+    "check:size": "node scripts/size.mjs",
+    "check:treeshake": "node scripts/treeshake.mjs",
+    "test:browser": "playwright test",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://github.com/microph1/microphi/tree/master/packages/countly-web#readme",
+  "bugs": {
+    "url": "https://github.com/microph1/microphi/issues"
+  },
+  "keywords": [
+    "countly",
+    "analytics",
+    "sdk",
+    "web"
+  ]
+}

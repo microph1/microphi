@@ -2,3 +2,5 @@ src
 scripts
 tsconfig*.json
 *.spec*
+tests
+playwright.config.ts

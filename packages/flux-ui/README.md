@@ -50,7 +50,7 @@ const name = await prompt('Rename playlist', { value: playlist.name, confirm: 'R
 
 ## Popover menus
 
-`showBeside(menu, trigger, onClose?)` shows a `popover="manual"` element in the top layer, below its trigger (above when there is more room), and returns the function that closes it. A press outside the menu and the trigger, Escape, or a scroll under it closes it; `onClose` runs once however it closed. `popoverOpen()` says whether one is up (use it in a shortcut's `when`). `menuStyles` styles the menu: `.menu`, `.head` (`b`, `span`), `.item` (button or link, with `.icon`, `.end`, `.on`), `.rule`, `.note`.
+`showBeside(menu, trigger, onClose?, { gap? }?)` shows a `popover="manual"` element in the top layer, below its trigger (above when there is more room), and returns the function that closes it. A press outside the menu and the trigger, Escape, or a scroll under it closes it; `onClose` runs once however it closed. `gap` is the space in px between trigger and menu (default 6, `0` for flush). `popoverOpen()` says whether one is up (use it in a shortcut's `when`). `menuStyles` styles the menu: `.menu`, `.head` (`b`, `span`), `.item` (button or link, with `.icon`, `.end`, `.on`), `.rule`, `.note`.
 
 ```typescript
 @Component({

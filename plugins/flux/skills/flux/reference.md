@@ -800,6 +800,10 @@ A target is an id, a selector (`'task-item'`, first match), any CSS selector (se
 
 Part of `@microphi/flux-language-service` (developed in the microphi repository, not published to npm yet: inside that repository the `flux-check` binary is linked by `npm install` once the package is built).
 
+```sh
+npm i -D @microphi/flux-language-service typescript
+```
+
 Type-checks a project like `tsc --noEmit`, plus every `@Component` template in it against its component class, and exits 1 on errors:
 
 ```sh

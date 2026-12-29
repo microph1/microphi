@@ -1,8 +1,12 @@
 # @microphi/flux-language-service
 
-> Type-checking for [`@microphi/flux`](../flux) templates (not published yet)
+> Type-checking for [`@microphi/flux`](../flux) templates
 
 ## `flux-check`
+
+```sh
+npm i -D @microphi/flux-language-service typescript
+```
 
 Type-checks a project like `tsc --noEmit`, plus every `@Component` template in it against its component class, and exits 1 on errors:
 

@@ -1,8 +1,7 @@
 {
   "name": "@microphi/flux-language-service",
   "version": "1.1.0",
-  "description": "TypeScript language service plugin for @microphi/flux templates (work in progress)",
-  "private": true,
+  "description": "Type-checking for @microphi/flux templates: flux-check (CLI) and a TypeScript language service plugin",
   "license": "MIT",
   "author": {
     "name": "Davide Cavaliere",
@@ -42,5 +41,15 @@
   },
   "peerDependencies": {
     "typescript": ">=5"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "flux",
+    "templates",
+    "type-check",
+    "typescript",
+    "language-service"
+  ]
 }

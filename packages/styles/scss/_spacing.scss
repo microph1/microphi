@@ -1,3 +1,5 @@
+@use "variables" as v;
+
 $space-xxs: 2px;
 $space-xs: 4px;
 $space-sm: 8px;
@@ -28,16 +30,7 @@ $spacing-values: (
   "a": $space-auto,
 ) !default;
 
-$breakpoints : (
-  '': null,
-  'xs-': 400,
-  'sm-': 750,
-  'md-': 850,
-  'lg-': 1200,
-  'xlg-': 1450,
-) !default;
-
-@each $media-shortcut, $width in $breakpoints {
+@each $media-shortcut, $width in v.$breakpoints {
   @if $width == null {
     @each $property, $shortcut in $spacing-shortcuts {
       @each $name, $value in $spacing-values {

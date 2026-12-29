@@ -1,23 +1,26 @@
-// Variables and Mixins
-@import 'variables';
-@import 'mixins';
+// Public entry point. Whatever is configurable via `@use '.../main' with (...)`
+// is @forward-ed from here, so the configuration reaches the partial declaring it.
+// Order matters: it is the order of the generated CSS.
+
+// Variables
+@forward 'variables';
 
 // Layout Utilities
-@import 'display';
-@import 'flex';
-@import 'grid'; // Added grid utilities
-@import 'sizing';
-@import 'min-max-sizing';
-@import 'position';
-@import 'spacing';
-@import 'spacing-v2';
+@use 'display';
+@use 'flex';
+@use 'grid'; // Added grid utilities
+@use 'sizing';
+@use 'min-max-sizing';
+@use 'position';
+@forward 'spacing' show $spacing-shortcuts, $spacing-directions, $spacing-horizontal, $spacing-vertical, $spacing-values;
+@use 'spacing-v2';
 
 // Component Utilities
-@import 'border-radius';
-@import 'typography';
-@import 'fx-font';
-@import 'fx-flex';
-@import 'opacity';
-@import 'text-transform';
-@import 'letter-spacing';
-@import 'helpers';
+@use 'border-radius';
+@forward 'typography' show $font-weight-map, $positive-steps, $negative-steps, $typography-vars;
+@use 'fx-font';
+@use 'fx-flex';
+@use 'opacity';
+@use 'text-transform';
+@use 'letter-spacing';
+@use 'helpers';

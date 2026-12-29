@@ -84,3 +84,7 @@ If your Utopia variables use a different name, override the mapping when loading
   )
 );
 ```
+
+## Sass module system
+
+The package uses the Sass module system (`@use` / `@forward`, no `@import`), so it needs Dart Sass 1.23 or newer and raises no `[import]` deprecation warnings. `main` forwards every configurable `!default` variable (`$prefix`, `$space-base`, `$breakpoints`, `$values`, `$spacing-*`, `$typography-vars`, `$positive-steps`, `$negative-steps`, `$font-weight-map`), so `@use '@microphi/styles/scss/main' with (...)` configures them all.

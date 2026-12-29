@@ -31,7 +31,7 @@ $spacing-values: (
 ) !default;
 
 @each $media-shortcut, $width in v.$breakpoints {
-  @if $width == null {
+  @if $width == null or $width == '' {
     @each $property, $shortcut in $spacing-shortcuts {
       @each $name, $value in $spacing-values {
 
@@ -76,6 +76,8 @@ $spacing-values: (
 
   //@debug "media-shortcut: #{$media-shortcut}";
 
+  // an entry without a width has no media query
+  @if $width != null and $width != '' {
   @media (max-width: #{$width}px) {
     //@debug "";
     @each $property, $shortcut in $spacing-shortcuts {
@@ -110,5 +112,6 @@ $spacing-values: (
       }
     }
 
+  }
   }
 }

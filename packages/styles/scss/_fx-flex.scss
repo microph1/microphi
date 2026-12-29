@@ -150,7 +150,7 @@
 
 @each $media-shortcut, $max-width in v.$breakpoints {
 
-  @if $max-width != null {
+  @if $max-width != null and $max-width != '' {
     @media (max-width: #{$max-width}px) {
 
       .below-#{$media-shortcut} {

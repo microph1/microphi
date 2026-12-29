@@ -276,6 +276,44 @@ describe('compileExpression', () => {
     });
   });
 
+  describe('optional chaining short-circuits calls', () => {
+    const scope = { x: null as string | null, y: 'Ab', o: null as any, n: { f: () => 'called' }, fn: null as any, g: () => 'g', hits: 0, hit() { this.hits++; return 1; } };
+
+    it('skips a call on a nullish receiver', () => {
+      expect(evaluate('x?.toLowerCase()', scope)).toBeUndefined();
+      expect(evaluate('y?.toLowerCase()', scope)).toEqual('ab');
+    });
+
+    it('skips the rest of the chain', () => {
+      expect(evaluate('o?.a.b.c()', scope)).toBeUndefined();
+      expect(evaluate('o?.a(1).b', scope)).toBeUndefined();
+      expect(evaluate('n?.f().length', scope)).toEqual(6);
+    });
+
+    it('skips the arguments when short-circuiting', () => {
+      const probe = { hits: 0, hit() { this.hits++; return 1; }, o: null as any };
+      expect(evaluate('o?.m(hit())', probe)).toBeUndefined();
+      expect(probe.hits).toEqual(0);
+    });
+
+    it('handles optional calls and computed members', () => {
+      expect(evaluate('fn?.()', scope)).toBeUndefined();
+      expect(evaluate('g?.()', scope)).toEqual('g');
+      expect(evaluate('n.f?.()', scope)).toEqual('called');
+      expect(evaluate('n.nope?.()', scope)).toBeUndefined();
+      expect(evaluate('o?.[0]()', scope)).toBeUndefined();
+      expect(evaluate('n?.["f"]()', scope)).toEqual('called');
+    });
+
+    it('ends the chain at parentheses', () => {
+      expect(codeOf(() => evaluate('(o?.a).b()', scope))).toEqual('FLUX005');
+    });
+
+    it('still reports a non-function that is not optional', () => {
+      expect(codeOf(() => evaluate('n?.nope()', scope))).toEqual('FLUX005');
+    });
+  });
+
   it('caches compiled expressions by source', () => {
     expect(compileExpression('cached + 1')).toBe(compileExpression('cached + 1'));
   });

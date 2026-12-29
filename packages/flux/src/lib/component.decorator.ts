@@ -215,6 +215,8 @@ export function Component(options: ComponentOptions): ClassDecorator {
       private initialised = false;
       /** connected, or removed in this task and maybe about to come back */
       private alive = false;
+      /** fxOnInit ran in the current life */
+      private lifeBegun = false;
       private pending: Set<string> | 'all' | null = null;
       private inputChanges: Record<string, PropertyChange<string>> = {};
       private flushScheduled = false;
@@ -302,6 +304,19 @@ export function Component(options: ComponentOptions): ClassDecorator {
         }
         this.alive = true;
 
+        // an element already in the page upgrades as soon as its class is
+        // defined, before @App has applied its providers: wait for the start so
+        // fxOnInit can inject services (immediate when the app already started)
+        whenStarted(() => this.beginLife());
+      }
+
+      /** runs fxOnInit and starts the view, once per life, unless the element was removed while waiting */
+      private beginLife() {
+        if (!this.alive || this.lifeBegun) {
+          return;
+        }
+        this.lifeBegun = true;
+
         // before the template is attached; again when a removed element comes back
         if (hasOnInit(this.controller)) {
           this.controller.fxOnInit();
@@ -330,7 +345,10 @@ export function Component(options: ComponentOptions): ClassDecorator {
             return;
           }
           this.alive = false;
-          if (hasOnDestroy(this.controller)) {
+          // removed before the app started: fxOnInit never ran, so neither does fxOnDestroy
+          const begun = this.lifeBegun;
+          this.lifeBegun = false;
+          if (begun && hasOnDestroy(this.controller)) {
             this.controller.fxOnDestroy();
           }
           endLife(this.controller);

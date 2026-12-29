@@ -190,7 +190,7 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 
 | Hook | Called |
 |---|---|
-| `fxOnInit()` | when the component's life starts: the element is connected |
+| `fxOnInit()` | when the component's life starts: the element is connected and the app has started (an element already in the page waits for `@App`'s providers, so `injector()` works) |
 | `fxOnViewInit()` | after the template is rendered; again, after `fxOnInit`, when a removed element comes back |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when its life ends: the element was removed and not put back in the same task |

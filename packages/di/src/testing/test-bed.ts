@@ -1,6 +1,6 @@
 import { bootstrap } from '../lib/container/bootstrap';
 import { DI, DIOptions, providers } from '../lib/container/di.decorator';
-import { Klass } from '../lib/types';
+import { Klass, Token } from '../lib/types';
 
 export class TestBed {
 
@@ -16,8 +16,8 @@ export class TestBed {
     bootstrap(App);
   }
 
-  static inject(klass: Klass) {
-    return providers.getInstance(klass);
+  static inject<T>(token: Token<T> | Klass<T>): T {
+    return providers.getInstance<T>(token);
   }
 
 }

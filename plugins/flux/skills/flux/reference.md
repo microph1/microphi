@@ -422,7 +422,7 @@ The rules the test follows:
 
 ### Testing
 
-Tests run in jsdom (jest-environment-jsdom). Components render only once every component of an `@App` is defined, so the test file declares one: `@App({ declarations: [MyComponent] }) class TestApp {}` (no `bootstrap()` needed; provide services with `TestBed.configure`). Create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot` (`element.controller` is the component instance); do the same after changing a property or attribute and after dispatching an `input` event, since updates are batched (a `[disabled]` button ignores `click()` until the update ran). `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code. A worked component and test: `examples/todo-list/` in the repository.
+Tests run in jsdom (jest-environment-jsdom). Components render only once every component of an `@App` is defined, so the test file declares one: `@App({ declarations: [MyComponent] }) class TestApp {}` (no `bootstrap()` needed; provide services with `TestBed.configure`). Create the element with `document.createElement(selector)`, append it to `document.body`, then `await new Promise((r) => setTimeout(r))` before asserting on its `shadowRoot` (`element.controller` is the component instance); do the same after changing a property or attribute and after dispatching an `input` event, since updates are batched (a `[disabled]` button ignores `click()` until the update ran). `compileTemplate(source)` can be used directly to assert that a template throws a given `FluxError` code. A worked component and test: `examples/todo-list/` in the repository. `@App` declares components through a wrapping subclass: `element.controller instanceof MyComponent` is false, so find elements by selector and use the controller by duck typing.
 
 ### Prerendering
 
@@ -456,6 +456,7 @@ Tests run in jsdom (jest-environment-jsdom). Components render only once every c
 - A class is only instantiable once it is listed in `providers` of `@DI()` (or `TestBed.configure`). `@Injectable()` alone is not enough (error `DI002`).
 - Every provider is a singleton; `injector(Class)` returns it outside constructors.
 - Swap an implementation with `{ provide: Base, useClass: Impl }`: only `Base` needs `@Injectable()`. `Base` may be abstract.
+- Other providers: `{ provide: Token, useValue: v }` (as is, e.g. a fake config) and `{ provide: Token, useFactory: (a) => ..., deps: [A] }` (called once, lazily, with the `deps` instances). `provide` must be `@Injectable()` in all forms; the last provider for a token wins.
 - The container is module-level state: one app per process (or per test file).
 
 #### Aspects
@@ -484,6 +485,7 @@ it('...', () => {
 });
 ```
 
+- `TestBed.inject(Token)` returns the token's type (no cast). Provide a fake with `{ provide: HttpService, useValue: fake }` or build one with `useFactory`.
 - `Mocked(Class, overrides?)`: every method becomes `vi.fn()` / `jest.fn()`; pass an implementation per method, or `'NO_MOCK'` to keep the real one.
 - Tests in the same file must not run concurrently (`it.concurrent`): they share the container.
 
@@ -939,6 +941,16 @@ class App {}
 ```
 
 The token can be an abstract class: `@Injectable() abstract class Clock { abstract now(): number; }`, injected with `@Inject(Clock)` and provided with `{ provide: Clock, useClass: SystemClock }`.
+
+A provider is one of three shapes, all keyed by `provide`; the last provider for a token wins:
+
+| Provider | `injector(Token)` returns |
+|---|---|
+| `{ provide: Token, useClass: Impl }` | a singleton instance of `Impl`, built on first use |
+| `{ provide: Token, useValue: value }` | `value` as is (a config object, a fake, any value, `undefined` included) |
+| `{ provide: Token, useFactory: (a, b) => value, deps: [A, B] }` | what the factory returns, called once on first use with the instances of `deps`, in order (cycles through `deps` throw `DI003`) |
+
+`provide` must be `@Injectable()` in all three. The shapes are exported as `ClassProvider<T>`, `ValueProvider<T>` and `FactoryProvider<T>`.
 
 ### Aspects
 

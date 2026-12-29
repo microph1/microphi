@@ -1,6 +1,6 @@
 import { getProviderToken } from '../injctable/provider-token';
 import { className, DiError } from '../errors';
-import { Instance, isSingletonDefinition, Klass, Provider, Token } from '../types';
+import { FactoryProvider, isFactoryProvider, isSingletonDefinition, isValueProvider, Klass, Provider, Token } from '../types';
 
 
 /**
@@ -11,7 +11,8 @@ export class Providers {
   // a token provided without `useClass` is instantiated itself
   private providers: Map<Token, Token> = new Map();
   private useClass: Map<Token, Klass> = new Map();
-  private instances: Map<Token, Instance> = new Map();
+  private factories: Map<Token, FactoryProvider> = new Map();
+  private instances: Map<Token, any> = new Map();
   /** the tokens being instantiated, outermost first */
   private resolving: Token[] = [];
 
@@ -24,8 +25,19 @@ export class Providers {
         throw new DiError('DI001', `${className(provider.provide)} is not decorated with @Injectable(); decorate it before providing it.`);
       }
 
+      // a later provider for the same token replaces an earlier one, whatever its kind
       this.providers.set(token, provider.provide);
-      this.useClass.set(token, provider.useClass);
+      this.useClass.delete(token);
+      this.factories.delete(token);
+      this.instances.delete(token);
+
+      if (isValueProvider(provider)) {
+        this.instances.set(token, provider.useValue);
+      } else if (isFactoryProvider(provider)) {
+        this.factories.set(token, provider);
+      } else {
+        this.useClass.set(token, provider.useClass);
+      }
 
     } else {
       const token = getProviderToken(provider);
@@ -49,14 +61,15 @@ export class Providers {
     return !!token && this.instances.has(token);
   }
 
-  getInstance(klass: Token) {
+  getInstance<T = any>(klass: Token<T>): T {
     const token = getProviderToken(klass);
     if (token && this.instances.has(token)) {
       return this.instances.get(token);
     }
 
+    const factory = token && this.factories.get(token);
     const k = token && (this.useClass.get(token) ?? this.providers.get(token)) as Klass | undefined;
-    if (!token || !k) {
+    if (!token || (!factory && !k)) {
       throw new DiError('DI004', `Unable to instantiate ${className(klass)}: its provider resolved to no class.`);
     }
 
@@ -72,7 +85,9 @@ export class Providers {
 
     this.resolving.push(token);
     try {
-      const instance = new k();
+      const instance = factory
+        ? factory.useFactory(...(factory.deps ?? []).map((dep) => this.getInstance(dep)))
+        : new k!();
       this.instances.set(token, instance);
       return instance;
     } finally {
@@ -95,6 +110,7 @@ export class Providers {
   reset() {
     this.providers.clear();
     this.useClass.clear();
+    this.factories.clear();
     this.instances.clear();
     this.resolving = [];
   }

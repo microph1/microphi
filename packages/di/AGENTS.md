@@ -10,6 +10,7 @@ Decorator-based DI container. Full docs: [README.md](README.md); every error cod
 - A class is only instantiable once it is listed in `providers` of `@DI()` (or `TestBed.configure`). `@Injectable()` alone is not enough (error `DI002`).
 - Every provider is a singleton; `injector(Class)` returns it outside constructors.
 - Swap an implementation with `{ provide: Base, useClass: Impl }`: only `Base` needs `@Injectable()`. `Base` may be abstract.
+- Other providers: `{ provide: Token, useValue: v }` (as is, e.g. a fake config) and `{ provide: Token, useFactory: (a) => ..., deps: [A] }` (called once, lazily, with the `deps` instances). `provide` must be `@Injectable()` in all forms; the last provider for a token wins.
 - The container is module-level state: one app per process (or per test file).
 
 ## Aspects
@@ -38,5 +39,6 @@ it('...', () => {
 });
 ```
 
+- `TestBed.inject(Token)` returns the token's type (no cast). Provide a fake with `{ provide: HttpService, useValue: fake }` or build one with `useFactory`.
 - `Mocked(Class, overrides?)`: every method becomes `vi.fn()` / `jest.fn()`; pass an implementation per method, or `'NO_MOCK'` to keep the real one.
 - Tests in the same file must not run concurrently (`it.concurrent`): they share the container.

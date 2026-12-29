@@ -12,13 +12,44 @@ export type Token<T = any> = abstract new (...args: any[]) => T;
 
 export type Instance<T extends Klass<any> = any> = InstanceType<T>;
 
-export interface ProviderDefinition {
-  provide: Token,
-  useClass: Klass
+/** `provide` resolves to a new instance of `useClass` (a singleton, built on first use) */
+export interface ClassProvider<T = any> {
+  provide: Token<T>,
+  useClass: Klass<T>
 }
 
+/** `provide` resolves to `useValue` as is: a config object, a fake, a primitive */
+export interface ValueProvider<T = any> {
+  provide: Token<T>,
+  useValue: T
+}
+
+/**
+ * `provide` resolves to what `useFactory` returns, called once on first use with
+ * the instances of `deps` (tokens provided in the same container), in order.
+ */
+export interface FactoryProvider<T = any> {
+  provide: Token<T>,
+  useFactory: (...deps: any[]) => T,
+  deps?: Token[]
+}
+
+export type ProviderDefinition<T = any> = ClassProvider<T> | ValueProvider<T> | FactoryProvider<T>;
+
 export function isSingletonDefinition(c: ProviderDefinition | Klass): c is ProviderDefinition {
-  return 'provide' in c && 'useClass' in c;
+  return 'provide' in c;
+}
+
+export function isClassProvider(c: ProviderDefinition): c is ClassProvider {
+  return 'useClass' in c;
+}
+
+export function isValueProvider(c: ProviderDefinition): c is ValueProvider {
+  return 'useValue' in c;
+}
+
+export function isFactoryProvider(c: ProviderDefinition): c is FactoryProvider {
+  return 'useFactory' in c;
 }
 
 export type Provider = ProviderDefinition | Klass;

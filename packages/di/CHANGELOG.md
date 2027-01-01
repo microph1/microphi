@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.17.0](https://github.com/microph1/microphi/compare/%40microphi%2Fdi%402.16.1...%40microphi%2Fdi%402.17.0) (2027-01-01)
+
+### Features
+
+* **di:** typed TestBed.inject, useValue and useFactory providers ([b471d51](https://github.com/microph1/microphi/commit/b471d51f48d8c590b69ffda86f847664d445dc49))
+
 ## [2.16.1](https://github.com/microph1/microphi/compare/%40microphi%2Fdi%402.16.0...%40microphi%2Fdi%402.16.1) (2026-12-26)
 
 **Note:** Version bump only for package @microphi/di

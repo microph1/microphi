@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.3.0](https://github.com/microph1/microphi/compare/%40microphi%2Fcountly-web%400.2.0...%40microphi%2Fcountly-web%400.3.0) (2027-01-01)
+
+### Features
+
+* **countly-web:** a path option to scrub or drop the view segment ([eaa39af](https://github.com/microph1/microphi/commit/eaa39af616d366355aa8645c1d87fd35774698d4))
+
 # [0.2.0](https://github.com/microph1/microphi/compare/%40microphi%2Fcountly-web%400.1.0...%40microphi%2Fcountly-web%400.2.0) (2026-12-28)
 
 ### Features

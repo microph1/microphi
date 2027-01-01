@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.7.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.4...%40microphi%2Fflux%403.7.0) (2027-01-01)
+
+### Bug Fixes
+
+* **flux:** run fxOnInit once the app has started ([06dcb52](https://github.com/microph1/microphi/commit/06dcb52b5c4719e890d02475723b4038beff70ee))
+* **flux:** short-circuit calls in optional chains ([35809c2](https://github.com/microph1/microphi/commit/35809c22db9fea9dc246882386c60716196d6693))
+
+### Features
+
+* **di:** typed TestBed.inject, useValue and useFactory providers ([b471d51](https://github.com/microph1/microphi/commit/b471d51f48d8c590b69ffda86f847664d445dc49))
+
 ## [3.6.4](https://github.com/microph1/microphi/compare/%40microphi%2Fflux%403.6.3...%40microphi%2Fflux%403.6.4) (2026-12-26)
 
 **Note:** Version bump only for package @microphi/flux

@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.5.6](https://github.com/microph1/microphi/compare/%40microphi%2Fendpoint%402.5.5...%40microphi%2Fendpoint%402.5.6) (2027-01-01)
+
+**Note:** Version bump only for package @microphi/endpoint
+
 ## [2.5.5](https://github.com/microph1/microphi/compare/%40microphi%2Fendpoint%402.5.4...%40microphi%2Fendpoint%402.5.5) (2026-12-26)
 
 **Note:** Version bump only for package @microphi/endpoint

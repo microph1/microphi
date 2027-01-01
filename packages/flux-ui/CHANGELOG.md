@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.4.0...%40microphi%2Fflux-ui%400.5.0) (2027-01-01)
+
+### Features
+
+* **flux-ui:** showBeside takes a gap option ([7cee1f8](https://github.com/microph1/microphi/commit/7cee1f8b49e7c63ad761c071fe0b5bdeeb360479))
+
 # [0.4.0](https://github.com/microph1/microphi/compare/%40microphi%2Fflux-ui%400.3.0...%40microphi%2Fflux-ui%400.4.0) (2026-12-26)
 
 ### Bug Fixes

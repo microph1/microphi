@@ -1,6 +1,6 @@
 {
   "name": "@microphi/flux-language-service",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Type-checking for @microphi/flux templates: flux-check (CLI) and a TypeScript language service plugin",
   "license": "MIT",
   "author": {

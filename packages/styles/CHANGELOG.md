@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.5.4](https://github.com/microph1/microphi/compare/%40microphi%2Fstyles%401.5.3...%40microphi%2Fstyles%401.5.4) (2027-01-01)
+
+### Bug Fixes
+
+* **styles:** emit no media query for a breakpoint without a width ([1c55229](https://github.com/microph1/microphi/commit/1c5522976182a99ac80d0b79132df3350852ab47))
+* **styles:** move from [@import](https://github.com/import) to [@use](https://github.com/use) and [@forward](https://github.com/forward) ([f98d3d8](https://github.com/microph1/microphi/commit/f98d3d8ccabd052d75b3201a5968949a2c5953d9))
+
 ## [1.5.3](https://github.com/microph1/microphi/compare/%40microphi%2Fstyles%401.5.2...%40microphi%2Fstyles%401.5.3) (2026-12-11)
 
 ### Bug Fixes

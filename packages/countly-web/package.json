@@ -1,6 +1,6 @@
 {
   "name": "@microphi/countly-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Class-based Countly Web SDK: a minimal core plus the features you import",
   "type": "module",
   "main": "lib/index.js",

@@ -48,5 +48,8 @@
   },
   "peerDependencies": {
     "typescript": ">=5"
+  },
+  "devDependencies": {
+    "@microphi/countly-web": "^0.3.0"
   }
 }

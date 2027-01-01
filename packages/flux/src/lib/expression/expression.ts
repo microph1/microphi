@@ -150,8 +150,9 @@ function tokenize(source: string): Token[] {
 type Node =
   | { type: 'literal'; value: unknown }
   | { type: 'ident'; name: string; pos: number }
-  | { type: 'member'; object: Node; property: Node; computed: boolean; pos: number }
-  | { type: 'call'; callee: Node; args: Node[]; pos: number }
+  | { type: 'member'; object: Node; property: Node; computed: boolean; optional?: boolean; pos: number }
+  | { type: 'call'; callee: Node; args: Node[]; optional?: boolean; pos: number }
+  | { type: 'chain'; expr: Node }
   | { type: 'unary'; op: string; arg: Node }
   | { type: 'binary'; op: string; left: Node; right: Node }
   | { type: 'conditional'; test: Node; consequent: Node; alternate: Node }
@@ -275,42 +276,53 @@ class Parser {
   }
 
   private parsePostfix(node: Node): Node {
+    // a `?.` anywhere makes the rest of this postfix run one optional chain:
+    // when a link is null/undefined the whole chain evaluates to undefined
+    let chain = false;
+    let optional = false;
+
     for (;;) {
       const token = this.peek();
 
       const dotted = this.isOp('.') || (this.isOp('?.') && this.peekAt(1).kind === 'ident');
       if (dotted) {
+        const viaOptional = this.isOp('?.');
         this.next();
         const name = this.next();
         if (name.kind !== 'ident') {
           throw syntaxError(this.source, name.pos, 'Expected a property name after "."');
         }
-        node = { type: 'member', object: node, property: { type: 'literal', value: name.value }, computed: false, pos: name.pos };
+        node = { type: 'member', object: node, property: { type: 'literal', value: name.value }, computed: false, optional: viaOptional || undefined, pos: name.pos };
+        chain ||= viaOptional;
         continue;
       }
 
       if (this.isOp('?.')) {
-        // `a?.[k]` and `a?.(x)`: member access is already null-safe
+        // `a?.[k]` and `a?.(x)`: the next link is the optional one
         this.next();
         if (!this.isOp('[') && !this.isOp('(')) {
           throw this.unexpected(this.peek());
         }
+        optional = true;
+        chain = true;
         continue;
       }
 
       if (this.eatOp('[')) {
         const property = this.parsePipe();
         this.expectOp(']');
-        node = { type: 'member', object: node, property, computed: true, pos: token.pos };
+        node = { type: 'member', object: node, property, computed: true, optional: optional || undefined, pos: token.pos };
+        optional = false;
         continue;
       }
 
       if (this.eatOp('(')) {
-        node = { type: 'call', callee: node, args: this.parseList(')'), pos: token.pos };
+        node = { type: 'call', callee: node, args: this.parseList(')'), optional: optional || undefined, pos: token.pos };
+        optional = false;
         continue;
       }
 
-      return node;
+      return chain ? { type: 'chain', expr: node } : node;
     }
   }
 
@@ -440,7 +452,10 @@ type Evaluator = (ctx: Context) => any;
 /** these lead from any object to `Function`, i.e. to arbitrary code */
 const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 
-const hasOwn = (target: object, key: string) => Object.prototype.hasOwnProperty.call(target, key);
+/** what a link of an optional chain answers when the chain short-circuits; `chain` nodes turn it into undefined */
+const SHORT = Symbol('short-circuit');
+
+const hasOwn =(target: object, key: string) => Object.prototype.hasOwnProperty.call(target, key);
 
 const BINARY: Record<string, (a: any, b: any) => any> = {
   '+': (a, b) => a + b,
@@ -477,17 +492,19 @@ class Compiler {
         return (ctx) => lookup(ctx, name);
       }
 
-      case 'member': {
-        const object = this.compile(node.object);
-        const key = this.compileKey(node);
-        return (ctx) => {
-          const target = object(ctx);
-          return target == null ? undefined : target[key(ctx)];
-        };
-      }
+      case 'member':
+        return this.compileMember(node, false);
 
       case 'call':
-        return this.compileCall(node);
+        return this.compileCall(node, false);
+
+      case 'chain': {
+        const expr = this.link(node.expr);
+        return (ctx) => {
+          const value = expr(ctx);
+          return value === SHORT ? undefined : value;
+        };
+      }
 
       case 'unary': {
         const arg = this.compile(node.arg);
@@ -567,12 +584,43 @@ class Compiler {
     }
   }
 
-  private compileCall(node: Extract<Node, { type: 'call' }>): Evaluator {
+  /** a link of an optional chain: member and call links may answer SHORT, the rest compile as usual */
+  private link(node: Node): Evaluator {
+    if (node.type === 'member') {
+      return this.compileMember(node, true);
+    }
+    if (node.type === 'call') {
+      return this.compileCall(node, true);
+    }
+    return this.compile(node);
+  }
+
+  private compileMember(node: Extract<Node, { type: 'member' }>, chain: boolean): Evaluator {
+    const object = chain ? this.link(node.object) : this.compile(node.object);
+    const key = this.compileKey(node);
+    const optional = !!node.optional;
+    return (ctx) => {
+      const target = object(ctx);
+      if (target === SHORT) {
+        return SHORT;
+      }
+      if (target == null) {
+        return optional ? SHORT : undefined;
+      }
+      return target[key(ctx)];
+    };
+  }
+
+  private compileCall(node: Extract<Node, { type: 'call' }>, chain: boolean): Evaluator {
     const args = node.args.map((arg) => this.compile(arg));
     const label = this.label(node.callee);
     const source = this.source;
+    const optional = !!node.optional;
 
     const invoke = (receiver: any, fn: unknown, ctx: Context) => {
+      if (optional && fn == null) {
+        return SHORT;
+      }
       if (typeof fn !== 'function') {
         throw new FluxError('FLUX005', `\`${label}\` is not a function in \`${source}\`; declare it as a method of the component or pass a function.`);
       }
@@ -582,10 +630,14 @@ class Compiler {
     const { callee } = node;
 
     if (callee.type === 'member') {
-      const object = this.compile(callee.object);
+      const object = chain ? this.link(callee.object) : this.compile(callee.object);
       const key = this.compileKey(callee);
+      const optionalMember = !!callee.optional;
       return (ctx) => {
         const receiver = object(ctx);
+        if (receiver === SHORT || (receiver == null && optionalMember)) {
+          return SHORT;
+        }
         return invoke(receiver, receiver == null ? undefined : receiver[key(ctx)], ctx);
       };
     }
@@ -599,8 +651,11 @@ class Compiler {
       };
     }
 
-    const fn = this.compile(callee);
-    return (ctx) => invoke(undefined, fn(ctx), ctx);
+    const fn = chain ? this.link(callee) : this.compile(callee);
+    return (ctx) => {
+      const target = fn(ctx);
+      return target === SHORT ? SHORT : invoke(undefined, target, ctx);
+    };
   }
 
   private compileAssign(node: Extract<Node, { type: 'assign' }>): Evaluator {

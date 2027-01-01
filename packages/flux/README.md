@@ -108,7 +108,7 @@ Styles in the template are encapsulated by the shadow DOM, and `<slot>` works as
 | `fx-let="user = user$; count = user?.tags.length"` | names values for the element and its content, each name seeing the ones before; applied after `fx-for` and before `fx-if` (`fx-let="user = user$" fx-if="user"`), and shadows a property of the same name |
 | `{{ user$ \| async }}` | built-in pipe: an Observable property's latest value (`undefined` until it emits) |
 
-Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls, `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding an Observable (a `Subject`, a store's `select(...)`, any stream) reads as its latest value, so `{{ users$ }}` renders the users: flux subscribes while the element is in the document and unsubscribes when it is removed, so no `subscribe` in `fxOnInit` and no cleanup in `fxOnDestroy`. It can come from the initializer or be assigned later (`this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`); assigning another Observable swaps the subscription. Initialising it (`user$: Observable<User> = EMPTY`) keeps it typed as a stream from the start; a property declared without one is watched too, since the template reads it.
+Expressions are a JavaScript subset parsed by flux itself (no `eval`, so templates work under a strict CSP): literals, array and object literals, `a.b`, `a?.b`, `a[k]`, calls (`a?.b()`, `a?.()`; a nullish link short-circuits the whole chain to `undefined`), `! - +`, arithmetic, comparisons, `&& || ??`, `c ? a : b`, assignment and pipes. Member access on `null`/`undefined` yields `undefined`. A property holding an Observable (a `Subject`, a store's `select(...)`, any stream) reads as its latest value, so `{{ users$ }}` renders the users: flux subscribes while the element is in the document and unsubscribes when it is removed, so no `subscribe` in `fxOnInit` and no cleanup in `fxOnDestroy`. It can come from the initializer or be assigned later (`this.user$ = injector(UserStore).select((s) => s.user)` in `fxOnInit`); assigning another Observable swaps the subscription. Initialising it (`user$: Observable<User> = EMPTY`) keeps it typed as a stream from the start; a property declared without one is watched too, since the template reads it.
 
 Event handlers are the exception: there `user$` is the Observable itself, so a handler can call `typed$.next(value)`. To pass the value, read it with `| async`, which gives what the bindings show at the moment the event fires (`(click)="browse((details$ | async)?.images)"`), or name it with `fx-let` on an enclosing element:
 
@@ -190,7 +190,7 @@ Implement any of `OnInit`, `OnViewInit`, `OnChanges`, `OnDestroy`:
 
 | Hook | Called |
 |---|---|
-| `fxOnInit()` | when the component's life starts: the element is connected |
+| `fxOnInit()` | when the component's life starts: the element is connected and the app has started (an element already in the page waits for `@App`'s providers, so `injector()` works) |
 | `fxOnViewInit()` | after the template is rendered; again, after `fxOnInit`, when a removed element comes back |
 | `fxOnChanges(changes)` | when `@Input`s change (batched, first call before the first render), with `{ [input]: { name, oldValue, newValue } }` |
 | `fxOnDestroy()` | when its life ends: the element was removed and not put back in the same task |

@@ -1,5 +1,5 @@
-@import "variables";
-@import "mixins";
+@use "variables" as v;
+@use "mixins" as mix;
 
 $radius-map: (
   "border-radius": (
@@ -7,17 +7,17 @@ $radius-map: (
     shortcut: rounded,
     values: (
       none: 0px,
-      sm: $space-base * 0.125,
-      base: $space-base * 0.25,
-      lg: $space-base * 0.5,
-      xl: $space-base * 0.75,
-      2xl: $space-base * 1,
-      3xl: $space-base * 1.5,
+      sm: v.$space-base * 0.125,
+      base: v.$space-base * 0.25,
+      lg: v.$space-base * 0.5,
+      xl: v.$space-base * 0.75,
+      2xl: v.$space-base * 1,
+      3xl: v.$space-base * 1.5,
       full: 9999px
     )
   ),
 );
 
 @each $key, $utility in $radius-map {
-  @include generate-utilities($utility)
+  @include mix.generate-utilities($utility)
 }

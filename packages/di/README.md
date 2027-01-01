@@ -84,6 +84,16 @@ class App {}
 
 The token can be an abstract class: `@Injectable() abstract class Clock { abstract now(): number; }`, injected with `@Inject(Clock)` and provided with `{ provide: Clock, useClass: SystemClock }`.
 
+A provider is one of three shapes, all keyed by `provide`; the last provider for a token wins:
+
+| Provider | `injector(Token)` returns |
+|---|---|
+| `{ provide: Token, useClass: Impl }` | a singleton instance of `Impl`, built on first use |
+| `{ provide: Token, useValue: value }` | `value` as is (a config object, a fake, any value, `undefined` included) |
+| `{ provide: Token, useFactory: (a, b) => value, deps: [A, B] }` | what the factory returns, called once on first use with the instances of `deps`, in order (cycles through `deps` throw `DI003`) |
+
+`provide` must be `@Injectable()` in all three. The shapes are exported as `ClassProvider<T>`, `ValueProvider<T>` and `FactoryProvider<T>`.
+
 ## Aspects
 
 Method decorators that work on any class, injectable or not.

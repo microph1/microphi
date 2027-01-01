@@ -63,6 +63,22 @@ describe('views', () => {
     expect(second.id).not.toBe(first.id);
   });
 
+  it('path scrubs the view segment, or leaves it out with false', async () => {
+    const b = installBrowser({ path: '/projects/3f2a9c' });
+    const scrubbed = new Countly({ ...cfg, features: [[Views, { path: (l: Location) => l.pathname.replace(/\/[0-9a-f]{6,}/g, '/:id') }]] });
+    await scrubbed.ready;
+    scrubbed.get(Views).track('/projects/:id');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(viewEvents(b)[0].segmentation.view).toBe('/projects/:id');
+    scrubbed.stop();
+
+    const omitted = new Countly({ ...cfg, features: [[Views, { path: () => false as const }]] });
+    await omitted.ready;
+    omitted.get(Views).track('/projects/:id');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(viewEvents(b).at(-1)!.segmentation).not.toHaveProperty('view');
+  });
+
   it('starts a new visit after visitTimeout without views, or after a session begins', async () => {
     const b = installBrowser();
     const c = new Countly({ ...cfg, features: [[Sessions, { cookieTimeout: 1 }], [Views, { visitTimeout: 30 }]] });

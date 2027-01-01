@@ -2,7 +2,9 @@
   "name": "@microphi/styles",
   "version": "1.5.3",
   "description": "Flex-first SCSS utilities",
-  "scripts": {},
+  "scripts": {
+    "test:ci": "vitest run"
+  },
   "private": false,
   "repository": {
     "type": "git",
@@ -22,6 +24,7 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "sass": "^1.71.1",
     "utopia-core-scss": "*"
   },
   "peerDependencies": {

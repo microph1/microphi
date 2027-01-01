@@ -13,6 +13,7 @@ Monorepo for the microphi (μφ) project: small, decorator-driven TypeScript lib
 | [`@microphi/store`](packages/store) | [![npm](https://img.shields.io/npm/v/@microphi/store)](https://www.npmjs.com/package/@microphi/store) | Pure RxJS state manager driven by `@Effect` / `@Reduce` decorators |
 | [`@microphi/flux`](packages/flux) | [![npm](https://img.shields.io/npm/v/@microphi/flux)](https://www.npmjs.com/package/@microphi/flux) | Web-component framework: `@Component`, template bindings, `fx-for` / `fx-if` |
 | [`@microphi/flux-ui`](packages/flux-ui) | [![npm](https://img.shields.io/npm/v/@microphi/flux-ui)](https://www.npmjs.com/package/@microphi/flux-ui) | UI components for flux: dialogs, popover menus, sheets, keyboard shortcuts, switch, pager, shelf, drag reordering |
+| [`@microphi/flux-language-service`](packages/flux-language-service) | [![npm](https://img.shields.io/npm/v/@microphi/flux-language-service)](https://www.npmjs.com/package/@microphi/flux-language-service) | `flux-check`: type-checks flux templates against their components, and a TypeScript language service plugin |
 | [`@microphi/countly-web`](packages/countly-web) | [![npm](https://img.shields.io/npm/v/@microphi/countly-web)](https://www.npmjs.com/package/@microphi/countly-web) | Class-based, modular Countly Web SDK for modern browsers: import only the features you use |
 | [`@microphi/styles`](packages/styles) | [![npm](https://img.shields.io/npm/v/@microphi/styles)](https://www.npmjs.com/package/@microphi/styles) | Flex-first SCSS utilities |
 | [`@microphi/json-db`](packages/json-db) | [![npm](https://img.shields.io/npm/v/@microphi/json-db)](https://www.npmjs.com/package/@microphi/json-db) | Small file-based JSON database with full-text search ([minisearch](https://github.com/lucaong/minisearch)) |
@@ -21,7 +22,6 @@ Monorepo for the microphi (μφ) project: small, decorator-driven TypeScript lib
 | [`@microphi/list`](packages/list) | [![npm](https://img.shields.io/npm/v/@microphi/list)](https://www.npmjs.com/package/@microphi/list) | List with array ordering and direct lookup by id (Map + id array) |
 | [`@microphi/debug`](packages/debug) | [![npm](https://img.shields.io/npm/v/@microphi/debug)](https://www.npmjs.com/package/@microphi/debug) | Namespaced `console.log` wrapper, filtered by the `DEBUG` env var |
 
-Work in progress, not published: [`@microphi/flux-language-service`](packages/flux-language-service), a TypeScript language service plugin for flux templates (the flux counterpart of `@angular/language-service`).
 
 ## For AI coding agents
 

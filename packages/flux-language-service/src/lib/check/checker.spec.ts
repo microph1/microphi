@@ -414,6 +414,14 @@ export class UserCard {
     });
   });
 
+  it('emits valid TypeScript for optional chains with calls', () => {
+    expect(check(component(
+      '<p>{{ name?.toLowerCase() }} {{ user?.greet("a") }} {{ cb?.() }} {{ user?.["name"]?.length }}</p>',
+      'name: string | null = null; user: { name: string; greet(who: string): string } | undefined; cb?: () => number;',
+    ))).toEqual([]);
+    expect(check(component('<p>{{ name?.toLowerCase(1) }}</p>', 'name: string | null = null;'))[0]).toContain('Expected 0 arguments');
+  });
+
   it('reads >= and >> as one operator', () => {
     expect(check(component(
       '<button [disabled]="count >= total" fx-if="count >> 1 > 0">{{ count >= total }}</button>',

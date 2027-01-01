@@ -1,3 +1,5 @@
+@use "variables" as v;
+
 // flex utilities
 .fx-flex {
   display: flex;
@@ -146,18 +148,9 @@
   @include styles('taller');
 }
 
-$breakpoints : (
-  '': null,
-  'xs-': 400,
-  'sm-': 750,
-  'md-': 900,
-  'lg-': 1200,
-  'xlg-': 1450,
-) !default;
+@each $media-shortcut, $max-width in v.$breakpoints {
 
-@each $media-shortcut, $max-width in $breakpoints {
-
-  @if $max-width != null {
+  @if $max-width != null and $max-width != '' {
     @media (max-width: #{$max-width}px) {
 
       .below-#{$media-shortcut} {

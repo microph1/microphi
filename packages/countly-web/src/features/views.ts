@@ -28,6 +28,12 @@ export interface ViewsOptions {
   trackDomains?: boolean;
   /** Minutes without a view after which the next one starts a visit (default 30). */
   visitTimeout?: number;
+  /**
+   * The `view` segment (the page path) sent with each view: default
+   * `location.pathname`. Return a scrubbed path (ids replaced by a pattern),
+   * or `false` to leave the segment out.
+   */
+  path?: (location: Location) => string | false;
 }
 
 interface Current {
@@ -79,7 +85,10 @@ export class Views extends Feature<ViewsOptions> {
       }
     }
     // Built-ins win over the caller's segments.
-    Object.assign(seg, { name: page, visit: 1, view: location.pathname.slice(0, MAX_VALUE) });
+    Object.assign(seg, { name: page, visit: 1 });
+    const path = this.options.path ? this.options.path(location) : location.pathname;
+    if (path === false) delete seg.view;
+    else seg.view = path.slice(0, MAX_VALUE);
     if (this.options.trackDomains ?? true) seg.domain = location.hostname;
     if (this.sessionBegan || now - last > (this.options.visitTimeout ?? 30) * 60_000) seg.start = 1;
     const referrer = document.referrer;

@@ -48,4 +48,17 @@ describe('showBeside', () => {
     close();
     expect(popoverOpen()).toBe(false);
   });
+
+  it('keeps 6px from the trigger by default and takes a gap option, 0 for flush', () => {
+    showBeside(menu, trigger);
+    expect(menu.style.top).toBe('136px');
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+
+    showBeside(menu, trigger, undefined, { gap: 0 });
+    expect(menu.style.top).toBe('130px');
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+
+    showBeside(menu, trigger, undefined, { gap: 12 });
+    expect(menu.style.top).toBe('142px');
+  });
 });
